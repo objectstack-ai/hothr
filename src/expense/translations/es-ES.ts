@@ -192,6 +192,10 @@ export const esES: TranslationData = {
         all_expenses: { label: 'Todos los gastos' },
         my_expenses: {
           label: 'Mis gastos',
+          emptyState: {
+            title: 'Aún no hay gastos',
+            message: 'Cree un gasto, indique en qué lo hizo y adjunte el recibo. Después elija Enviar para reembolso en él.',
+          },
           bulkActions: {
             delete: { label: 'Eliminar', confirmLabel: 'Eliminar', confirmText: '¿Eliminar {{count}} gasto(s)? Irán a la papelera, donde un administrador puede restaurarlos.' },
           },
@@ -254,7 +258,13 @@ export const esES: TranslationData = {
       },
       _views: {
         all_expense_reports: { label: 'Todos los informes de gastos' },
-        my_expense_reports: { label: 'Mis informes' },
+        my_expense_reports: {
+          label: 'Mis informes',
+          emptyState: {
+            title: 'Aún no hay informes de gastos',
+            message: 'Abra Gastos y elija Enviar para reembolso en lo que ha gastado. El informe se crea solo y aparece aquí.',
+          },
+        },
         expense_reports_to_approve: {
           label: 'Informes por aprobar',
           emptyState: {
@@ -342,7 +352,13 @@ export const esES: TranslationData = {
       },
       _views: {
         all_travel_requests: { label: 'Todas las solicitudes de viaje' },
-        my_travel_requests: { label: 'Mis solicitudes de viaje' },
+        my_travel_requests: {
+          label: 'Mis solicitudes de viaje',
+          emptyState: {
+            title: 'Aún no hay solicitudes de viaje',
+            message: 'Para pedir permiso antes de un viaje, cree una solicitud y elija Enviar. Puede enviar gastos sin ella.',
+          },
+        },
         travel_requests_to_approve: {
           label: 'Solicitudes por aprobar',
           emptyState: {
