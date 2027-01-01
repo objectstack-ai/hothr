@@ -51,6 +51,7 @@ export const zhCN: TranslationData = {
         RECORD_LOCKED: {
           message: '这笔费用所在的报销单已经提交，不能再修改。',
           reasons: {
+            on_report: { message: '费用{{name}}已经在报销单上。' },
             in_review: { message: '费用{{name}}在报销单{{report}}上，该报销单正在等待审批。请先撤回报销单再修改。' },
             rejected: { message: '费用{{name}}在报销单{{report}}上，该报销单已被驳回。请先把报销单退回草稿再修改。' },
             decided: { message: '费用{{name}}在报销单{{report}}上，该报销单已批准，不能再修改。' },

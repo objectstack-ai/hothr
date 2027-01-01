@@ -28,6 +28,14 @@ import type { HookApi } from '../../base/objects/_hook-api';
  * would change what the approver decides or what was paid back, and could
  * leave a report waiting for approval with nothing on it.
  *
+ * **An expense on a report is not put on another one** (#2), whoever writes:
+ * it leaves its report first. The report field is read-only to people, an
+ * import included, so this judges what writes as the platform: Submit for
+ * Reimbursement, and any action or flow added later.
+ *
+ * **The stored expense is judged, held until the write is saved.** A Submit of
+ * the same moment is waited for, and then seen; `ctx.previous` was read before it.
+ *
  * **The report's status decides, never the expense's own** (that follows the
  * report a moment later), and the report is read as the system, whoever writes.
  *
@@ -38,9 +46,9 @@ import type { HookApi } from '../../base/objects/_hook-api';
  * PLATFORM-GAP objectstack-ai/objectstack#47668: the expense's attachments follow
  * the platform's own rule until an object can hold them with its record.
  *
- * Judged on a person's write; the report's approval, Submit for
- * Reimbursement, the report's return to Draft on its delete and an import
- * write as the platform, and pass. The reference clear on a report's delete
+ * The sent report is judged on a person's write; the report's approval, Submit for
+ * Reimbursement and the report's return to Draft on its delete write as the
+ * platform, and pass. The reference clear on a report's delete
  * is the deleting person's write, judged here against a report already Draft.
  */
 const expenseLineLock: Hook = {
@@ -55,13 +63,14 @@ const expenseLineLock: Hook = {
       status: 409,
       params: ['name', 'report'],
       reasons: {
+        on_report: { message: 'Expense {{name}} is already on an expense report.' },
         in_review: { message: 'Expense {{name}} is on report {{report}}, which is waiting for approval. Recall the report to change it.' },
         rejected: { message: 'Expense {{name}} is on report {{report}}, which was rejected. Move the report back to Draft to correct it.' },
         decided: { message: 'Expense {{name}} is on report {{report}}, which has been approved, so it can no longer be changed.' },
       },
     },
   },
-  description: 'Keep an expense on a sent report as the report sent it: a person cannot change or delete it until the report is back to Draft. One deleted from a draft report leaves the report first.',
+  description: 'Keep an expense on a sent report as the report sent it: a person cannot change or delete it until the report is back to Draft, and nothing puts it on another report. One deleted from a draft report leaves the report first.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope (hotcrm#1075), repeated in every handler that refuses: a
     // lowered body has no module scope and `extractHookBody` THROWS on an import.
@@ -89,16 +98,28 @@ const expenseLineLock: Hook = {
       return '';
     }
     const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
-    if (!person) return;
-    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
-    const reportId = refId(previous.hr_expense_report);
-    if (!reportId) return;
+    const next = ctx.event === 'beforeUpdate' ? refId((ctx.input as Record<string, unknown> | undefined)?.hr_expense_report) : '';
+    if (!person && !next) return;
     const api = ctx.api as HookApi | undefined;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const query = { where: { id: String(previous.id ?? '') }, fields: ['id', 'name', 'hr_expense_report'], lockRows: true };
+    const [held] = api && previous.id ? await api.object('hr_expense').find(query) : [];
+    const stored = held ?? previous;
+    const reportId = refId(stored.hr_expense_report);
+    const name = String(stored.name ?? '');
+    if (!reportId) return;
+    if (next && next !== reportId) {
+      throw Object.assign(refuse(
+        `Expense ${name} is already on an expense report.`,
+        'RECORD_LOCKED',
+        409,
+      ), { reason: 'on_report', params: { name } });
+    }
+    if (!person) return;
     const report = api
       ? await api.object('hr_expense_report').findOne({ where: { id: reportId }, fields: ['name', 'status'] })
       : null;
     const reportStatus = String(report?.status ?? 'draft');
-    const name = String(previous.name ?? '');
     const reportName = String(report?.name ?? '');
     if (reportStatus === 'draft') {
       if (ctx.event === 'beforeDelete' && api && previous.id) {

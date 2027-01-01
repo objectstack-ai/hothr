@@ -51,6 +51,7 @@ export const jaJP: TranslationData = {
         RECORD_LOCKED: {
           message: 'この経費は提出済みの経費精算書に含まれているため、変更できません。',
           reasons: {
+            on_report: { message: '経費 {{name}} はすでに経費精算書に含まれています。' },
             in_review: { message: '経費 {{name}} は経費精算書 {{report}} に含まれており、承認待ちです。変更するには精算書を取り消してください。' },
             rejected: { message: '経費 {{name}} は経費精算書 {{report}} に含まれており、却下されました。修正するには精算書を下書きに戻してください。' },
             decided: { message: '経費 {{name}} は経費精算書 {{report}} に含まれており、承認済みのため変更できません。' },
