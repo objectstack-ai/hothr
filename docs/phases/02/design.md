@@ -93,6 +93,7 @@ One per employee, made empty together with the employee record, so that the empl
 | Emergency Contact, Emergency Phone | text, phone | HR and the employee **[owner]** |
 | Contract Ends On | date | HR |
 | Reason for Leaving | long text | HR; the employee does not see it |
+| Employee Status | as on the employee record | the system alone, whenever the record's status changes. *Contracts Ending* needs it: a list cannot filter by a field of another record |
 
 ### `hr_employee_bank_account`: Bank Account
 
@@ -166,13 +167,14 @@ A person's rights are those of all the positions they hold together. Everybody a
 Pictures of a throwaway prototype on the real console, with invented people. They show the arrangement; a label may change. *Filer*, *Filed Expenses* and *Filed Reports* belong to phase 3.
 
 There is one app, HotHR, and one menu entry per object ([#35](https://github.com/objectstack-ai/hothr/issues/35)): Jack asked on 2027-01-01 whether that would do, and it does. The lists of an object are views, which a person switches at the top of the list.
-This phase adds three entries:
+This phase adds four entries:
 
 | Entry | Who sees it | Opens on | Other views, in the switcher |
 | --- | --- | --- | --- |
 | Employees | everybody | HR, finance manager, expense accountant: Active Employees. Everybody else: My Record | All Employees, My Team |
 | Private Details | HR | all | Contracts Ending: active employees whose contract ends within 90 days or has ended, soonest first |
 | Bank Accounts | HR, expense accountant | one row per account | |
+| Employees Manual | everybody | the manual of this phase. The one that is there belongs to the expense module and goes with it | |
 
 The switcher shows every view to everybody; a view lists only what its reader may see. Its text when empty says why, such as "Nobody reports to you".
 
@@ -238,7 +240,7 @@ The people of the pictures. Omar is the finance manager, Ruth the expense accoun
 | Administrator | 8 | 8, masked | 3, masked |
 
 **Lists and totals:** Active Employees 7. By department: Office 3, Workshop 3, Sales 1. My Team for Mark: 3 (Li, Sam, Ana). Contracts Ending: 2, Li then Ana; Sam's
-ends after 166 days.
+ends after 166 days. Ana is set to Left: 1, Li.
 
 **What happens, step by step:**
 
@@ -286,7 +288,7 @@ On 2027-01-01, with a throwaway prototype in the shipped app on 19.1.0, as each 
 | Deleting an employee who has a bank account | refused by the platform (`deleteBehavior: 'restrict'`) |
 | A formula follows two references | refused at `validate` |
 
-**Not tried:** PostgreSQL, import from Excel, a phone, the nightly run, the dataset, MCP. Each is in *Done when* below.
+**Not tried:** the copy of the status on the private details (the prototype's list went by the date alone), the entry for the manual, PostgreSQL, import from Excel, a phone, the nightly run, the dataset, MCP. Each is in *Done when* below.
 
 ## Cards
 
@@ -295,6 +297,6 @@ Cut when the product owner has agreed. They come after [#35](https://github.com/
 | | Card | Done when, besides the rows of the worked example it covers |
 | --- | --- | --- |
 | 2.1 | The employee record: the HR position and all rights on the record, the rules on **Account**, manager and department copied when it is filled or the user changes, the entry *Employees* and its views. Uses the PostgreSQL test kit of #2, or brings it when this card is first | steps 1, 2, 4 and 8 pass as far as the employee record goes, and the second half of step 6; the hand-over leaves the record alone; a deleted user empties it; two people who fill the same user on two records at the same moment: one is refused, on PostgreSQL |
-| 2.2 | Private details and bank account: masks, self-service, restore, and the notices; the empty private details made with each employee, and for the employees that are already there | steps 3, 5, 6, 7 and 8 pass in full; HR enters their own bank account on a record without **Account**: nobody can fill it with their user, also after somebody else changed the branch; an administrator can only delete a bank account, and cannot restore one; a record with a bank account cannot be deleted; **Account** of a record without a bank account changes, and both users are told; a test expects that the employee may edit exactly four fields of the private details and that exactly one is hidden, so that a field added later fails it; restore after **Account** changed |
-| 2.3 | The nightly run; headcount dataset; import of employees from Excel; the manual in English and Chinese | the nightly run repairs a copy that was made wrong on purpose; headcount answers 7, 4 and 1; an import of 20 rows with one wrong number reports that row; the same questions over MCP answer what the person may read |
+| 2.2 | Private details and bank account: masks, self-service, restore, and the notices; the empty private details made with each employee, and for the employees that are already there; the entries *Private Details* and *Bank Accounts* and the view *Contracts Ending* | as each position, the entries of the table under *Screens*, each opening on the view it names; Contracts Ending lists Li, then Ana, and Ana no longer once she has left; steps 3, 5, 6, 7 and 8 pass in full; HR enters their own bank account on a record without **Account**: nobody can fill it with their user, also after somebody else changed the branch; an administrator can only delete a bank account, and cannot restore one; a record with a bank account cannot be deleted; **Account** of a record without a bank account changes, and both users are told; a test expects that the employee may edit exactly four fields of the private details and that exactly one is hidden, so that a field added later fails it; restore after **Account** changed |
+| 2.3 | The nightly run; headcount dataset; import of employees from Excel; the manual in English and Chinese and its entry | with the expense module switched off the manual still opens; the nightly run repairs a copy that was made wrong on purpose; headcount answers 7, 4 and 1; an import of 20 rows with one wrong number reports that row; the same questions over MCP answer what the person may read |
 | 2.4 | Acceptance, by a session that built none of it | as `AGENTS.md` says: PostgreSQL, every position, computer and phone |
