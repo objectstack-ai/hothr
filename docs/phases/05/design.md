@@ -147,21 +147,22 @@ For tests only. It is not shipped and holds nobody real. Dates are in 2026, time
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | R1 | 林晓 | Paid | 周宁 | 12-01 | 12-03 | 12-10 | travel 800.00 E 11-18 · lodging 1,200.00 C 11-18 · meals 150.50 E 11-19 |
 | R2 | 林晓 | Approved | 周宁 | 12-20 | 12-21 | | travel 320.00 E 12-12 · meals 86.00 E 12-12 |
-| R3 | 周宁 | Paid | 郑敏 | 12-15 | 12-18 | 12-28 | lodging 980.00 E 12-05 · travel 460.00 E 12-06 |
+| R3 | 周宁 | Paid | none | 12-15 | 12-18 | 12-28 | lodging 980.00 E 12-05 · travel 460.00 E 12-06 |
 | R4 | 林晓 | Submitted | 周宁 | 12-29 | | | equipment 2,400.00 E 12-26 |
 | R5 | 陈默 | Approved | 吴桐 | 12-10 | 12-14 | | equipment 1,999.00 E 12-02 · other 45.00 E 12-03 |
 | R6 | 陈默 | Rejected | 吴桐 | 12-18 | | | meals 610.00 E 12-16 |
-| R7 | 吴桐 | Approved | 郑敏 | 12-22 | 12-24 | | travel 1,750.00 C 12-15 |
-| R8 | 孙悦 | Paid | 郑敏 | 11-20 | 11-25 | 11-30 | other 260.00 E 11-10 |
-| R9 | 钱程 | Approved | 郑敏 | 12-27 | 12-30 | | travel 75.50 E 12-19 |
+| R7 | 吴桐 | Approved | none | 12-22 | 12-24 | | travel 1,750.00 C 12-15 |
+| R8 | 孙悦 | Paid | none | 11-20 | 11-25 | 11-30 | other 260.00 E 11-10 |
+| R9 | 钱程 | Approved | none | 12-27 | 12-30 | | travel 75.50 E 12-19 |
 | R10 | 陈默 | Draft | | | | | travel 300.00 E 12-21 |
-| R11 | 马力 | Approved | 郑敏 | 12-08 | 12-09 | | meals 200.00 E 12-07 |
+| R11 | 马力 | Approved | none | 12-08 | 12-09 | | meals 200.00 E 12-07 |
 | – | 林晓 | no report | | | | | meals 99.00 E 12-30, Draft |
 
 Each row is there for a reason: R1 mixes who paid, R6, R10 and the last one must not count, R7 has nothing to pay back, R9 has no department, and R11 is
 the one that 周宁 cannot see although 马力 is in their department.
 
-The approver of a two-step approval is the manager; the Finance Manager's own step (from 2,000) leaves that field as it is.
+*Approver* is the field on the report. The approval writes the person's manager there. It stays empty for somebody with no manager, whose report goes to the
+Finance Managers, and the finance step (from 2,000) does not change it.
 
 ### Expected numbers
 
