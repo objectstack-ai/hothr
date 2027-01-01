@@ -62,10 +62,10 @@ export const jaJP: TranslationData = {
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
-          message: '経費精算書は提出後、承認者が受信トレイから承認または却下します。',
+          message: '経費精算書は提出後、承認者がホームの「承認」から承認または却下します。',
           reasons: {
-            decide: { message: '経費精算書は提出後、承認者が受信トレイから承認または却下します。' },
-            pay: { message: '経費精算書は承認後、財務が「支払済みにする」で支払済みにします。' },
+            decide: { message: '経費精算書は提出後、承認者がホームの「承認」から承認または却下します。' },
+            pay: { message: '経費精算書は承認後、経費担当が「支払済みにする」で支払済みにします。' },
             submit: { message: '経費精算書を提出できるのは支出した本人だけです。代わりに提出することはできません。' },
           },
         },
@@ -78,8 +78,10 @@ export const jaJP: TranslationData = {
         RECORD_LOCKED: {
           message: 'この経費精算書は変更できません。',
           reasons: {
-            approved: { message: '経費精算書 {{name}} は承認済みのため変更できません。財務が支払済みにします。' },
+            approved: { message: '経費精算書 {{name}} は承認済みのため変更できません。経費担当が支払済みにします。' },
             paid: { message: '経費精算書 {{name}} は支払済みのため変更できません。' },
+            in_review: { message: '経費精算書 {{name}} はすでに提出され、承認待ちです。変更するには取り消してください。' },
+            moved: { message: '経費精算書 {{name}} はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。' },
             delete: { message: '削除できるのは下書きの経費精算書のみです。経費精算書 {{name}} は提出済みです。' },
             delete_approved: { message: '経費精算書 {{name}} は承認済みのため削除できません。承認済みまたは支払済みの経費精算書は記録として残ります。' },
             delete_paid: { message: '経費精算書 {{name}} は支払済みのため削除できません。承認済みまたは支払済みの経費精算書は記録として残ります。' },
@@ -90,8 +92,15 @@ export const jaJP: TranslationData = {
     expense_request_decision_guard: {
       refusals: {
         FORBIDDEN: {
-          message: '出張申請は提出後、承認者が受信トレイから承認または却下します。',
+          message: '出張申請は提出後、承認者がホームの「承認」から承認または却下します。',
           reasons: { submit: { message: '出張申請を提出できるのは出張者本人だけです。代わりに提出することはできません。' } },
+        },
+        RECORD_LOCKED: {
+          message: 'この出張申請はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。',
+          reasons: {
+            in_review: { message: '出張申請 {{name}} はすでに提出され、承認待ちです。変更するには取り消してください。' },
+            moved: { message: '出張申請 {{name}} はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。' },
+          },
         },
       },
     },
@@ -183,6 +192,10 @@ export const jaJP: TranslationData = {
         all_expenses: { label: 'すべての経費' },
         my_expenses: {
           label: '自分の経費',
+          emptyState: {
+            title: '経費はまだありません',
+            message: '「経費を新規作成」を選び、使った内容を入力して領収書を添付してください。次に、その経費で「精算を申請」を選びます。',
+          },
           bulkActions: {
             delete: { label: '削除', confirmLabel: '削除', confirmText: '{{count}} 件の経費を削除しますか？削除したレコードはごみ箱に移り、管理者がそこから復元できます。' },
           },
@@ -231,6 +244,7 @@ export const jaJP: TranslationData = {
           },
         },
         approver: { label: '承認者' },
+        rejection_reason: { label: '却下の理由', help: '却下した人が書いた理由です。' },
         submitted_date: { label: '提出日時' },
         approved_date: { label: '承認日時' },
         description: { label: '備考' },
@@ -244,12 +258,18 @@ export const jaJP: TranslationData = {
       },
       _views: {
         all_expense_reports: { label: 'すべての経費精算書' },
-        my_expense_reports: { label: '自分の精算書' },
+        my_expense_reports: {
+          label: '自分の精算書',
+          emptyState: {
+            title: '経費精算書はまだありません',
+            message: '「経費」を開き、使った経費で「精算を申請」を選んでください。精算書は自動で作成され、ここに表示されます。',
+          },
+        },
         expense_reports_to_approve: {
           label: '承認待ちの精算書',
           emptyState: {
             title: 'ここにあなたの承認を待つものはありません',
-            message: '「マイワーク」の「受信トレイ」にだけ表示される承認もあります。そちらもご確認ください。',
+            message: 'ホームの「承認」にだけ表示される承認もあります。そちらもご確認ください。',
           },
         },
         expense_reports_to_pay: { label: '支払待ちの精算書' },
@@ -273,7 +293,7 @@ export const jaJP: TranslationData = {
             payment_reference: { label: '支払参照番号' },
           },
           refusals: {
-            FORBIDDEN: { message: '経費精算書を支払済みにできるのは財務のみで、承認後に行います。' },
+            FORBIDDEN: { message: '経費精算書を支払済みにできるのは経費担当のみで、承認後に行います。' },
             VALIDATION_FAILED: {
               message: '支払済みにするには、経費精算書を開いてください。',
               reasons: {
@@ -327,16 +347,23 @@ export const jaJP: TranslationData = {
           },
         },
         approver: { label: '承認者' },
+        rejection_reason: { label: '却下の理由', help: '却下した人が書いた理由です。' },
         review_notes: { label: '確認メモ', help: 'アシスタントやルールが見つけた点。承認者向け。' },
       },
       _views: {
         all_travel_requests: { label: 'すべての出張申請' },
-        my_travel_requests: { label: '自分の出張申請' },
+        my_travel_requests: {
+          label: '自分の出張申請',
+          emptyState: {
+            title: '出張申請はまだありません',
+            message: '出張の前に申請するには、「出張申請を新規作成」を選び、次に「提出」を選びます。出張申請がなくても経費は精算できます。',
+          },
+        },
         travel_requests_to_approve: {
           label: '承認待ちの出張申請',
           emptyState: {
             title: 'ここにあなたの承認を待つものはありません',
-            message: '「マイワーク」の「受信トレイ」にだけ表示される承認もあります。そちらもご確認ください。',
+            message: 'ホームの「承認」にだけ表示される承認もあります。そちらもご確認ください。',
           },
         },
       },
@@ -351,6 +378,7 @@ export const jaJP: TranslationData = {
       },
       _actions: {
         submit_expense_request: { label: '提出', successMessage: '出張申請 {{ record.name }} を承認に提出しました。' },
+        reopen_expense_request: { label: '下書きに戻す', successMessage: '出張申請 {{ record.name }} を下書きに戻しました。' },
         cancel_expense_request: { label: '出張をキャンセル', confirmText: 'この出張をキャンセルしますか？キャンセルした申請は再開できません。新しい計画は新たに申請してください。', successMessage: '出張申請 {{ record.name }} をキャンセルしました。' },
         close_expense_request: { label: '完了', successMessage: '出張申請 {{ record.name }} を完了にしました。' },
       },
@@ -448,30 +476,60 @@ export const jaJP: TranslationData = {
     },
   },
   apps: {
-    hr_expenses: {
-      label: '経費精算',
-      description: '会社のために支払った経費と領収書、事前に申請する出張、それを払い戻す精算書、そしてあなたの承認を待つもの',
+    // The app is the base package's; these are the entries this module adds to it.
+    hr_hothr: {
+      label: '人事',
       navigation: {
-        group_expenses: { label: '経費' },
-        nav_my_expenses: { label: '自分の経費' },
-        nav_my_expense_reports: { label: '自分の精算書' },
-        nav_expense_reports_to_pay: { label: '支払待ちの精算書' },
-        nav_all_expenses: { label: 'すべての経費' },
+        nav_expenses: { label: '経費' },
+        nav_expense_reports: { label: '経費精算書' },
+        nav_expense_reports_to_pay: { label: '経費精算書' },
+        nav_travel_requests: { label: '出張申請' },
         nav_expense_standards: { label: '経費基準' },
-        group_travel_requests: { label: '出張申請' },
-        nav_my_travel_requests: { label: '自分の出張申請' },
-        nav_all_travel_requests: { label: 'すべての出張申請' },
-        group_work: { label: 'マイワーク' },
-        nav_approval_requests: { label: '受信トレイ' },
-        group_help: { label: 'ヘルプ' },
-        nav_help_expense: { label: '経費精算マニュアル' },
+      },
+    },
+  },
+  datasets: {
+    hr_expense_spend: {
+      label: '経費',
+      description: '会社のために使った金額。使った日で集計します。財務はすべての人の分を見られます。それ以外の人に見えるのは、自分の分と、自分の承認を待っている、または待っていた精算書だけなので、部署の数字がその部署のすべてではないことがあります。',
+      dimensions: {
+        department: { label: '部署', description: 'その人が現在所属している部署。下の部署は含みません。異動した人の以前の経費は、今の部署に入ります。財務以外の人には見えない部署がありえます。表示されない部署に経費がないとは限りません。' },
+        person: { label: '従業員', description: 'お金を使い、精算書を提出した人。承認する人には、自分が承認する人の分も見えます。本人の分は、本人の名前の行だけです。' },
+        category: { label: 'カテゴリ', description: '交通（切符、航空券、近距離の移動）、宿泊、食事、機器、その他。' },
+        paid_by: { label: '支払者', description: '立て替えた従業員（払い戻しを受けます）、または会社。' },
+        expense_date: { label: '日付', description: 'お金を使った日。' },
+      },
+      measures: {
+        expense_amount: { label: '経費合計', description: '承認済みの経費の合計。使った日で集計し、従業員が払った分も会社が払った分も含みます。下書き、承認待ち、却下は含みません。' },
+        travel_amount: { label: '出張費', description: '承認済みの交通費と宿泊費の合計。使った日で集計し、誰が払ったかは問いません。出張中の食事は含みません。精算書に出張が記載されているとは限らないためです。' },
+        pending_amount: { label: '承認待ちの金額', description: '提出済みで、まだ承認も却下もされていない精算書の経費の合計。誰が払ったかは問いません。' },
+      },
+    },
+    hr_expense_payment: {
+      label: '精算',
+      description: '従業員が立て替え、払い戻しを受ける金額。承認済み、未払い、払い戻し済みの分があります。財務はすべての人の分を見られます。それ以外の人に見えるのは、自分の分と、自分の承認を待っている、または待っていた精算書だけなので、部署の数字がその部署のすべてではないことがあります。',
+      dimensions: {
+        department: { label: '部署', description: 'その人が現在所属している部署。下の部署は含みません。異動した人の以前の経費は、今の部署に入ります。財務以外の人には見えない部署がありえます。表示されない部署に経費がないとは限りません。' },
+        person: { label: '従業員', description: 'お金を使い、精算書を提出した人。承認する人には、自分が承認する人の分も見えます。本人の分は、本人の名前の行だけです。' },
+        submitted_date: { label: '提出日時', description: '精算書が最後に提出された日時。' },
+        approved_date: { label: '承認日時', description: '最後の承認が行われた日時。' },
+        payment_date: { label: '支払日', description: '財務が記録した支払日。' },
+      },
+      measures: {
+        reimbursement_amount: { label: '精算金額', description: '承認済みの精算書で従業員が立て替えた金額の合計。承認日で集計し、払い戻し済みかどうかは問いません。全期間では未払い金額と払い戻し済み金額の合計に等しくなりますが、1か月だけでは日付の基準が違うため一致しません。会社が直接払った分は含みません。閲覧者が見られる精算書の全員の分で、閲覧者本人だけの分は「自分の精算金額」です。' },
+        unpaid_amount: { label: '従業員への未払い金額', description: '会社が今、従業員に払い戻すべき金額。承認済みで、まだ支払済みになっていない精算書で従業員が立て替えた分です。閲覧者が見られる精算書の全員の分で、閲覧者本人だけの分は「自分への未払い金額」です。' },
+        paid_amount: { label: '払い戻し済み金額', description: '従業員に払い戻した金額の合計。財務が記録した支払日で集計します。' },
+        unpaid_report_count: { label: '支払待ちの精算書数', description: '承認済みで、まだ支払済みになっていない精算書の数。一覧「支払待ちの精算書」と同じです。会社がすべて払った精算書も含みます。' },
+        pending_report_count: { label: '承認待ちの精算書数', description: '提出済みで、まだ承認も却下もされていない精算書の数。' },
+        my_reimbursement_amount: { label: '自分の精算金額', description: '質問した本人の精算金額で、ほかの人の分は含みません。本人の承認済みの精算書で立て替えた金額の合計です。承認日で集計し、払い戻し済みかどうかは問いません。' },
+        my_unpaid_amount: { label: '自分への未払い金額', description: '会社が今、質問した本人に払い戻すべき金額で、ほかの人の分は含みません。本人の承認済みで、まだ支払済みになっていない精算書で立て替えた分です。' },
       },
     },
   },
   books: {
     hr_expense_manual: {
       label: 'HotHR 経費精算マニュアル',
-      description: '領収書付きの経費の登録、出張前の申請、精算書での提出、承認者、払い戻し、アシスタントができること。',
+      description: '領収書付きの経費の登録、出張前の申請、精算書での提出、承認者、払い戻し、各数値が集計する内容、アシスタントができること。',
       groups: { expense: { label: '経費精算' } },
     },
   },

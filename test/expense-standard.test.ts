@@ -81,10 +81,10 @@ describe('the expense standard is a table of advisory rows in the expense module
     }
   });
 
-  it('appears in the Expenses app once, as Expense Standards, and in no other app', () => {
-    const items = walk(servedApp('hr_expenses').navigation as Rec[]).filter((i) => i.objectName === 'hr_expense_standard');
+  it('appears in the HR app once, as Expense Standards, and in no other app', () => {
+    const items = walk(servedApp('hr_hothr').navigation as Rec[]).filter((i) => i.objectName === 'hr_expense_standard');
     expect(items.map((i) => i.id)).toEqual(['nav_expense_standards']);
-    for (const app of servedApps().filter((a) => a.name !== 'hr_expenses')) {
+    for (const app of servedApps().filter((a) => a.name !== 'hr_hothr')) {
       const named = walk((app.navigation ?? []) as Rec[]).filter((i) => i.objectName === 'hr_expense_standard');
       expect(named, String(app.name)).toEqual([]);
     }
@@ -95,8 +95,9 @@ describe('the expense standard is a table of advisory rows in the expense module
     const finance = ['hr_expense_accountant', 'hr_finance_manager'];
     const keep = { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true };
     for (const set of sets.filter((s) => finance.includes(s.name))) expect(set.objects.hr_expense_standard, set.name).toMatchObject(keep);
-    const readers = sets.filter((s) => !finance.includes(s.name));
+    const readers = sets.filter((s) => !finance.includes(s.name) && s.name !== 'hr_specialist');
     expect(readers.map((s) => s.name).sort()).toEqual(['hr_employee', 'hr_user']);
+    expect(sets.find((s) => s.name === 'hr_specialist')!.objects, 'HR keeps records, not expenses').not.toHaveProperty('hr_expense_standard');
     for (const set of readers) {
       expect(set.objects.hr_expense_standard, set.name).toMatchObject({ allowRead: true, allowCreate: false, allowEdit: false, allowDelete: false });
     }

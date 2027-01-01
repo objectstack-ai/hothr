@@ -1,0 +1,123 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+
+import type { TranslationData } from '@objectstack/spec/system';
+
+/** The employee record. */
+export const employee = {
+  objects: {
+    hr_employee: {
+      label: 'Employee',
+      pluralLabel: 'Employees',
+      description: 'Someone who works for the company, with or without an account',
+      fields: {
+        owner_id: { label: 'Owner' },
+        employee_number: { label: 'Employee Number' },
+        name: { label: 'Name' },
+        user: {
+          label: 'Account',
+          help: 'The user this person signs in as; empty for somebody without an account. Set the manager and department of the user first: they replace the ones entered here.',
+        },
+        department: { label: 'Department', help: 'Of somebody with an account, an administrator sets it on the user.' },
+        manager: { label: 'Manager', help: 'Of somebody with an account, an administrator sets it on the user.' },
+        employment_type: {
+          label: 'Employment Type',
+          options: { full_time: 'Full-time', part_time: 'Part-time', temporary: 'Temporary', intern: 'Intern' },
+        },
+        job_title: { label: 'Job Title' },
+        hire_date: { label: 'Joined On' },
+        contract_end_date: { label: 'Contract Ends On', help: 'Empty for a contract without an end. The person, their manager and HR can read it.' },
+        status: {
+          label: 'Status',
+          help: 'Left does not switch off the account; an administrator does that on the user.',
+          options: { active: 'Active', left: 'Left' },
+        },
+        last_day: { label: 'Last Day' },
+      },
+      _validations: {
+        employee_last_day_after_joining: { message: 'Last Day must be on or after Joined On.' },
+        employee_contract_end_after_joining: { message: 'Contract Ends On must be on or after Joined On.' },
+      },
+      _relatedLists: {
+        hr_employee_bank_account: { label: 'Bank Account' },
+        hr_employee_private: { label: 'Private Details' },
+      },
+      _views: {
+        all_employees: { label: 'All Employees' },
+        active_employees: { label: 'Active Employees' },
+        my_team: {
+          label: 'My Team',
+          emptyState: { title: 'Nobody reports to you', message: 'People whose manager you are appear here.' },
+        },
+        my_record: {
+          label: 'My Record',
+          emptyState: { title: 'There is no record of you yet', message: 'HR creates it and names your account on it.' },
+        },
+        contracts_ending: {
+          label: 'Contracts Ending',
+          emptyState: { title: 'No contract ends soon', message: 'Active employees whose contract ends within 90 days, or has ended, appear here.' },
+        },
+      },
+      _sections: {
+        basic: { label: 'Employee' },
+        place: { label: 'Department and Manager' },
+        work: { label: 'Employment' },
+      },
+    },
+    hr_employee_private: {
+      label: 'Private Details',
+      pluralLabel: 'Private Details',
+      description: 'What the company keeps private about an employee: identity, home, emergency contact',
+      fields: {
+        owner_id: { label: 'Owner' },
+        title: { label: 'Title' },
+        employee: { label: 'Employee' },
+        id_type: {
+          label: 'Document Type',
+          options: { national_id: 'National ID', passport: 'Passport', other: 'Other' },
+        },
+        id_number: { label: 'Document Number' },
+        birth_date: { label: 'Date of Birth' },
+        home_address: { label: 'Home Address' },
+        personal_phone: { label: 'Personal Phone' },
+        emergency_contact: { label: 'Emergency Contact' },
+        emergency_phone: { label: 'Emergency Phone' },
+        leave_reason: { label: 'Reason for Leaving' },
+      },
+      _views: {
+        all_private_details: {
+          label: 'Private Details',
+          emptyState: { title: 'Nothing here', message: 'There is nothing, or nothing that you may see.' },
+        },
+      },
+      _sections: {
+        identity: { label: 'Identity' },
+        contact: { label: 'Home and Emergency Contact' },
+        leaving: { label: 'Leaving' },
+      },
+    },
+    hr_employee_bank_account: {
+      label: 'Bank Account',
+      pluralLabel: 'Bank Accounts',
+      description: 'The account that expenses are paid back to',
+      fields: {
+        owner_id: { label: 'Owner' },
+        title: { label: 'Title' },
+        employee: { label: 'Employee' },
+        account_holder: { label: 'Account Holder' },
+        bank_name: { label: 'Bank and Branch' },
+        account_number: { label: 'Account Number' },
+        number_entered_by: { label: 'Number Entered By' },
+        restored_at: { label: 'Restored At' },
+      },
+      _views: {
+        all_bank_accounts: {
+          label: 'Bank Accounts',
+          emptyState: { title: 'Nothing here', message: 'There is nothing, or nothing that you may see.' },
+        },
+      },
+      _sections: {
+        account: { label: 'Bank Account' },
+      },
+    },
+  },
+} satisfies TranslationData;

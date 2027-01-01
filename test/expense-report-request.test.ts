@@ -85,6 +85,7 @@ describe('a trip\'s reports against its estimate (hotcrm#2580)', { timeout: TRIP
   let traveler: Person;
   let manager: Person;
   let finance: Person;
+  let accountant: Person;
   let other: Person;
   let k = 0;
 
@@ -124,7 +125,7 @@ describe('a trip\'s reports against its estimate (hotcrm#2580)', { timeout: TRIP
     return result.reports as string[];
   };
   const pay = (reportId: string): Promise<unknown> => verify.actions.run('hr_expense_report', 'mark_expense_report_paid', {
-    as: finance.token, recordId: reportId, params: { payment_date: '2026-12-10', payment_reference: `TRF-${++k}` },
+    as: accountant.token, recordId: reportId, params: { payment_date: '2026-12-10', payment_reference: `TRF-${++k}` },
   });
 
   beforeAll(async () => {
@@ -137,6 +138,9 @@ describe('a trip\'s reports against its estimate (hotcrm#2580)', { timeout: TRIP
     });
     finance = await signUpPerson(verify, 'finance@trip-report.test', {
       name: 'Trip Finance', positions: ['hr_finance_manager'],
+    });
+    accountant = await signUpPerson(verify, 'accountant@trip-report.test', {
+      name: 'Trip Accountant', positions: ['hr_expense_accountant'],
     });
     other = await signUpPerson(verify, 'other@trip-report.test', {
       name: 'Trip Other', positions: ['hr_employee'],

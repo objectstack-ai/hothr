@@ -16,7 +16,7 @@ type Flow = Automation.Flow;
  * `expense_approver_edit` share the record and its expenses to that field.
  *
  * When that step is handed to someone else (an administrator's reassign from
- * the Inbox, or an approver handing on their own slot), the platform records a
+ * Approvals, or an approver handing on their own slot), the platform records a
  * `reassign` action on the request (`sys_approval_action`). This flow reads
  * it and writes the person the step was handed to into the record's
  * `approver`, so the report's hook moves each expense's Approver with it and
@@ -28,7 +28,7 @@ type Flow = Automation.Flow;
  * - **The finance step.** A report's `approver` is the first step's person;
  *   Finance Managers read every report and expense through their
  *   permission sets, so a reassign on `finance_review` writes nothing.
- * - **A slot that names no person.** The Inbox hands a step to a person by
+ * - **A slot that names no person.** Approvals hands a step to a person by
  *   their user id; a step handed to a position, a team or an address no user
  *   id answers to keeps the record's Approver as it was.
  *

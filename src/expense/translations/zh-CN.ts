@@ -62,10 +62,10 @@ export const zhCN: TranslationData = {
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
-          message: '报销单提交后，由审批人在收件箱中批准或驳回。',
+          message: '报销单提交后，由审批人在首页的「审批」中批准或驳回。',
           reasons: {
-            decide: { message: '报销单提交后，由审批人在收件箱中批准或驳回。' },
-            pay: { message: '报销单获批准后，由财务用「标记已付款」标记为已付款。' },
+            decide: { message: '报销单提交后，由审批人在首页的「审批」中批准或驳回。' },
+            pay: { message: '报销单获批准后，由报销会计用「标记已付款」标记为已付款。' },
             submit: { message: '报销单只能由花钱的本人提交，别人不能代为提交。' },
           },
         },
@@ -78,8 +78,10 @@ export const zhCN: TranslationData = {
         RECORD_LOCKED: {
           message: '这张报销单不能再修改。',
           reasons: {
-            approved: { message: '报销单{{name}}已批准，不能再修改。由财务标记为已付款。' },
+            approved: { message: '报销单{{name}}已批准，不能再修改。由报销会计标记为已付款。' },
             paid: { message: '报销单{{name}}已付款，不能再修改。' },
+            in_review: { message: '报销单{{name}}已经提交，正在等待审批。请先撤回再修改。' },
+            moved: { message: '报销单{{name}}刚刚有了变化，因此没有保存。请重新打开查看当前状态。' },
             delete: { message: '只有草稿状态的报销单可以删除。报销单{{name}}已经提交过。' },
             delete_approved: { message: '报销单{{name}}已批准，不能删除：已批准或已付款的报销单会保留在记录中。' },
             delete_paid: { message: '报销单{{name}}已付款，不能删除：已批准或已付款的报销单会保留在记录中。' },
@@ -90,8 +92,15 @@ export const zhCN: TranslationData = {
     expense_request_decision_guard: {
       refusals: {
         FORBIDDEN: {
-          message: '出差申请提交后，由审批人在收件箱中批准或驳回。',
+          message: '出差申请提交后，由审批人在首页的「审批」中批准或驳回。',
           reasons: { submit: { message: '出差申请只能由出差人本人提交，别人不能代为提交。' } },
+        },
+        RECORD_LOCKED: {
+          message: '这份出差申请刚刚有了变化，因此没有保存。请重新打开查看当前状态。',
+          reasons: {
+            in_review: { message: '出差申请{{name}}已经提交，正在等待审批。请先撤回再修改。' },
+            moved: { message: '出差申请{{name}}刚刚有了变化，因此没有保存。请重新打开查看当前状态。' },
+          },
         },
       },
     },
@@ -134,7 +143,7 @@ export const zhCN: TranslationData = {
         category: {
           label: '类别',
           options: {
-            travel: '差旅',
+            travel: '交通',
             lodging: '住宿',
             meals: '餐饮',
             equipment: '设备',
@@ -183,6 +192,10 @@ export const zhCN: TranslationData = {
         all_expenses: { label: '全部费用' },
         my_expenses: {
           label: '我的费用',
+          emptyState: {
+            title: '还没有费用',
+            message: '选择「新建费用」，填写花了什么并上传票据，再对它选择「提交报销」。',
+          },
           bulkActions: {
             delete: { label: '删除', confirmLabel: '删除', confirmText: '确定要删除 {{count}} 笔费用吗？删除的记录会进入回收站，管理员可以在那里恢复。' },
           },
@@ -231,6 +244,7 @@ export const zhCN: TranslationData = {
           },
         },
         approver: { label: '审批人' },
+        rejection_reason: { label: '驳回原因', help: '驳回的人写下的原因。' },
         submitted_date: { label: '提交时间' },
         approved_date: { label: '批准时间' },
         description: { label: '备注' },
@@ -244,12 +258,18 @@ export const zhCN: TranslationData = {
       },
       _views: {
         all_expense_reports: { label: '全部报销单' },
-        my_expense_reports: { label: '我的报销单' },
+        my_expense_reports: {
+          label: '我的报销单',
+          emptyState: {
+            title: '还没有报销单',
+            message: '打开「费用」，对花掉的钱选择「提交报销」。报销单会自动生成，并显示在这里。',
+          },
+        },
         expense_reports_to_approve: {
           label: '待我审批的报销单',
           emptyState: {
             title: '这里没有待你审批的内容',
-            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+            message: '有些审批只出现在首页的「审批」里，也请到那里查看。',
           },
         },
         expense_reports_to_pay: { label: '待付款的报销单' },
@@ -273,7 +293,7 @@ export const zhCN: TranslationData = {
             payment_reference: { label: '付款参考号' },
           },
           refusals: {
-            FORBIDDEN: { message: '报销单获批准后，只有财务可以把它标记为已付款。' },
+            FORBIDDEN: { message: '报销单获批准后，只有报销会计可以把它标记为已付款。' },
             VALIDATION_FAILED: {
               message: '请打开报销单，再标记为已付款。',
               reasons: {
@@ -327,16 +347,23 @@ export const zhCN: TranslationData = {
           },
         },
         approver: { label: '审批人' },
+        rejection_reason: { label: '驳回原因', help: '驳回的人写下的原因。' },
         review_notes: { label: '检查提示', help: '智能体或规则发现的情况，写给审批人看。' },
       },
       _views: {
         all_travel_requests: { label: '全部出差申请' },
-        my_travel_requests: { label: '我的出差申请' },
+        my_travel_requests: {
+          label: '我的出差申请',
+          emptyState: {
+            title: '还没有出差申请',
+            message: '出差前要申请时，选择「新建出差申请」，再选择「提交」。没有出差申请也可以报销费用。',
+          },
+        },
         travel_requests_to_approve: {
           label: '待我审批的出差申请',
           emptyState: {
             title: '这里没有待你审批的内容',
-            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+            message: '有些审批只出现在首页的「审批」里，也请到那里查看。',
           },
         },
       },
@@ -351,6 +378,7 @@ export const zhCN: TranslationData = {
       },
       _actions: {
         submit_expense_request: { label: '提交', successMessage: '出差申请 {{ record.name }} 已提交审批。' },
+        reopen_expense_request: { label: '退回草稿', successMessage: '出差申请 {{ record.name }} 已退回草稿。' },
         cancel_expense_request: { label: '取消出差', confirmText: '取消这次出差？取消后的申请不能重新打开，新的计划请重新申请。', successMessage: '出差申请 {{ record.name }} 已取消。' },
         close_expense_request: { label: '关闭', successMessage: '出差申请 {{ record.name }} 已关闭。' },
       },
@@ -401,7 +429,7 @@ export const zhCN: TranslationData = {
           label: '类别',
           help: '这条标准针对的费用类别。留空表示适用于所有类别。',
           options: {
-            travel: '差旅',
+            travel: '交通',
             lodging: '住宿',
             meals: '餐饮',
             equipment: '设备',
@@ -448,30 +476,60 @@ export const zhCN: TranslationData = {
     },
   },
   apps: {
-    hr_expenses: {
-      label: '费用报销',
-      description: '你为公司支出的费用及其票据、事先申请的出差、报销这些费用的报销单，以及等待你审批的事项',
+    // The app is the base package's; these are the entries this module adds to it.
+    hr_hothr: {
+      label: '人事',
       navigation: {
-        group_expenses: { label: '费用' },
-        nav_my_expenses: { label: '我的费用' },
-        nav_my_expense_reports: { label: '我的报销单' },
-        nav_expense_reports_to_pay: { label: '待付款的报销单' },
-        nav_all_expenses: { label: '全部费用' },
+        nav_expenses: { label: '费用' },
+        nav_expense_reports: { label: '报销单' },
+        nav_expense_reports_to_pay: { label: '报销单' },
+        nav_travel_requests: { label: '出差申请' },
         nav_expense_standards: { label: '费用标准' },
-        group_travel_requests: { label: '出差申请' },
-        nav_my_travel_requests: { label: '我的出差申请' },
-        nav_all_travel_requests: { label: '全部出差申请' },
-        group_work: { label: '我的工作' },
-        nav_approval_requests: { label: '待我审批' },
-        group_help: { label: '帮助' },
-        nav_help_expense: { label: '费用报销手册' },
+      },
+    },
+  },
+  datasets: {
+    hr_expense_spend: {
+      label: '费用',
+      description: '为公司花了多少，按花钱的日期统计。财务能看到所有人。其他人只看到自己的，以及交给自己审批的，所以他们看到的部门数字可能不完整。',
+      dimensions: {
+        department: { label: '部门', description: '员工当前所在的部门，不含下级部门。调过部门的人，以前的费用也算在现在的部门。财务以外的人看不到某个部门，不代表它没有费用。' },
+        person: { label: '人员', description: '花钱并提交报销单的人。负责审批的人也看得到交给自己审批的人，属于本人的只有自己名字那一行。' },
+        category: { label: '类别', description: '交通（车票、机票、市内交通）、住宿、餐饮、设备或其他。' },
+        paid_by: { label: '付款方', description: '员工垫付（要还给员工）或公司直接付。' },
+        expense_date: { label: '日期', description: '花钱的日期。' },
+      },
+      measures: {
+        expense_amount: { label: '费用总额', description: '已批准的费用合计，按花钱的日期统计，员工垫付的和公司直接付的都算。不含草稿、待审批和被驳回的。' },
+        travel_amount: { label: '差旅费', description: '已批准的交通费和住宿费合计，按花钱的日期统计，不论谁付。不含出差时的餐费，因为报销单不一定关联出差申请。' },
+        pending_amount: { label: '待审批金额', description: '已提交、还没批完的报销单上的费用合计，不论谁付。' },
+      },
+    },
+    hr_expense_payment: {
+      label: '报销',
+      description: '员工自己垫付、公司要还的钱：已批准的、还没付的和已付的。财务能看到所有人。其他人只看到自己的，以及交给自己审批的，所以他们看到的部门数字可能不完整。',
+      dimensions: {
+        department: { label: '部门', description: '员工当前所在的部门，不含下级部门。调过部门的人，以前的费用也算在现在的部门。财务以外的人看不到某个部门，不代表它没有费用。' },
+        person: { label: '人员', description: '花钱并提交报销单的人。负责审批的人也看得到交给自己审批的人，属于本人的只有自己名字那一行。' },
+        submitted_date: { label: '提交时间', description: '报销单最后一次提交的时间。' },
+        approved_date: { label: '批准时间', description: '报销单最后批准的时间。' },
+        payment_date: { label: '付款日期', description: '财务登记的付款日期。' },
+      },
+      measures: {
+        reimbursement_amount: { label: '报销金额', description: '已批准的报销单上员工自己垫付的合计，按批准日期统计，不论是否已付。不限时间时，等于待付款金额加已付款金额；只看某个月时不相等，因为日期算法不同。不含公司直接付的。包含提问者能看到的所有人；只算本人的是「我的报销金额」。' },
+        unpaid_amount: { label: '待付款金额', description: '公司现在还欠员工的钱：已批准、还没标记付款的报销单上，员工自己垫付的部分。包含提问者能看到的所有人；只算本人的是「欠我的报销款」。' },
+        paid_amount: { label: '已付款金额', description: '已经付给员工的报销款合计，按财务登记的付款日期统计。' },
+        unpaid_report_count: { label: '待付款报销单数', description: '已批准、还没标记付款的报销单张数，和「待付款的报销单」列表一致。公司全付的报销单也算。' },
+        pending_report_count: { label: '待审批报销单数', description: '已提交、还没批完的报销单张数。' },
+        my_reimbursement_amount: { label: '我的报销金额', description: '提问者本人的报销金额，不含别人的：本人已批准的报销单上自己垫付的合计，按批准日期统计，不论是否已付。' },
+        my_unpaid_amount: { label: '欠我的报销款', description: '公司现在还欠提问者本人的钱，不含别人的：本人已批准、还没标记付款的报销单上自己垫付的部分。' },
       },
     },
   },
   books: {
     hr_expense_manual: {
       label: 'HotHR 费用报销手册',
-      description: '带票据录入费用、出差前申请、用报销单提交、由谁审批、如何报销给员工，以及助手能替你做什么。',
+      description: '带票据录入费用、出差前申请、用报销单提交、由谁审批、如何报销给员工、每个数字统计什么，以及助手能替你做什么。',
       groups: { expense: { label: '费用报销' } },
     },
   },

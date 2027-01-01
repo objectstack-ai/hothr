@@ -42,7 +42,7 @@ class NowhereEmailTransport {
  * The boot options. The plugins are the capabilities `objectstack serve` mounts
  * for this app and the lean test boot leaves out.
  */
-const BOOT: BootOptions = {
+export const BOOT: BootOptions = {
   automation: true,
   extraPlugins: [
     new MessagingServicePlugin(),

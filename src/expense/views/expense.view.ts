@@ -2,6 +2,9 @@
 
 import { defineView } from '@objectstack/spec/ui';
 
+/** Offered to who may export, which is finance (`../../base/security/permission-sets.ts`). */
+const EXPORT = { formats: ['xlsx' as const, 'csv' as const] };
+
 /**
  * Expense views (hotcrm#2556; moved here from Project Delivery with the
  * object, names unchanged, so a saved view or a bookmark keeps working).
@@ -11,7 +14,7 @@ import { defineView } from '@objectstack/spec/ui';
  *     for Reimbursement (hotcrm#2559).
  *
  * Expenses to Approve retired with per-expense approval (hotcrm#2559): an
- * approver decides a report, from the Inbox (hotcrm#3024).
+ * approver decides a report, from Approvals on the home page (hotcrm#3024).
  *
  * The Project column left with Project Delivery (hotcrm#3214), whose field
  * it showed.
@@ -46,6 +49,7 @@ export const ExpenseViews = defineView({
     label: 'All Expenses',
     userActions: { editInline: true },
     data: { provider: 'object', object: 'hr_expense' },
+    exportOptions: EXPORT,
     columns: [
       { field: 'name', width: 240, link: true, pinned: 'left' },
       { field: 'owner_id', width: 160 },
@@ -69,11 +73,16 @@ export const ExpenseViews = defineView({
       bulkActionDefs: [...MY_EXPENSES_BAR],
       userActions: { editInline: true },
       data: { provider: 'object', object: 'hr_expense' },
+      exportOptions: EXPORT,
       columns: ['name', 'expense_date', 'category', 'amount', 'paid_by', 'status', 'hr_expense_report'],
       filter: [
         { field: 'owner_id', operator: 'equals', value: '{current_user_id}' },
       ],
       sort: [{ field: 'expense_date', order: 'desc' }],
+      emptyState: {
+        title: 'No expenses yet',
+        message: 'Choose New Expense, enter what you spent and attach the receipt. Then choose Submit for Reimbursement on it.',
+      },
     },
   },
 });

@@ -7,10 +7,13 @@ import { EXPENSE_REPORT_STATUS_OPTIONS } from './_expense-picklists';
 /** A report that cites no travel request shows none of the trip's fields (hotcrm#2580). */
 const CITES_A_REQUEST = P`has(record.hr_expense_request) && record.hr_expense_request != null && record.hr_expense_request != ""`;
 
+/** Only a report that was rejected with a comment shows the reason. */
+const REJECTED_FOR_A_REASON = P`has(record.rejection_reason) && record.rejection_reason != null && record.rejection_reason != ""`;
+
 /**
  * Expense Report — the expenses a person sends to be paid back, decided and
  * paid as one (REQ-0011, hotcrm#2559). An approver judges a trip as a whole
- * and finance pays per report, so submission, approval and payment live
+ * and the expense accountant pays per report, so submission, approval and payment live
  * here, and each expense on it follows it (`expense_report.hook.ts`).
  *
  * A report is made by **Submit for Reimbursement** on one or several of the
@@ -20,15 +23,15 @@ const CITES_A_REQUEST = P`has(record.hr_expense_request) && record.hr_expense_re
  * Every report goes to the submitter's manager
  * (`../flows/expense-report-approval.flow.ts`), and from
  * EXPENSE_FINANCE_REVIEW_AMOUNT (on the report's total) to a Finance
- * Manager as well. The project path left with Project Delivery
+ * Manager as well, unless one of them decided already. The project path left with Project Delivery
  * (hotcrm#3214).
  *
  * **Mark as Paid** records that the employee was paid back: a date and a
  * reference. It moves no money and posts nothing.
  *
  * `private` to its submitter (the owner). The approver reaches it through
- * `expense_report_approver_edit`; finance reads every report and marks it
- * paid through its permission sets.
+ * `expense_report_approver_edit`; finance reads every report through its
+ * permission sets, and the Expense Accountant marks it paid.
  *
  * Amounts are in the organization's currency, as every amount here is
  * (REQ-0012: multi-currency is not started).
@@ -38,11 +41,11 @@ export const ExpenseReport = ObjectSchema.create({
   label: 'Expense Report',
   pluralLabel: 'Expense Reports',
   icon: 'wallet',
-  color: 'purple',
+  color: 'green',
   // The record header draws one button (hotcrm#2720 item 3): the step the report's
   // status moves on by. Each is offered on its own status only, so the header
   // shows one of them at a time; every other action is in ⋯.
-  actionLayout: { record: { pinned: ['submit_expense_report', 'mark_expense_report_paid'] } },
+  actionLayout: { record: { pinned: ['submit_expense_report', 'reopen_expense_report', 'mark_expense_report_paid'] } },
   description: 'Expenses sent together to be approved and paid back',
 
   sharingModel: 'private',
@@ -55,7 +58,9 @@ export const ExpenseReport = ObjectSchema.create({
 
   fieldGroups: [
     { key: 'basic', label: 'Expense Report', icon: 'wallet' },
-    { key: 'trip', label: 'Travel Request', icon: 'plane' },
+    // PLATFORM-GAP objectstack-ai/objectstack#48061: the list of expenses goes here, by a group with
+    // `relatedList: 'hr_expense'`, so that the approval page shows it (#54).
+    { key: 'trip', label: 'Travel Request', icon: 'plane', visibleWhen: CITES_A_REQUEST },
     { key: 'payment', label: 'Payment', icon: 'banknote' },
   ],
 
@@ -96,7 +101,7 @@ export const ExpenseReport = ObjectSchema.create({
     }),
 
     // Every expense on the report, and the part the employee paid out of
-    // their own pocket, which is what finance pays back. A company-paid
+    // their own pocket, which is what is paid back. A company-paid
     // expense (a ticket bought on the company's account) is on the report so
     // the approver sees the whole trip, and is not paid back.
     // The approved travel request this report is the spending of (F3c,
@@ -121,8 +126,8 @@ export const ExpenseReport = ObjectSchema.create({
 
     // The request read from the report, for its approver (hotcrm#2580):
     // what was estimated, and what its reports in review, approved or paid
-    // add up to, this one included once submitted. Stored copies, kept by
-    // `expense_report_request_totals`, because the approver of a report is
+    // add up to, this one included once submitted. Stored copies, written with
+    // the submission and kept by `expense_report_request_totals`, because the approver of a report is
     // not always someone who may open the request (a report on a project
     // goes to the project's manager; the request may have gone to the
     // traveler's manager). Empty on a report with no request.
@@ -184,9 +189,11 @@ export const ExpenseReport = ObjectSchema.create({
       },
     }),
 
+    // Moved by the buttons and the approval, never picked from a list.
     status: Field.select({
       label: 'Status',
       group: 'basic',
+      uiReadonly: true,
       required: true,
       trackHistory: true,
       options: EXPENSE_REPORT_STATUS_OPTIONS.map((o) => (o.value === 'draft' ? { ...o, default: true } : o)),
@@ -198,6 +205,16 @@ export const ExpenseReport = ObjectSchema.create({
       label: 'Approver',
       group: 'basic',
       readonly: true,
+    }),
+
+    // The comment of the person who rejected it, written by the approval and
+    // emptied when the report is sent again. Its history keeps the old words.
+    rejection_reason: Field.textarea({
+      label: 'Reason for Rejection',
+      group: 'basic',
+      readonly: true,
+      visibleWhen: REJECTED_FOR_A_REASON,
+      description: 'What the person who rejected it wrote.',
     }),
 
     submitted_date: Field.datetime({ label: 'Submitted On', group: 'basic', readonly: true }),

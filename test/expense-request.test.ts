@@ -78,11 +78,11 @@ describe('the travel request is the expense module\'s, travel only (hotcrm#2578)
     }
   });
 
-  it('appears in the Expenses app under Travel Requests, and in no other app', () => {
-    const items = walk(servedApp('hr_expenses').navigation as Rec[]).filter((i) => i.objectName === 'hr_expense_request');
-    // Requests to Approve left the menus by option G (hotcrm#3024): approvers work from the Inbox.
-    expect(items.map((i) => i.id)).toEqual(['nav_my_travel_requests', 'nav_all_travel_requests']);
-    for (const app of servedApps().filter((a) => a.name !== 'hr_expenses')) {
+  it('appears in the HR app once, as Travel Requests, and in no other app', () => {
+    const items = walk(servedApp('hr_hothr').navigation as Rec[]).filter((i) => i.objectName === 'hr_expense_request');
+    // Requests to Approve left the menus by option G (hotcrm#3024): approvers work from Approvals on the home page.
+    expect(items.map((i) => i.id)).toEqual(['nav_travel_requests']);
+    for (const app of servedApps().filter((a) => a.name !== 'hr_hothr')) {
       const named = walk((app.navigation ?? []) as Rec[]).filter((i) => i.objectName === 'hr_expense_request');
       expect(named, String(app.name)).toEqual([]);
     }
@@ -289,15 +289,26 @@ describe('the travel request and the module switches (hotcrm#2578)', () => {
   // stack cases.
   it('leaves with the expense module, and the rest of the app keeps working', async () => {
     const id = await fileAndApprove();
+    /** The objects the entries of the HR app open, as the server answers them. */
+    const entries = async (): Promise<unknown[]> => {
+      const app = await verify.apiAs(admin, 'GET', '/meta/app/hr_hothr');
+      expect(app.status, 'the app stays').toBe(200);
+      const served = (await app.json()) as Rec;
+      return walk(((served.item ?? served.data ?? served).navigation ?? []) as Rec[]).map((i) => i.objectName);
+    };
+    const base = ['hr_employee', 'hr_employee'];
+    const all = ['hr_expense', 'hr_expense_report', 'hr_expense_report', 'hr_expense_request', 'hr_expense_standard', ...base];
+    expect(await entries(), 'switched on').toEqual(all);
     expect((await verify.apiAs(admin, 'PATCH', `${pkg(EXPENSE_ID)}/disable`)).status).toBe(200);
     try {
       expect((await verify.apiAs(admin, 'GET', '/meta/object/hr_expense_request')).status).toBe(404);
-      expect((await verify.apiAs(admin, 'GET', '/meta/app/hr_expenses')).status).toBe(404);
+      expect(await entries(), 'its entries go with the module').toEqual(base);
       expect((await verify.apiAs(admin, 'GET', '/meta/position/hr_employee')).status, 'the base package stays').toBe(200);
       expect((await verify.apiAs(admin, 'GET', `/data/sys_user/${traveler.id}`)).status).toBe(200);
     } finally {
       expect((await verify.apiAs(admin, 'PATCH', `${pkg(EXPENSE_ID)}/enable`)).status).toBe(200);
     }
+    expect(await entries(), 'switched on again').toEqual(all);
     expect((await verify.rows('hr_expense_request', { id }))[0]!.status, 'the request is kept').toBe('approved');
   }, 60_000);
 });

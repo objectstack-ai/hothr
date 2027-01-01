@@ -1,16 +1,29 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
 
 import { defineStack, type ObjectStackDefinition } from '@objectstack/spec';
+import { HotHrApp } from './apps';
+import { HrEmployeeManual } from './books';
+import { HeadcountDataset } from './datasets';
+import { baseFlows } from './flows';
+import { noticeTemplates } from './flows/notice-templates';
+import { Employee, EmployeeBankAccount, EmployeePrivate } from './objects';
+import { employeeBankAccountHook, employeeHook, employeePrivateHook } from './objects/hooks';
 import {
-  HrPositions, HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet,
+  HrPositions, HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet, HrSpecialistSet, HrCapabilities,
 } from './security';
+import { EmployeeManagerSharingRule } from './sharing';
 import { BaseTranslations } from './translations';
+import { BaseFlowStepTranslations } from './translations/flow-steps';
+import { withFlowStepEnglish } from './translations/_flow-step-english';
+import { EmployeeBankAccountViews, EmployeePrivateViews, EmployeeViews } from './views';
+
+export { baseFlows };
 
 /**
  * `app.objectstack.hothr`: the `type: 'app'` package of this artifact, which
  * every module depends on and nobody can switch off. It holds what the modules
- * share: every position and permission set, the locales, and the sources more
- * than one package needs. The employee record comes here next.
+ * share: the app, every position and permission set, the locales, and the sources more
+ * than one package needs, and the employee record.
  *
  * `artifactObjects` are the names the modules own: this package's permission
  * sets grant on them, and `composeStacks` refuses a name no package defines.
@@ -31,7 +44,17 @@ export const createHotHrAppStack = (artifactObjects: readonly string[]): ObjectS
     supportedLocales: ['en', 'zh-CN', 'ja-JP', 'es-ES'],
     fallbackLocale: 'en',
   },
+  apps: [HotHrApp],
+  objects: [Employee, EmployeePrivate, EmployeeBankAccount],
+  hooks: [employeeHook, employeePrivateHook, employeeBankAccountHook].flat(),
+  views: [EmployeeViews, EmployeePrivateViews, EmployeeBankAccountViews],
+  books: [HrEmployeeManual],
+  datasets: [HeadcountDataset],
+  flows: baseFlows,
+  emailTemplates: noticeTemplates,
+  sharingRules: [EmployeeManagerSharingRule],
+  capabilities: HrCapabilities,
   positions: HrPositions,
-  permissions: [HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet],
-  translations: [BaseTranslations],
+  permissions: [HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet, HrSpecialistSet],
+  translations: [BaseTranslations, withFlowStepEnglish(BaseFlowStepTranslations, baseFlows)],
 }, { artifactObjects });

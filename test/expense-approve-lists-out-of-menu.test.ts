@@ -13,14 +13,14 @@ type Rec = Record<string, any>;
  * Approver, which stays blank when a step waits on the Finance Manager
  * position (a submitter with no manager), so a controller found nothing there
  * while a report waited on her. The maintainer ruled option G on 2026-12-28:
- * both entries leave the menus, and the Inbox, which lists every request that
- * waits on the reader, is the one place. The views themselves stay.
+ * both entries leave the menus, and the Inbox (Approvals on the home page, and in no
+ * menu since hothr#35), which lists every request that waits on the reader, is
+ * the one place. The views themselves stay.
  *
  * Driven on the shipped app booted by `@objectstack/verify`, as the two people
  * the ruling names: a Finance Manager and a line manager.
  */
 const GONE = ['nav_expense_reports_to_approve', 'nav_travel_requests_to_approve'];
-const INBOX = 'nav_approval_requests';
 
 let verify: VerifyStack;
 let finance: Person;
@@ -81,14 +81,14 @@ beforeAll(async () => {
   await systemUpdate(verify, 'sys_user', { id: spender.id, manager_id: manager.id });
 }, 120_000);
 
-describe('the two to-approve lists are in no menu; the Inbox is (hotcrm#3024, option G)', () => {
+describe('the two to-approve lists are in no menu (hotcrm#3024, option G), and neither is the Inbox', () => {
   it.each([['a Finance Manager', () => finance], ['a line manager', () => manager]])(
-    '%s is served the Expenses app with the Inbox and without either list',
+    '%s is served the HR app without either list, and without the Inbox, which the home page has',
     async (_, who) => {
-      const ids = await navIds('hr_expenses', who());
-      expect(ids).toContain(INBOX);
+      const ids = await navIds('hr_hothr', who());
+      expect(ids.filter((id) => /approval|inbox/.test(id))).toEqual([]);
       for (const id of GONE) expect(ids, id).not.toContain(id);
-      expect(ids, 'the other entries stay').toEqual(expect.arrayContaining(['nav_my_expenses', 'nav_my_expense_reports', 'nav_my_travel_requests']));
+      expect(ids, 'the other entries stay').toEqual(expect.arrayContaining(['nav_expenses', 'nav_expense_reports', 'nav_travel_requests']));
     },
   );
 

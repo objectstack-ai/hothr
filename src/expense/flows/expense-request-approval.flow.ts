@@ -9,7 +9,7 @@ type Flow = Automation.Flow;
  *
  * Setting a travel request to Submitted opens an approval request for the
  * traveler's manager (`sys_user.manager_id` of the request's owner), who
- * decides from the approvals Inbox. Shaped as the expense's manager path
+ * decides under Approvals on the home page. Shaped as the expense's manager path
  * (`./expense-report-approval.flow.ts`, the report's) is, which carries the notes: the manager
  * stamped into `approver` first, the approval node with `lockRecord` and
  * `first_response`, `runAs: 'system'`, a recall told apart from a rejection
@@ -53,6 +53,9 @@ export const EXPENSE_REQUEST_SUBMITTED_NOW = P`has(record.status) && record.stat
 
 const RECALLED = P`has(vars.approver_review) && has(vars.approver_review.decision) && vars.approver_review.decision == "recall"`;
 const NOT_RECALLED = P`!has(vars.approver_review) || !has(vars.approver_review.decision) || vars.approver_review.decision != "recall"`;
+
+/** What the approver wrote when rejecting, for the traveler to read on the request. */
+const REASON = cel`has(vars.rejection) && vars.rejection != null && has(vars.rejection.comment) ? vars.rejection.comment : null`;
 
 /** Whether the traveler has a manager on their user record. */
 const HAS_MANAGER = P`has(vars.ownerRecord) && vars.ownerRecord != null
@@ -121,8 +124,17 @@ export const ExpenseRequestApprovalFlow: Flow = {
       config: { objectName: 'hr_expense_request', filter: { id: cel`record.id` }, fields: { status: 'approved' } },
     },
     {
+      id: 'get_rejection', type: 'get_record', label: 'Get the Reason',
+      config: {
+        objectName: 'sys_approval_action',
+        filter: { request_id: cel`vars.approver_review.requestId`, action: 'reject' },
+        fields: ['comment'],
+        outputVariable: 'rejection',
+      },
+    },
+    {
       id: 'mark_rejected', type: 'update_record', label: 'Mark Rejected',
-      config: { objectName: 'hr_expense_request', filter: { id: cel`record.id` }, fields: { status: 'rejected' } },
+      config: { objectName: 'hr_expense_request', filter: { id: cel`record.id` }, fields: { status: 'rejected', rejection_reason: REASON } },
     },
     {
       id: 'back_to_draft', type: 'update_record', label: 'Back to Draft (recalled)',
@@ -137,9 +149,10 @@ export const ExpenseRequestApprovalFlow: Flow = {
     { id: 'e_no_manager', source: 'check_manager', target: 'approver_review', type: 'conditional', label: 'No manager', condition: NO_MANAGER },
     { id: 'e_stamped', source: 'stamp_approver', target: 'approver_review', type: 'default' },
     { id: 'e_approve', source: 'approver_review', target: 'mark_approved', type: 'default', label: 'approve' },
-    { id: 'e_approver_reject', source: 'approver_review', target: 'mark_rejected', type: 'conditional', label: 'reject', condition: NOT_RECALLED },
+    { id: 'e_approver_reject', source: 'approver_review', target: 'get_rejection', type: 'conditional', label: 'reject', condition: NOT_RECALLED },
     { id: 'e_approver_recall', source: 'approver_review', target: 'back_to_draft', type: 'conditional', label: 'reject', condition: RECALLED },
     { id: 'e_approved_end', source: 'mark_approved', target: 'end', type: 'default' },
+    { id: 'e_rejection', source: 'get_rejection', target: 'mark_rejected', type: 'default' },
     { id: 'e_rejected_end', source: 'mark_rejected', target: 'end', type: 'default' },
     { id: 'e_draft_end', source: 'back_to_draft', target: 'end', type: 'default' },
   ],

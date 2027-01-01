@@ -19,7 +19,7 @@ one.
 
 ## Filing a request
 
-Open **My Travel Requests** in the **Expenses** app and choose **New**. Four
+Open **Travel Requests** in the **HR** app and choose **New**. Four
 values are required: the **Purpose**, the **Destination**, the **Start Date**
 and **End Date**, and the **Estimated Amount**. **Days** counts both dates.
 
@@ -54,13 +54,13 @@ approval; your approver only reads it.
 Choose **Submit**. Your **manager** decides, the manager on your user record;
 with no manager there, the **Finance Managers**.
 
-One person decides, from their **Inbox**. There is one
+One person decides, under **Approvals** on their home page. There is one
 step only: finance does not approve a travel request, it checks the money on
 the expenses afterwards.
 
 The approver is written into **Approver** when you submit, and the request
-appears in their **Inbox**, under **My Work**; one sent to the Finance
-Managers leaves **Approver** blank and is in the Inbox of each of them. When the step is reassigned to
+appears under **Approvals** on their home page; one sent to the Finance
+Managers leaves **Approver** blank and is under the Approvals of each of them. When the step is reassigned to
 someone else, that person becomes the **Approver** and can open the request. Only the
 traveler submits a request. The approver reads it and cannot change it, and no
 longer opens it once it is back in **Draft**. Nobody approves their own, and
@@ -70,8 +70,7 @@ nobody sets **Approved** or **Rejected** by hand.
 administrator included, so a request needs a second user who can approve it:
 your manager, a Finance Manager or an administrator. Until that person
 has been added, a submitted request waits in **Submitted** and nobody can
-decide it: recall it from your Inbox, and submit it again once they have been
-added.
+decide it: **Recall** it on its page, and submit it again once they have been added.
 
 ```metadata
 type: state_machine
@@ -79,10 +78,18 @@ object: hr_expense_request
 name: expense_request_status_progression
 ```
 
-- While it waits, the request is locked. You can **recall** it from your
-  Inbox; it goes back to **Draft**.
-- **Rejected** sends it back: move it to **Draft**, change the plan and submit
-  it again.
+- While it waits, the request is locked. You can **Recall** it on its
+  page, or from **Approvals** on your home page, in the tab **Submitted by me**; it goes back
+  to **Draft**.
+- **Rejected** sends it back, with what the approver wrote under **Reason for
+  Rejection** on the request. Choose **Back to Draft**, change the plan and submit
+  it again. The button is at the top of the page, or at the bottom on a phone.
+- Whoever can open the request, finance included, reads the reason. It is emptied
+  when the request is sent again; the old words stay in the history, and the next
+  approval page shows them as the earlier value.
+- **Back to Draft** is also there for a submitted request whose approval did not
+  open, so that nobody was asked: choose it, then **Submit** again. Once the
+  approval is open, **Recall** is the way back.
 
 ## After approval
 
@@ -102,7 +109,11 @@ file a new request.
 
 Only a **Draft** request can be deleted. Once it is sent it stays on record,
 with its approval and its expense reports: to call off an approved trip,
-choose **Cancel Trip**. A rejected request goes back to **Draft** first.
+choose **Cancel Trip**. A rejected request goes back to **Draft** first. An
+administrator can delete a submitted request whose approval did not open.
+
+**Cancel Trip** and **Close** are buttons for the traveler only. An administrator
+can cancel or close somebody else's trip through the API, and on no page.
 
 ## Reporting the trip's expenses
 
@@ -122,7 +133,7 @@ Request**: the trip's estimate, what has been reported for the trip, and
 whether that is over the estimate. Being over is a sign for the approver,
 not a block: the report can still be approved.
 
-When finance marks a report paid and no other report of the request is still
+When an expense accountant marks a report paid and no other report of the request is still
 draft, submitted or approved, the request becomes **Closed** by itself. A
 cancelled or closed request takes no new report, and the picker does not offer
 it.
@@ -130,5 +141,6 @@ it.
 ## Who sees what
 
 You see your own requests, and the ones you are asked to approve. Finance sees
-every request under **All Travel Requests** and can change none that is not
-theirs.
+every request in the view **All Travel Requests** and can change none that is not
+theirs. Only finance can export the list: see
+[Recording and Reports](./hr_expense_recording.md).
