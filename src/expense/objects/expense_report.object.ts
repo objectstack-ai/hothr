@@ -58,6 +58,8 @@ export const ExpenseReport = ObjectSchema.create({
 
   fieldGroups: [
     { key: 'basic', label: 'Expense Report', icon: 'wallet' },
+    // PLATFORM-GAP objectstack-ai/objectstack#48061: the list of expenses goes here, by a group with
+    // `relatedList: 'hr_expense'`, so that the approval page shows it (#54).
     { key: 'trip', label: 'Travel Request', icon: 'plane', visibleWhen: CITES_A_REQUEST },
     { key: 'payment', label: 'Payment', icon: 'banknote' },
   ],
@@ -206,7 +208,7 @@ export const ExpenseReport = ObjectSchema.create({
     }),
 
     // The comment of the person who rejected it, written by the approval and
-    // emptied when the report is sent again.
+    // emptied when the report is sent again. Its history keeps the old words.
     rejection_reason: Field.textarea({
       label: 'Reason for Rejection',
       group: 'basic',

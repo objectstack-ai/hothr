@@ -7,7 +7,7 @@ import { P } from '@objectstack/spec';
  * The traveler's four one-click steps on a travel request (hotcrm#2578).
  *
  * Each is a declarative update, so it writes AS THE CALLER: the same write as
- * setting Status in the form, judged by the object's state machine and by
+ * writing the status through the API, judged by the object's state machine and by
  * `expense_request_decision_guard`. A script body would run as the system and
  * skip those person-side rules. An agent acting as the traveler takes the
  * same steps through the API by writing the status.
@@ -15,8 +15,9 @@ import { P } from '@objectstack/spec';
  * - **Submit** (Draft): starts `expense_request_approval`, which asks the
  *   traveler's manager.
  * - **Back to Draft** (Rejected): the request is corrected and sent again, as a
- *   rejected expense report is. On Submitted it frees a request whose approval has
- *   not opened (#38); while one is open the platform locks the request and hides it.
+ *   rejected expense report is. On Submitted it is for a request whose approval
+ *   did not open (#38); once an approval is open, the platform hides the button and
+ *   refuses the write.
  * - **Cancel** (Approved): the trip is called off, or its plan changed; a new
  *   plan is a new request, since the planned values lock on approval.
  * - **Close** (Approved): the trip is over. F3c closes a request by itself

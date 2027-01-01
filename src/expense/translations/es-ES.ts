@@ -337,7 +337,7 @@ export const esES: TranslationData = {
           },
         },
         approver: { label: 'Aprobador' },
-        rejection_reason: { label: 'Motivo del rechazo', help: 'Lo que escribió la persona que lo rechazó.' },
+        rejection_reason: { label: 'Motivo del rechazo', help: 'Lo que escribió la persona que la rechazó.' },
         review_notes: { label: 'Notas de revisión', help: 'Lo que un asistente o una regla encontró, para que lo lea el aprobador.' },
       },
       _views: {

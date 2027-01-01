@@ -83,10 +83,14 @@ name: expense_request_status_progression
   **Approvals** on your home page, in the tab **Submitted by me**; it goes back
   to **Draft**.
 - **Rejected** sends it back, with what the approver wrote under **Reason for
-  Rejection** on the request. Choose **Back to Draft** at the top of the page, change
-  the plan and submit it again.
-- When a submitted request shows **Back to Draft**, its approval did not open and
-  nobody was asked: choose it, then **Submit** again.
+  Rejection** on the request. Choose **Back to Draft**, change the plan and submit
+  it again. The button is at the top of the page, or at the bottom on a phone.
+- Whoever can open the request, finance included, reads the reason. It is emptied
+  when the request is sent again; the old words stay in the history, and the next
+  approval page shows them as the earlier value.
+- **Back to Draft** is also there for a submitted request whose approval did not
+  open, so that nobody was asked: choose it, then **Submit** again. Once the
+  approval is open, **Recall** is the way back.
 
 ## After approval
 
@@ -106,7 +110,11 @@ file a new request.
 
 Only a **Draft** request can be deleted. Once it is sent it stays on record,
 with its approval and its expense reports: to call off an approved trip,
-choose **Cancel Trip**. A rejected request goes back to **Draft** first.
+choose **Cancel Trip**. A rejected request goes back to **Draft** first. An
+administrator can delete a submitted request whose approval did not open.
+
+**Cancel Trip** and **Close** are buttons for the traveler only. An administrator
+can cancel or close somebody else's trip through the API, and on no page.
 
 ## Reporting the trip's expenses
 

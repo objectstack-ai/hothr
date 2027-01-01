@@ -37,6 +37,7 @@ describe('sent, decided and sent again', { timeout: 30_000 }, () => {
   let traveler: Person;
   let manager: Person;
   let finance: Person;
+  let accountant: Person;
   let made = 0;
 
   beforeAll(async () => {
@@ -44,6 +45,7 @@ describe('sent, decided and sent again', { timeout: 30_000 }, () => {
     traveler = await signUpPerson(verify, 'traveler@approval-page.test', { name: 'Page Traveler', positions: ['hr_employee'] });
     manager = await signUpPerson(verify, 'manager@approval-page.test', { name: 'Page Manager', positions: ['hr_employee'] });
     finance = await signUpPerson(verify, 'finance@approval-page.test', { name: 'Page Finance', positions: ['hr_finance_manager'] });
+    accountant = await signUpPerson(verify, 'accountant@approval-page.test', { name: 'Page Accountant', positions: ['hr_expense_accountant'] });
     await systemUpdate(verify, 'sys_user', { id: traveler.id, manager_id: manager.id });
   }, 120_000);
 
@@ -123,6 +125,20 @@ describe('sent, decided and sent again', { timeout: 30_000 }, () => {
     expect(trips((await asked(manager, second)).payload)).toEqual([800, false]);
   });
 
+  it('counts a paid report of the trip, and no rejected one', async () => {
+    const trip = await approvedTrip(1000);
+    const [paid, rejected, last] = [await sent([300], trip), await sent([50], trip), await sent([800], trip)];
+    await decide(traveler, last, 'recall'); // a Draft keeps the trip open when the other one is paid
+    await decide(manager, paid, 'approve');
+    await verify.actions.run('hr_expense_report', 'mark_expense_report_paid', {
+      as: accountant.token, recordId: paid, params: { payment_date: '2026-12-10', payment_reference: 'TRF-1' },
+    });
+    await decide(manager, rejected, 'reject', 'Not this one.');
+    expect([(await row('hr_expense_report', paid)).status, (await row('hr_expense_report', rejected)).status]).toEqual(['paid', 'rejected']);
+    await press(traveler, 'hr_expense_report', 'submit_expense_report', last);
+    expect(trips((await asked(manager, last)).payload)).toEqual([1100, true]);
+  });
+
   it('adds up to whole cents', async () => {
     const trip = await approvedTrip(1000);
     await sent([0.1], trip);
@@ -195,6 +211,23 @@ describe('sent, decided and sent again', { timeout: 30_000 }, () => {
       expect(await row('hr_expense_request', id)).toMatchObject({ status: 'draft', rejection_reason: 'Too expensive.' });
       await press(traveler, 'hr_expense_request', 'submit_expense_request', id);
       expect((await row('hr_expense_request', id)).rejection_reason ?? null).toBeNull();
+    });
+
+    it.each(['hr_expense_report', 'hr_expense_request'])('is what was written with the rejection, and not with the handover before it: %s', async (object) => {
+      const id = object === 'hr_expense_report' ? await sent([50]) : await draftTrip(700);
+      if (object === 'hr_expense_request') await press(traveler, object, 'submit_expense_request', id);
+      const [open] = await verify.rows('sys_approval_request', { record_id: id, status: 'pending' });
+      const handed = await call(manager, 'POST', `/approvals/requests/${open!.id}/reassign`, { to: finance.id, comment: 'Please decide this one.' });
+      expect(handed.status, JSON.stringify(handed.body)).toBe(200);
+      await decide(finance, id, 'reject', REASON);
+      expect(await row(object, id)).toMatchObject({ status: 'rejected', rejection_reason: REASON });
+    });
+
+    it('is a field of the page only when there is one', () => {
+      for (const object of [report, request]) {
+        expect(source(object.fields.rejection_reason.visibleWhen), object.name).toBe(
+          'has(record.rejection_reason) && record.rejection_reason != null && record.rejection_reason != ""');
+      }
     });
 
     it('has to be given, and nobody else writes one', async () => {
