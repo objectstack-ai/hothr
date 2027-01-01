@@ -169,21 +169,3 @@ agent over MCP, two skills teach it this module:
   paid.
 
 **Mark as Paid** stays a person's: no assistant is offered it.
-
-## Upgrading from per-expense approval
-
-Before expense reports, each expense was submitted and approved on its own.
-After the upgrade:
-
-- An expense that was **approved** stays approved. It is on no report, so it has no payment record.
-- A **draft** expense is submitted for reimbursement like any other.
-- A **rejected** expense is submitted for reimbursement like any other: an
-  expense that is on no report and not approved is set back to **Draft** and
-  reported like the rest.
-- An expense that was **waiting for approval** cannot be decided any more:
-  approving its old request answers that the approval can no longer be
-  resumed. The spender selects the expense and chooses **Submit for
-  Reimbursement**, and the report goes to its approver as usual. Then recall
-  the old request from the Inbox so it leaves the approver's list; the
-  spender or an administrator can recall it, before or after. Recalling it
-  alone leaves the expense **Submitted** until it is reported.
