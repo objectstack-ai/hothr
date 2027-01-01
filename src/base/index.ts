@@ -2,6 +2,8 @@
 
 import { defineStack, type ObjectStackDefinition } from '@objectstack/spec';
 import { HotHrApp } from './apps';
+import { HrEmployeeManual } from './books';
+import { HeadcountDataset } from './datasets';
 import { baseFlows } from './flows';
 import { noticeTemplates } from './flows/notice-templates';
 import { Employee, EmployeeBankAccount, EmployeePrivate } from './objects';
@@ -46,6 +48,8 @@ export const createHotHrAppStack = (artifactObjects: readonly string[]): ObjectS
   objects: [Employee, EmployeePrivate, EmployeeBankAccount],
   hooks: [employeeHook, employeePrivateHook, employeeBankAccountHook].flat(),
   views: [EmployeeViews, EmployeePrivateViews, EmployeeBankAccountViews],
+  books: [HrEmployeeManual],
+  datasets: [HeadcountDataset],
   flows: baseFlows,
   emailTemplates: noticeTemplates,
   sharingRules: [EmployeeManagerSharingRule],

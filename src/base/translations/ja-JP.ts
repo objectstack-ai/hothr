@@ -36,4 +36,24 @@ export const jaJP: TranslationData = {
     hr_expense_accountant: { label: '経費担当', description: 'すべての経費精算書と出張申請を閲覧し、経費基準を管理します。' },
     hr_specialist: { label: '人事', description: '従業員の記録、個人情報、銀行口座を管理し、すべてをそのまま閲覧します。' },
   },
+  datasets: {
+    hr_headcount: {
+      label: '自分が見られる在籍人数',
+      description: '状態が「在籍」の従業員の記録の数。アカウントの有無は問わず、入社日がまだ来ていない人も含みます。質問した人が見られる範囲だけを数えます。人事、経理、管理者は全員を見られます。上司は自分と直属の部下、それ以外の人は自分だけです。その場合は会社全体の人数ではないと伝えてください。',
+      dimensions: {
+        department: { label: '部門', description: '従業員が現在所属する部門。下位の部門は含みません。' },
+        employment_type: { label: '雇用形態', description: 'フルタイム、パートタイム、臨時、インターン。' },
+      },
+      measures: {
+        headcount: { label: '自分が見られる在籍人数', description: '質問した人が見られる、状態が「在籍」の従業員の数。入社日がまだ来ていない人も含みます。状態が「退職」の人は含みません。' },
+      },
+    },
+  },
+  books: {
+    hr_employee_manual: {
+      label: 'HotHR 従業員の記録マニュアル',
+      description: '従業員の記録、個人情報、銀行口座について。誰が見て誰が変更できるか、入社と退職、Excel からの最初の取り込み、在籍人数。',
+      groups: { employee: { label: '従業員の記録' } },
+    },
+  },
 };

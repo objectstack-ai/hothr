@@ -36,4 +36,24 @@ export const esES: TranslationData = {
     hr_expense_accountant: { label: 'Contable de gastos', description: 'Consulta todos los informes de gastos y solicitudes de viaje, y mantiene las normas de gastos.' },
     hr_specialist: { label: 'Recursos Humanos', description: 'Lleva las fichas de empleados, los datos privados y las cuentas bancarias, y los lee completos.' },
   },
+  datasets: {
+    hr_headcount: {
+      label: 'Plantilla que usted puede ver',
+      description: 'Fichas de empleados con el estado Activo, con o sin cuenta, también de quienes se incorporan más adelante, hasta donde puede verlos quien pregunta. Recursos Humanos, finanzas y los administradores ven a todos. Un responsable se ve a sí mismo y a sus subordinados directos, y los demás solo a sí mismos: diga entonces que no es toda la empresa.',
+      dimensions: {
+        department: { label: 'Departamento', description: 'El departamento al que pertenece hoy el empleado, sin los departamentos inferiores.' },
+        employment_type: { label: 'Tipo de empleo', description: 'Jornada completa, jornada parcial, temporal o en prácticas.' },
+      },
+      measures: {
+        headcount: { label: 'Plantilla que usted puede ver', description: 'El número de empleados con el estado Activo que puede ver quien pregunta, también los que se incorporan más adelante. Los que tienen el estado Baja no cuentan.' },
+      },
+    },
+  },
+  books: {
+    hr_employee_manual: {
+      label: 'Manual de fichas de empleados de HotHR',
+      description: 'La ficha del empleado, los datos privados y la cuenta bancaria: quién ve y cambia qué, altas y bajas, una primera lista desde Excel y cuántas personas trabajan aquí.',
+      groups: { employee: { label: 'Fichas de empleados' } },
+    },
+  },
 };

@@ -1,0 +1,44 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+
+import { defineDataset } from '@objectstack/spec/ui';
+
+/**
+ * How many people work here (docs/phases/02/design.md, *Numbers people ask for*):
+ * one definition for reports and for an AI client over MCP. It counts the records its
+ * reader may see, which for most people is their own, so its name says so.
+ * A description is what an AI reads, and the synonyms hold all languages in one list.
+ */
+export const HeadcountDataset = defineDataset({
+  name: 'hr_headcount',
+  label: 'Headcount that you can see',
+  description: 'Employee records with the status Active, with or without an account, also of people who join on a later day, as far as the person who asks may see them. HR, finance and administrators see everybody. A manager sees themselves and their direct reports, and anybody else only themselves: say that it is not the whole company then.',
+  object: 'hr_employee',
+  dimensions: [
+    {
+      name: 'department',
+      label: 'Department',
+      field: 'department',
+      type: 'lookup',
+      nullLabel: { en: 'No department', 'zh-CN': '未分配部门', 'ja-JP': '部門なし', 'es-ES': 'Sin departamento' },
+      synonyms: ['部门', '各部门', 'dept', 'team', 'business unit'],
+      description: 'The department the employee belongs to today, without the departments below it.',
+    },
+    {
+      name: 'employment_type',
+      label: 'Employment Type',
+      field: 'employment_type',
+      synonyms: ['用工类型', '雇佣类型', 'contract type', 'full-time or part-time'],
+      description: 'Full-time, part-time, temporary or intern.',
+    },
+  ],
+  measures: [
+    {
+      name: 'headcount',
+      label: 'Headcount that you can see',
+      aggregate: 'count',
+      filter: { status: 'active' },
+      synonyms: ['headcount', 'number of employees', 'active employees', 'how many employees', 'how many people work here', '在职人数', '员工人数', '员工数', '人数', '多少员工', '多少人', '编制人数'],
+      description: 'The number of employees with the status Active that the person who asks may see, also those who join on a later day. People with the status Left are not in it.',
+    },
+  ],
+});

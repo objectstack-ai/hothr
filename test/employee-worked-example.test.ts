@@ -1,8 +1,10 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
 
 import { beforeAll, expect, it } from 'vitest';
-import type { VerifyStack } from '@objectstack/verify';
-import { hothrStack, signUpPerson, type Person } from './helpers/verify-stack';
+import { MCPServerPlugin } from '@objectstack/mcp';
+import { bootStackOnce, type VerifyStack } from '@objectstack/verify';
+import artifact from '../objectstack.config';
+import { BOOT, signUpPerson, type Person } from './helpers/verify-stack';
 
 /**
  * ═══ The worked example of the employee record (docs/phases/02/design.md) ═══
@@ -61,7 +63,7 @@ const user = async (name: string, department: string | null, manager: string | n
 };
 
 beforeAll(async () => {
-  verify = await hothrStack();
+  verify = await bootStackOnce(artifact, { ...BOOT, extraPlugins: [...(BOOT.extraPlugins ?? []), new MCPServerPlugin()] });
   admin = await verify.signIn();
   for (const name of ['Office', 'Workshop', 'Sales']) unit[name] = String((await ok('Admin', 'POST', '/data/sys_business_unit', { name, kind: 'department' })).id);
   await user('Omar', 'Office', null, 'hr_finance_manager');
@@ -115,6 +117,56 @@ it('the lists', async () => {
   await ok('Dana', 'PATCH', `${EMPLOYEE}/${record.Ana}`, { status: 'left', last_day: day(0) });
   expect(await list('Dana', 'contracts_ending'), 'Ana has left').toEqual(['Li']);
   await ok('Dana', 'PATCH', `${EMPLOYEE}/${record.Ana}`, { status: 'active' });
+});
+
+/** A tool of the MCP door, as an assistant of this person calls it. */
+const mcp = async (as: string, name: string, args: Rec, language = 'en'): Promise<Rec> => {
+  const response = await verify.api('/mcp', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${as === 'Admin' ? admin : who[as]!.token}`, 'Accept-Language': language },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+  });
+  const body = (await response.json()) as Rec;
+  const text = body.result?.content?.[0]?.text;
+  if (!text || body.result.isError) throw new Error(`${name} as ${as}: ${JSON.stringify(body)}`);
+  return JSON.parse(text);
+};
+const headcount = async (as: string, by?: string): Promise<Rec[]> =>
+  (await mcp(as, 'query_dataset', { datasetName: 'hr_headcount', selection: { measures: ['headcount'], ...(by ? { dimensions: [by] } : {}) } })).rows;
+const split = async (as: string, by: string): Promise<Rec> => Object.fromEntries((await headcount(as, by)).map((r) => [r[by], r.headcount]));
+
+it('headcount over MCP: 7, 4 and 1, for everybody what they may see', async () => {
+  const counted = await Promise.all(['Dana', 'Omar', 'Ruth', 'Admin', 'Mark', 'Li', 'Hana'].map(async (as) => [as, (await headcount(as))[0]?.headcount ?? 0]));
+  expect(counted).toEqual([['Dana', 7], ['Omar', 7], ['Ruth', 7], ['Admin', 7], ['Mark', 4], ['Li', 1], ['Hana', 7]]);
+  expect(await split('Dana', 'department')).toEqual({ Office: 3, Workshop: 3, Sales: 1 });
+  expect(await split('Mark', 'department')).toEqual({ Workshop: 3, Sales: 1 });
+  expect(await split('Li', 'department')).toEqual({ Sales: 1 });
+  expect(await split('Dana', 'employment_type')).toEqual({ 'Full-time': 7 });
+});
+
+it('headcount is found by the words of a question, and its name says whom it counts', async () => {
+  for (const [language, label, terms] of [
+    ['en', 'Headcount that you can see', ['headcount', 'how many employees', 'number of employees']],
+    ['zh-CN', '你能看到的在职人数', ['在职人数', '员工人数', '多少员工']],
+    ['ja-JP', '自分が見られる在籍人数', ['自分が見られる在籍人数']],
+    ['es-ES', 'Plantilla que usted puede ver', ['Plantilla que usted puede ver']],
+  ] as [string, string, string[]][]) {
+    for (const term of terms) {
+      const { datasets, nextStep } = await mcp('Li', 'list_datasets', { terms: [term] }, language);
+      const found = (datasets as Rec[]).filter((d) => d.matches?.some((m: Rec) => String(m.member) === 'measures.headcount'));
+      expect([term, nextStep?.decision, found.map((d) => d.label)]).toEqual([term, 'one_measure', [label]]);
+    }
+  }
+});
+
+it('the records over MCP are those each person reads in the app', async () => {
+  const read = await Promise.all(['Dana', 'Omar', 'Ruth', 'Mark', 'Li', 'Admin'].map(async (as) =>
+    [as, ...(await Promise.all(['hr_employee', 'hr_employee_private', 'hr_employee_bank_account'].map(async (objectName) => ((await mcp(as, 'query_records', { objectName, limit: 50 })).records as Rec[]).length)))]));
+  expect(read).toEqual([['Dana', 8, 8, 3], ['Omar', 8, 1, 0], ['Ruth', 8, 1, 3], ['Mark', 5, 1, 0], ['Li', 1, 1, 1], ['Admin', 8, 8, 3]]);
+  const numbers = async (as: string): Promise<string> => JSON.stringify(await Promise.all(['hr_employee_private', 'hr_employee_bank_account'].map((objectName) => mcp(as, 'query_records', { objectName, limit: 50 }))));
+  expect(await numbers('Dana'), 'HR hands full numbers to the assistant; the manual says so').toMatch(/X00001234[^]*0000111122224567/);
+  for (const as of ['Li', 'Admin']) expect(await numbers(as), as).not.toMatch(/X00001234|0000111122224567/);
+  expect(JSON.stringify(await mcp('Omar', 'query_records', { objectName: 'hr_employee', limit: 50 }))).not.toContain('contract_end_date');
 });
 
 it('HR reads no expense, report or travel request of others', async () => {
