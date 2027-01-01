@@ -92,11 +92,14 @@ export const Expense = ObjectSchema.create({
     }),
 
     // REQ-0011's first model: who paid, where, on which receipt, and how the
-    // record arrived. None is required, so no existing form gains a required
-    // field (usability rule 2).
+    // record arrived. Paid By is the one required of them: To Pay Back adds
+    // only the expenses an employee paid, so one that names nobody would drop
+    // out of it. An expense created without it is the employee's, the default,
+    // so the form asks for nothing more.
     paid_by: Field.select({
       label: 'Paid By',
       group: 'basic',
+      required: true,
       options: EXPENSE_PAID_BY_OPTIONS,
       description: 'The employee, who is paid back, or the company.',
     }),
@@ -192,6 +195,20 @@ export const Expense = ObjectSchema.create({
         approved: [],
         rejected: ['draft'],
       },
+    },
+    // A currency field has no limit on its decimals on platform 19, so a rule
+    // holds the amount to the cent. Judged only when the amount is written anew:
+    // an older expense with more decimals can still be changed elsewhere, and
+    // put on a report. The tolerance lets through an amount that a caller added
+    // up (0.1 + 0.2 is 0.30000000000000004), far below any decimal one types.
+    {
+      name: 'expense_amount_decimals',
+      type: 'cross_field',
+      severity: 'error',
+      message: 'Amount can have at most two decimals.',
+      fields: ['amount'],
+      condition: P`record.amount != null && (previous == null || record.amount != previous.amount)
+        && abs(record.amount - round(record.amount * 100.0) / 100.0) > 0.00000001`,
     },
   ],
 

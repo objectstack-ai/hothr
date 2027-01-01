@@ -192,6 +192,7 @@ export const jaJP: TranslationData = {
       },
       _validations: {
         expense_status_progression: { message: 'このステータス変更はできません。経費は精算書に従います：下書き → 提出済み → 承認済みまたは却下。精算書が取り消されるか修正に戻されると下書きに戻ります。' },
+        expense_amount_decimals: { message: '金額は小数点以下2桁までです。' },
       },
       _actions: {
         submit_for_reimbursement: { label: '精算を申請', successMessage: '精算を申請しました。「自分の精算書」で進捗を確認できます。', refusals: submitRefusals },
@@ -272,7 +273,12 @@ export const jaJP: TranslationData = {
           },
           refusals: {
             FORBIDDEN: { message: '経費精算書を支払済みにできるのは財務のみで、承認後に行います。' },
-            VALIDATION_FAILED: { message: '支払済みにするには、経費精算書を開いてください。' },
+            VALIDATION_FAILED: {
+              message: '支払済みにするには、経費精算書を開いてください。',
+              reasons: {
+                future_date: { message: '支払日に未来の日付は指定できません。実際に支払った日を入力してください。' },
+              },
+            },
             RECORD_NOT_FOUND: { message: 'この経費精算書はすでに存在しません。' },
             CONFLICT: { message: '支払済みにできるのは承認済みの経費精算書のみです。経費精算書 {{name}} は承認済みではありません。' },
           },

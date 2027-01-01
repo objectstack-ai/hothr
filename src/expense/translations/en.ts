@@ -79,6 +79,7 @@ export const en: TranslationData = {
       },
       _validations: {
         expense_status_progression: { message: 'This status change is not allowed. An expense follows its report: Draft → Submitted → Approved or Rejected, and back to Draft when the report is recalled or corrected.' },
+        expense_amount_decimals: { message: 'Amount can have at most two decimals.' },
       },
       _actions: {
         submit_for_reimbursement: { label: 'Submit for Reimbursement', successMessage: 'Submitted for reimbursement. Follow it in My Reports.' },

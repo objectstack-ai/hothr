@@ -86,8 +86,8 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         for (const row of rows) {
           const patch = { id: String(row.id), hr_expense_report: String(report.id) };
           if (row.status !== 'draft') patch.status = 'draft';
-          // A row written before Paid By existed reads empty: it was the
-          // employee's, as every expense was then, and is paid back.
+          // A row written before Paid By was required may read empty: it is
+          // the employee's, as the default is, and is paid back.
           if (!row.paid_by) patch.paid_by = 'employee';
           await E.update(patch, { where: { id: String(row.id) } });
         }
@@ -175,12 +175,11 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
  *
  * **What it takes.** Each selected expense must be the caller's own, on no
  * report yet, and not approved. A Draft one is the usual case. A Submitted or
- * Rejected one with no report can only be left from the per-expense approval
- * this card retired: it is set back to Draft and reported like the rest, so
- * an expense stranded by the upgrade reaches a report without a hand edit
- * (the upgrade note in the changeset). Any problem with the selected expenses
- * refuses the whole selection before anything is written, naming each
- * expense. The one exception is a report its own rules refuse, below: that
+ * Rejected one with no report is never left by HotHR itself, only by a system
+ * that writes expenses directly: it is set back to Draft and reported like the
+ * rest, so it reaches a report without a hand edit. Any problem with the
+ * selected expenses refuses the whole selection before anything is written,
+ * naming each expense. The one exception is a report its own rules refuse, below: that
  * refusal comes only once the reports are written.
  *
  * **A report its own rules refuse.** A rule on the report may refuse its
@@ -367,6 +366,11 @@ export const ReopenExpenseReportAction: Action = {
  * guard: the platform loads the report under the caller's access before the
  * body runs and answers a missing one itself, so the body's own sentence is
  * read only when the report is deleted in between.
+ *
+ * **Paid On is never in the future.** The server has no calendar day of the
+ * caller, only the UTC clock, so the latest day taken is the one it is now in
+ * UTC+14, the time zone furthest ahead: today is today for everyone. From
+ * 10:00 UTC on, that is the day after the UTC date.
  */
 export const MarkExpenseReportPaidAction: Action = {
   name: 'mark_expense_report_paid',
@@ -391,6 +395,10 @@ export const MarkExpenseReportPaidAction: Action = {
         throw Object.assign(new Error('mark_expense_report_paid: the report is not approved'), { code: 'CONFLICT', params: { name: String(report.name || '') } });
       }
       const day = input.payment_date ? String(input.payment_date).slice(0, 10) : new Date().toISOString().slice(0, 10);
+      const latest = new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      if (day > latest) {
+        throw Object.assign(new Error('mark_expense_report_paid: the payment date is in the future'), { code: 'VALIDATION_FAILED', reason: 'future_date' });
+      }
       const reference = input.payment_reference ? String(input.payment_reference) : null;
       await R.update({ id: id, status: 'paid', payment_date: day, payment_reference: reference }, { where: { id: id } });
       return { id: id, payment_date: day };
@@ -406,6 +414,9 @@ export const MarkExpenseReportPaidAction: Action = {
     VALIDATION_FAILED: {
       message: 'Open the expense report to mark it as paid.',
       status: 400,
+      reasons: {
+        future_date: { message: 'Paid On cannot be in the future. Enter the day the payment was made.' },
+      },
     },
     RECORD_NOT_FOUND: {
       message: 'This expense report no longer exists.',
