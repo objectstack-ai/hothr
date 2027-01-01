@@ -163,22 +163,26 @@ A person's rights are those of all the positions they hold together. Everybody a
 
 ## Screens
 
-Pictures of a throwaway prototype on the real console, with invented people. They show the arrangement; a label may change. *Expenses Filed By* belongs to phase 3.
+Pictures of a throwaway prototype on the real console, with invented people. They show the arrangement; a label may change. *Filer*, *Filed Expenses* and *Filed Reports* belong to phase 3.
 
-A new app, **Employees**, in the base package.
+There is one app, HotHR, and one menu entry per object ([#35](https://github.com/objectstack-ai/hothr/issues/35)): Jack asked on 2027-01-01 whether that would do, and it does. The lists of an object are views, which a person switches at the top of the list.
+This phase adds three entries:
 
-| Menu | Who sees it | What it lists |
-| --- | --- | --- |
-| My Record | everybody | the person's own record |
-| My Team | everybody | active employees whose manager they are; empty for most, and the text says why |
-| Active Employees | HR, finance manager, expense accountant | status Active |
-| All Employees | HR | everybody, left ones included |
-| Contracts Ending | HR | active employees whose contract ends within 90 days or has ended, soonest first |
-| Bank Accounts | HR, expense accountant | one row per account |
+| Entry | Who sees it | Opens on | Other views, in the switcher |
+| --- | --- | --- | --- |
+| Employees | everybody | HR, finance manager, expense accountant: Active Employees. Everybody else: My Record | All Employees, My Team |
+| Private Details | HR | all | Contracts Ending: active employees whose contract ends within 90 days or has ended, soonest first |
+| Bank Accounts | HR, expense accountant | one row per account | |
 
-**HR: all employees.** The department and manager of 1001 to 1005 are copies, those of 1006 to 1008 were entered by HR.
+The switcher shows every view to everybody; a view lists only what its reader may see. Its text when empty says why, such as "Nobody reports to you".
+
+**HR: active employees.** The department and manager of 1001 to 1005 are copies, those of 1006 and 1007 were entered by HR.
 
 ![HR's list of employees](screens/1-hr-employees.png)
+
+**The views of one entry.** *Workers I File For* belongs to phase 3.
+
+![The switcher with the views of Employees](screens/8-views-of-employees.png)
 
 **HR: one employee.** The bank account and the private details are tabs of the employee's page.
 
@@ -286,11 +290,11 @@ On 2027-01-01, with a throwaway prototype in the shipped app on 19.1.0, as each 
 
 ## Cards
 
-Cut when the product owner has agreed. **One after the other**: all change `src/base/index.ts` and `src/base/translations/*`.
+Cut when the product owner has agreed. They come after [#35](https://github.com/objectstack-ai/hothr/issues/35), which makes the one app. **One after the other**: all change `src/base/index.ts` and `src/base/translations/*`.
 
 | | Card | Done when, besides the rows of the worked example it covers |
 | --- | --- | --- |
-| 2.1 | The employee record: the HR position and all rights on the record, the rules on **Account**, manager and department copied when it is filled or the user changes, the app and its menus. Uses the PostgreSQL test kit of #2, or brings it when this card is first | steps 1, 2, 4 and 8 pass as far as the employee record goes, and the second half of step 6; the hand-over leaves the record alone; a deleted user empties it; two people who fill the same user on two records at the same moment: one is refused, on PostgreSQL |
+| 2.1 | The employee record: the HR position and all rights on the record, the rules on **Account**, manager and department copied when it is filled or the user changes, the entry *Employees* and its views. Uses the PostgreSQL test kit of #2, or brings it when this card is first | steps 1, 2, 4 and 8 pass as far as the employee record goes, and the second half of step 6; the hand-over leaves the record alone; a deleted user empties it; two people who fill the same user on two records at the same moment: one is refused, on PostgreSQL |
 | 2.2 | Private details and bank account: masks, self-service, restore, and the notices; the empty private details made with each employee, and for the employees that are already there | steps 3, 5, 6, 7 and 8 pass in full; HR enters their own bank account on a record without **Account**: nobody can fill it with their user, also after somebody else changed the branch; an administrator can only delete a bank account, and cannot restore one; a record with a bank account cannot be deleted; **Account** of a record without a bank account changes, and both users are told; a test expects that the employee may edit exactly four fields of the private details and that exactly one is hidden, so that a field added later fails it; restore after **Account** changed |
 | 2.3 | The nightly run; headcount dataset; import of employees from Excel; the manual in English and Chinese | the nightly run repairs a copy that was made wrong on purpose; headcount answers 7, 4 and 1; an import of 20 rows with one wrong number reports that row; the same questions over MCP answer what the person may read |
 | 2.4 | Acceptance, by a session that built none of it | as `AGENTS.md` says: PostgreSQL, every position, computer and phone |
