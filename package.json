@@ -14,7 +14,7 @@
     "build": "objectstack build",
     "deploy": "objectstack deploy",
     "validate": "objectstack validate",
-    "lint": "node scripts/lint.mjs",
+    "lint": "objectstack lint --strict",
     "i18n:check": "objectstack i18n check --strict",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

@@ -266,7 +266,6 @@ export const esES: TranslationData = {
       },
       _sections: {
         basic: { label: 'Informe de gastos' },
-        expenses: { label: 'Gastos' },
         trip: { label: 'Solicitud de viaje' },
         payment: { label: 'Pago' },
       },

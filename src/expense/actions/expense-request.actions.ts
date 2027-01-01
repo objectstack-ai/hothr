@@ -15,7 +15,8 @@ import { P } from '@objectstack/spec';
  * - **Submit** (Draft): starts `expense_request_approval`, which asks the
  *   traveler's manager.
  * - **Back to Draft** (Rejected): the request is corrected and sent again, as a
- *   rejected expense report is.
+ *   rejected expense report is. On Submitted it frees a request whose approval has
+ *   not opened (#38); while one is open the platform locks the request and hides it.
  * - **Cancel** (Approved): the trip is called off, or its plan changed; a new
  *   plan is a new request, since the planned values lock on approval.
  * - **Close** (Approved): the trip is over. F3c closes a request by itself
@@ -53,7 +54,7 @@ export const ReopenExpenseRequestAction: Action = {
   operation: 'update',
   patch: { status: 'draft' },
   locations: ['record'],
-  visible: P`has(record.status) && record.status == "rejected" && has(record.owner_id) && record.owner_id == current_user.id`,
+  visible: P`has(record.status) && (record.status == "rejected" || record.status == "submitted") && has(record.owner_id) && record.owner_id == current_user.id`,
   successMessage: 'Travel request {{ record.name }} is back in Draft.',
   refreshAfter: true,
   // Not opened to an assistant: its skill names every action it may take.

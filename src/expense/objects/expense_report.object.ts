@@ -52,28 +52,18 @@ export const ExpenseReport = ObjectSchema.create({
   // No Change Owner (hotcrm#2697): the owner is who Submitted the report, by rule,
   // not a holder of work to hand on.
   userActions: { transfer: false },
-  // The list of expenses stands in the report's edit form too, as a grid in which
-  // Remove would delete the expense. This lock holds that grid, and on a draft as
-  // well. The fields a person fills in take it back, each with its own
-  // `uiReadonlyWhen`. An expense is corrected or deleted on its own page.
-  uiReadonlyWhen: P`true`,
   nameField: 'name',
   searchableFields: ['name', 'report_number', 'payment_reference'],
   highlightFields: ['report_number', 'total_amount', 'reimbursable_amount', 'status'],
 
   fieldGroups: [
     { key: 'basic', label: 'Expense Report', icon: 'wallet' },
-    // The approval page draws the lists that a group places and no others, so this
-    // group is what shows an approver what they decide on.
-    { key: 'expenses', label: 'Expenses', icon: 'receipt', relatedList: 'hr_expense' },
     { key: 'trip', label: 'Travel Request', icon: 'plane', visibleWhen: CITES_A_REQUEST },
     { key: 'payment', label: 'Payment', icon: 'banknote' },
   ],
 
   relatedLists: [
-    // Read by the approval page too, which ignores a group's `tableColumns`. A phone
-    // shows the first four, so what an approver decides on comes first.
-    { list: 'hr_expense', columns: ['name', 'amount', 'merchant', 'category', 'expense_date', 'paid_by', 'review_notes'] },
+    { list: 'hr_expense', columns: ['name', 'expense_date', 'category', 'amount', 'paid_by', 'merchant', 'status', 'review_notes'] },
     '*',
   ],
 
@@ -95,7 +85,6 @@ export const ExpenseReport = ObjectSchema.create({
     name: Field.text({
       label: 'Title',
       group: 'basic',
-      uiReadonlyWhen: P`false`,
       required: true,
       searchable: true,
       maxLength: 200,
@@ -106,7 +95,6 @@ export const ExpenseReport = ObjectSchema.create({
       label: 'Customer',
       maxLength: 200,
       group: 'basic',
-      uiReadonlyWhen: P`false`,
       description: 'The customer the spend was for, when there is one.',
     }),
 
@@ -230,7 +218,7 @@ export const ExpenseReport = ObjectSchema.create({
     submitted_date: Field.datetime({ label: 'Submitted On', group: 'basic', readonly: true }),
     approved_date: Field.datetime({ label: 'Approved On', group: 'basic', readonly: true }),
 
-    description: Field.textarea({ label: 'Remarks', group: 'basic', uiReadonlyWhen: P`false` }),
+    description: Field.textarea({ label: 'Remarks', group: 'basic' }),
 
     // Where an agent or a rule writes what it found (a missing receipt, a
     // duplicate, a meal over the usual amount) and the approver reads it
@@ -239,7 +227,6 @@ export const ExpenseReport = ObjectSchema.create({
     review_notes: Field.textarea({
       label: 'Review Notes',
       group: 'basic',
-      uiReadonlyWhen: P`false`,
       description: 'What a check found, for the approver to read.',
     }),
 
@@ -280,8 +267,6 @@ export const ExpenseReport = ObjectSchema.create({
     trackHistory: true,
     files: true,
     apiEnabled: true,
-    // `bulk`: a form that holds a list of expenses saves the report through it. The
-    // expense does not have it, so no such save changes or deletes an expense.
-    apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
+    apiMethods: ['get', 'list', 'create', 'update', 'delete'],
   },
 });

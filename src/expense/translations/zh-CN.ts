@@ -266,7 +266,6 @@ export const zhCN: TranslationData = {
       },
       _sections: {
         basic: { label: '报销单' },
-        expenses: { label: '费用' },
         trip: { label: '出差申请' },
         payment: { label: '付款' },
       },

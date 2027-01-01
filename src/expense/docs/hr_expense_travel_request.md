@@ -85,6 +85,8 @@ name: expense_request_status_progression
 - **Rejected** sends it back, with what the approver wrote under **Reason for
   Rejection** on the request. Choose **Back to Draft** at the top of the page, change
   the plan and submit it again.
+- When a submitted request shows **Back to Draft**, its approval did not open and
+  nobody was asked: choose it, then **Submit** again.
 
 ## After approval
 

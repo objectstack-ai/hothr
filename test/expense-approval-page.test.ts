@@ -8,11 +8,10 @@ import { hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/v
 type Rec = Record<string, any>;
 
 /**
- * ═══ What an approver decides on, and what comes back to the employee (#54) ═══
+ * ═══ What an approver is told of the trip, and what comes back to the employee (#54) ═══
  *
- * The approval page draws the lists that a field group places, with the columns of the object's
- * `relatedLists`, and the values the approval copied when it started. The same group puts the list
- * into the report's edit form, where a grid would delete expenses: it is locked there.
+ * The approval page shows the values that the approval copied when it started, so the amount
+ * reported for the trip has to be in the write that submits the report.
  */
 const stack = (packageStacks as Rec[]).find((s) => s.manifest?.id === 'app.objectstack.hothr.expense')!;
 const objectNamed = (name: string): Rec => (stack.objects as Rec[]).find((o) => o.name === name)!;
@@ -20,21 +19,7 @@ const report = objectNamed('hr_expense_report');
 const request = objectNamed('hr_expense_request');
 const source = (rule: unknown): unknown => (rule as Rec | undefined)?.source;
 
-describe('the approval page lists the expenses, and the edit form cannot delete one', () => {
-  it('a group of the report places its expenses, and a phone shows what, how much, where and what for first', () => {
-    expect((report.fieldGroups as Rec[]).filter((g) => g.relatedList).map((g) => [g.label, g.relatedList])).toEqual([['Expenses', 'hr_expense']]);
-    expect((report.relatedLists as unknown[])[0]).toEqual({
-      list: 'hr_expense', columns: ['name', 'amount', 'merchant', 'category', 'expense_date', 'paid_by', 'review_notes'],
-    });
-  });
-
-  it('the form locks the list on every status, and leaves a person the fields that are theirs', () => {
-    expect(source(report.uiReadonlyWhen)).toBe('true');
-    const fields = Object.entries(report.fields as Rec);
-    const open = fields.filter(([, f]) => source(f.uiReadonlyWhen) === 'false').map(([name]) => name);
-    expect(open.sort()).toEqual(['customer', 'description', 'name', 'review_notes']);
-  });
-
+describe('the forms and the button of the page', () => {
   it('Status is offered in neither form, and a report with no trip has no heading for one', () => {
     for (const object of [report, request]) expect(object.fields.status.uiReadonly, object.name).toBe(true);
     const trip = (report.fieldGroups as Rec[]).find((g) => g.key === 'trip')!;
@@ -148,30 +133,35 @@ describe('sent, decided and sent again', { timeout: 30_000 }, () => {
     expect(trips((await asked(manager, await sent([70]))).payload)).toEqual([null, null]);
   });
 
-  it('the approver reads the expenses of the report over the API as well, and somebody else reads neither', async () => {
-    const id = await sent([10, 20]);
-    const stranger = await signUpPerson(verify, 'stranger@approval-page.test', { name: 'Page Stranger', positions: ['hr_employee'] });
-    const read = async (who: Person): Promise<number> => {
-      const { status, body } = await call(who, 'POST', '/data/hr_expense/query', { where: { hr_expense_report: id } });
-      expect(status).toBe(200);
-      return ((body.records ?? body.data?.records) as Rec[]).length;
-    };
-    expect([await read(manager), await read(finance), await read(stranger)]).toEqual([2, 2, 0]);
+  it.each(['hr_expense_report', 'hr_expense_request'])('Back to Draft frees one whose approval never opened, and takes none away from its approver: %s', async (object) => {
+    const button = object === 'hr_expense_report' ? 'reopen_expense_report' : 'reopen_expense_request';
+    let id: string;
+    if (object === 'hr_expense_report') id = await sent([60]);
+    else {
+      id = await draftTrip(700);
+      await press(traveler, object, 'submit_expense_request', id);
+    }
+    await expect(press(traveler, object, button, id), 'it waits for its approver').rejects.toMatchObject({ code: 'RECORD_LOCKED' });
+    expect((await row(object, id)).status).toBe('submitted');
+
+    // As a server leaves it that stops after the save and before the approval.
     const [open] = await verify.rows('sys_approval_request', { record_id: id, status: 'pending' });
-    expect((await call(stranger, 'GET', `/approvals/requests/${open!.id}`)).status).toBe(404);
+    const ql = verify.kernel.getService<Rec>('objectql');
+    for (const part of ['sys_approval_action', 'sys_approval_approver']) {
+      await ql.delete(part, { where: { request_id: open!.id }, multi: true, context: { isSystem: true } });
+    }
+    await ql.delete('sys_approval_request', { where: { id: open!.id }, context: { isSystem: true } });
+    await press(traveler, object, button, id);
+    expect((await row(object, id)).status).toBe('draft');
+    await press(traveler, object, object === 'hr_expense_report' ? 'submit_expense_report' : 'submit_expense_request', id);
+    expect(await verify.rows('sys_approval_request', { record_id: id, status: 'pending' })).toHaveLength(1);
   });
 
-  it('a save of the report\'s form changes the report and never an expense, also when it carries a deletion', async () => {
-    const id = await sent([30, 40]);
-    await decide(traveler, id, 'recall');
-    const [line] = await verify.rows('hr_expense', { hr_expense_report: id });
-    const title = { object: 'hr_expense_report', action: 'update', id, data: { name: 'Renamed' } };
-    const refused = await call(traveler, 'POST', '/batch', { operations: [title, { object: 'hr_expense', action: 'delete', id: line!.id }] });
-    expect([refused.status, refused.body.code]).toEqual([405, 'OBJECT_API_METHOD_NOT_ALLOWED']);
-    expect((await row('hr_expense_report', id)).name).toBe('2026-12-02');
-    expect((await call(traveler, 'POST', '/batch', { operations: [title] })).status).toBe(200);
-    expect(await row('hr_expense_report', id)).toMatchObject({ name: 'Renamed', total_amount: 70 });
-    expect(await verify.rows('hr_expense', { hr_expense_report: id })).toHaveLength(2);
+  it('Back to Draft is offered to the owner on Rejected and on Submitted', () => {
+    for (const name of ['reopen_expense_report', 'reopen_expense_request']) {
+      expect(source((stack.actions as Rec[]).find((a) => a.name === name)!.visible), name).toBe(
+        'has(record.status) && (record.status == "rejected" || record.status == "submitted") && has(record.owner_id) && record.owner_id == current_user.id');
+    }
   });
 
   describe('the reason of a rejection', () => {

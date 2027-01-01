@@ -142,7 +142,6 @@ export const en: TranslationData = {
       },
       _sections: {
         basic: { label: 'Expense Report' },
-        expenses: { label: 'Expenses' },
         trip: { label: 'Travel Request' },
         payment: { label: 'Payment' },
       },

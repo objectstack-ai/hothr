@@ -266,7 +266,6 @@ export const jaJP: TranslationData = {
       },
       _sections: {
         basic: { label: '経費精算書' },
-        expenses: { label: '経費' },
         trip: { label: '出張申請' },
         payment: { label: '支払' },
       },
