@@ -1,10 +1,11 @@
 # Container build for this ObjectStack app.
 #
-#   docker build -t my-app .
+#   docker build -t hothr .
 #   docker run -p 8080:8080 \
-#     -e OS_DATABASE_URL="postgres://user:pass@db-host:5432/myapp" \
+#     -v hothr-uploads:/srv/app/.objectstack/data/uploads \
+#     -e OS_DATABASE_URL="postgres://user:pass@db-host:5432/hothr" \
 #     -e OS_AUTH_SECRET -e OS_SECRET_KEY \
-#     my-app
+#     hothr
 #
 # Or run the full app + Postgres stack: see docker-compose.yml.
 # Docs: https://objectstack.ai/docs/deployment/self-hosting
@@ -33,6 +34,8 @@ RUN npx os build              # → dist/objectstack.json
 # Move both together when you upgrade — see docker/README.md tag table.
 FROM ghcr.io/objectstack-ai/objectstack:19.1.0
 COPY --from=build --chown=node:node /app/dist/objectstack.json /srv/app/objectstack.json
+# Uploaded files. A new volume takes its owner from this directory: without it only root could write there.
+RUN mkdir -p /srv/app/.objectstack/data/uploads
 
 # OS_DATABASE_URL, OS_AUTH_SECRET, and OS_SECRET_KEY are injected at runtime —
 # never bake them into the image.
