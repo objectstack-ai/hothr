@@ -50,7 +50,24 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     expect(Object.keys(expense!.dependencies ?? {}), 'the app package, and nothing else').toEqual([APP_ID]);
   });
 
-  it('owns the expense and the expense report, their rules, approvals, actions, sharing, app and manual; no project field of its own', () => {
+  it('fills the one group of the HR app, which opens on My Expenses; no view is lost with its entry', () => {
+    // Declared by the base and empty there: a group that a module brings along is not what the app opens on.
+    expect((stackOf(APP_ID).apps as Rec[]).map((a) => [a.name, (a.navigation as Rec[]).map((n) => [n.id, n.children])])).toEqual([['hr_hothr', [['group_expenses', []]]]]);
+    const served = servedApp('hr_hothr').navigation as Rec[];
+    expect(served.map((n) => n.id)).toEqual(['group_expenses']);
+    expect(walk(served)[0]).toMatchObject({ objectName: 'hr_expense', viewName: 'my_expenses' });
+    // What the switcher at the top of each list offers.
+    const views = (stackOf(EXPENSE_ID).views as Rec[]).map((v) => [v.list.name, ...Object.keys(v.listViews ?? {})]);
+    expect(views).toEqual([
+      ['all_expenses', 'my_expenses'],
+      ['all_expense_reports', 'my_expense_reports', 'expense_reports_to_approve', 'expense_reports_to_pay'],
+      ['all_travel_requests', 'my_travel_requests', 'travel_requests_to_approve'],
+      ['all_itinerary_lines'],
+      ['all_expense_standards'],
+    ]);
+  });
+
+  it('owns the expense and the expense report, their rules, approvals, actions, sharing, menu entries and manual; no project field of its own', () => {
     const stack = stackOf(EXPENSE_ID);
     // The travel request (hotcrm#2578) is pinned in `test/expense-request.test.ts`.
     expect(((stack.objects ?? []) as Rec[]).map((o) => o.name)).toEqual(['hr_expense', 'hr_expense_report', 'hr_expense_request', 'hr_expense_request_line', 'hr_expense_standard']);

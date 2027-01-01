@@ -13,8 +13,9 @@ type Rec = Record<string, any>;
  * Approver, which stays blank when a step waits on the Finance Manager
  * position (a submitter with no manager), so a controller found nothing there
  * while a report waited on her. The maintainer ruled option G on 2026-12-28:
- * both entries leave the menus, and the Inbox (Approvals on the home page since hothr#35), which lists every request that
- * waits on the reader, is the one place. The views themselves stay.
+ * both entries leave the menus, and the Inbox (Approvals on the home page, and in no
+ * menu since hothr#35), which lists every request that waits on the reader, is
+ * the one place. The views themselves stay.
  *
  * Driven on the shipped app booted by `@objectstack/verify`, as the two people
  * the ruling names: a Finance Manager and a line manager.

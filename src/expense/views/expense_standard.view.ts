@@ -3,7 +3,7 @@
 import { defineView } from '@objectstack/spec/ui';
 
 /**
- * Expense standard views (hotcrm#2616, F4a): one list, in the Expenses app
+ * Expense standard views (hotcrm#2616, F4a): one list, in the HR app
  * only (REQ-0010 usability rule 3), where everyone reads the standards and
  * finance keeps them. Retired standards stay listed, marked by Active, so
  * finance can bring one back.
