@@ -53,6 +53,8 @@ const call = async (who: Who, method: string, path: string, body?: Rec): Promise
   try { parsed = JSON.parse(text) as Rec; } catch { /* no body */ }
   return { status: res.status, body: parsed, text };
 };
+/** The administrator's own user id, from the session. */
+const adminId = async (): Promise<string> => String((await call(admin, 'GET', '/auth/get-session')).body.user.id);
 const expense = async (id: string): Promise<Rec> => (await verify.rows('hr_expense', { id }))[0]!;
 const report = async (id: string): Promise<Rec> => (await verify.rows('hr_expense_report', { id }))[0]!;
 const trip = async (id: string): Promise<Rec> => (await verify.rows('hr_expense_request', { id }))[0]!;
@@ -156,6 +158,16 @@ describe('nobody approves their own', () => {
     expect((await resubmit(finance, id)).status).toBe(200);
   });
 
+  it('does not let an administrator submit a report by naming themselves its owner in the same write', async () => {
+    await setManager(spender, manager);
+    const id = await send(spender, [await spend(spender, 300)]);
+    expect(await decide(spender, id, 'recall')).toBe(200);
+    const res = await call(admin, 'PATCH', `/data/hr_expense_report/${id}`, { status: 'submitted', owner_id: await adminId() });
+    expect(res.status, res.text).toBe(403);
+    expect(res.text).toMatch(/submitted by the person who spent the money/);
+    expect(await report(id)).toMatchObject({ status: 'draft', owner_id: spender.id });
+  });
+
   it('keeps the owner out of the first step when it falls back to finance', async () => {
     await setManager(finance, null);
     const id = await send(finance, [await spend(finance, 300)]);
@@ -209,6 +221,26 @@ describe('nobody approves their own', () => {
     const approvers = await approversOf(id);
     expect(approvers).toContain(finance2.id);
     expect(approvers).not.toContain(finance.id);
+  });
+
+  it('does not let an administrator submit a trip by naming themselves its traveler in the same write', async () => {
+    const id = await fileTrip(spender);
+    const res = await call(admin, 'PATCH', `/data/hr_expense_request/${id}`, { status: 'submitted', owner_id: await adminId() });
+    expect(res.status, res.text).toBe(403);
+    expect(res.text).toMatch(/submitted by its traveler/);
+    expect(await trip(id)).toMatchObject({ status: 'draft', owner_id: spender.id });
+  });
+
+  it('refuses a trip that an administrator creates already Submitted for somebody else', async () => {
+    const name = 'Rights trip created submitted';
+    const body = { name, destination: 'Beijing', start_date: '2026-12-01', end_date: '2026-12-04', estimated_amount: 800, owner_id: spender.id };
+    const res = await call(admin, 'POST', '/data/hr_expense_request', { ...body, status: 'submitted' });
+    expect(res.status, res.text).toBe(403);
+    expect(res.text).toMatch(/submitted by its traveler/);
+    expect(await verify.rows('hr_expense_request', { name })).toHaveLength(0);
+    const draft = await call(admin, 'POST', '/data/hr_expense_request', body);
+    expect(draft.status, 'anti-phantom: as a draft the same trip is created').toBe(201);
+    expect((await verify.rows('hr_expense_request', { name }))[0]).toMatchObject({ status: 'draft', owner_id: spender.id });
   });
 });
 
@@ -277,6 +309,34 @@ describe('an approver reads, and does not change', () => {
     expect((await call(manager, 'GET', `/data/hr_expense_request/${id}`)).status).toBe(200);
     expect((await call(manager, 'PATCH', `/data/hr_expense_request/${id}`, { status: 'cancelled' })).status).toBe(403);
     expect((await trip(id)).status).toBe('approved');
+  });
+});
+
+describe('a rejected record that goes back to Draft has no approver', () => {
+  it('a report: the approver who rejected it no longer opens it or its expenses', async () => {
+    await setManager(spender, manager);
+    const line = await spend(spender, 100);
+    const id = await send(spender, [line]);
+    expect(await decide(manager, id, 'reject')).toBe(200);
+    expect(await report(id), 'anti-phantom: still theirs to read').toMatchObject({ status: 'rejected', approver: manager.id });
+    expect((await call(spender, 'PATCH', `/data/hr_expense_report/${id}`, { status: 'draft' })).status).toBe(200);
+    const row = await report(id);
+    expect([row.status, row.approver ?? null, (await expense(line)).approver ?? null]).toEqual(['draft', null, null]);
+    expect((await call(manager, 'GET', `/data/hr_expense_report/${id}`)).status).toBe(404);
+    expect((await call(manager, 'GET', `/data/hr_expense/${line}`)).status).toBe(404);
+  });
+
+  it('a trip: the approver who rejected it no longer opens it', async () => {
+    await setManager(spender, manager);
+    const id = await fileTrip(spender);
+    const move = async (status: string): Promise<number> => (await call(spender, 'PATCH', `/data/hr_expense_request/${id}`, { status })).status;
+    expect(await move('submitted')).toBe(200);
+    expect(await decide(manager, id, 'reject')).toBe(200);
+    expect(await trip(id), 'anti-phantom: still theirs to read').toMatchObject({ status: 'rejected', approver: manager.id });
+    expect(await move('draft')).toBe(200);
+    const row = await trip(id);
+    expect([row.status, row.approver ?? null]).toEqual(['draft', null]);
+    expect((await call(manager, 'GET', `/data/hr_expense_request/${id}`)).status).toBe(404);
   });
 });
 

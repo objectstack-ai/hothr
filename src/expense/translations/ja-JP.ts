@@ -376,7 +376,7 @@ export const jaJP: TranslationData = {
         start_date: { label: '開始日' },
         end_date: { label: '終了日', help: 'ホテルはチェックアウト日。日帰りの区間は空欄で構いません。' },
         details: { label: '要望', help: '座席、ホテルなどの要望。' },
-        booking_reference: { label: '予約番号', help: '予約後に出張者、アシスタント、または手配した人が記入する確認番号。' },
+        booking_reference: { label: '予約番号', help: '予約後に出張者本人、または本人に代わって操作するアシスタントが記入する確認番号。' },
       },
       _views: {
         all_itinerary_lines: { label: 'すべての行程明細' },
