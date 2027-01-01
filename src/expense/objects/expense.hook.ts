@@ -33,8 +33,11 @@ import type { HookApi } from '../../base/objects/_hook-api';
  * import included, so this judges what writes as the platform: Submit for
  * Reimbursement, and any action or flow added later.
  *
- * **The stored expense is judged, held until the write is saved.** A Submit of
- * the same moment is waited for, and then seen; `ctx.previous` was read before it.
+ * **The stored expense is judged, held until the write is saved.** Submit for
+ * Reimbursement and Submit for a Trip hold the expense too, so one of the same
+ * moment is waited for, and then seen; `ctx.previous` was read before it. The
+ * Submit of a Draft report that already exists does not hold its expenses, so
+ * it is not waited for.
  *
  * **The report's status decides, never the expense's own** (that follows the
  * report a moment later), and the report is read as the system, whoever writes.

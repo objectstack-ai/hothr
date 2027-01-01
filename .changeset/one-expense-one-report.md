@@ -8,6 +8,6 @@ Before, the second click could leave an empty Draft report in My Reports, or sen
 
 Three things follow from the same change:
 
-- Somebody who changes or deletes an expense while it is being submitted is told that it is on a report. Before, the change could still go through on the report that was just sent.
+- Somebody who changes or deletes an expense while one of these two buttons is submitting it is told that it is on a report. Before, the change could still go through on the report that was just sent. This does not cover the **Submit** button of a Draft report that already exists.
 - Several expenses of one trip that are submitted separately at the same moment all go through. Before, one of them could fail and leave an empty Draft.
 - An action or flow of your own that moves an expense straight from one report to another is refused. Clear the expense's report first.

@@ -17,6 +17,10 @@ const serverUrl = () => {
 export interface TestDatabase {
   url: string;
   query<Row>(sql: string): Promise<Row[]>;
+  /** Holds the rows that a `select … for update` answers, so that whoever wants to change them waits, in the order they came. Answers how to let go. */
+  hold(sql: string): Promise<() => Promise<void>>;
+  /** Waits until this many statements are waiting for a lock. */
+  waiting(count: number): Promise<void>;
 }
 
 const connected = async <T>(url: string, work: (client: Client) => Promise<T>): Promise<T> => {
@@ -45,5 +49,22 @@ export const createDatabase = async (cleanup: ReturnType<typeof startCleanup>): 
   return {
     url: own.href,
     query: (sql) => run(own.href, sql),
+    hold: async (sql) => {
+      const client = new Client({ connectionString: own.href });
+      client.on('error', () => undefined); // the database is removed under it when the test stops before it lets go
+      await client.connect();
+      await client.query('begin');
+      await client.query(sql);
+      return () => client.end(); // its transaction ends with it, and nothing was written
+    },
+    waiting: async (count) => {
+      const deadline = Date.now() + 20_000;
+      for (;;) {
+        const [row] = await run<{ n: number }>(own.href, "select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
+        if (row!.n >= count) return;
+        if (Date.now() > deadline) throw new Error(`${row!.n} statements are waiting for a lock, not ${count}.`);
+        await new Promise((done) => setTimeout(done, 20));
+      }
+    },
   };
 };

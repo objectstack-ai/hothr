@@ -115,6 +115,25 @@ describe.each([
       expect(left).toEqual(answers[0].ok ? [{ status: 'submitted', total: '40.00', expenses: [id] }] : []);
     }
   });
+
+  test('an expense changed in the same moment stays as it was sent', async () => {
+    const { id, name } = await expense();
+    // Both wait for the expense: the submit first, and the change behind it. An accepted change would be one of a report already sent.
+    const letGo = await app.database.hold(`select id from hr_expense where id = '${id}' for update`);
+    const { answers, left } = await newReports(async () => {
+      const sent = submit(id);
+      await app.database.waiting(1);
+      const changed = employee.user.call('PATCH', `/data/hr_expense/${id}`, { amount: 50 });
+      await app.database.waiting(2);
+      await letGo();
+      return Promise.all([sent, changed]);
+    });
+    expect(answers[0].ok, JSON.stringify(answers[0])).toBe(true);
+    expect(refusal(answers[1])).toEqual([
+      409, 'RECORD_LOCKED', `Expense ${name} is on report 2026-11-02, which is waiting for approval. Recall the report to change it.`,
+    ]);
+    expect(left).toEqual([{ status: 'submitted', total: '40.00', expenses: [id] }]);
+  });
 });
 
 test('every report that was submitted waits for one approval', async () => {
