@@ -157,11 +157,14 @@ describe('Paid By is always filled', () => {
     expect(await report(reportId)).toMatchObject({ total_amount: 33.33, reimbursable_amount: 33.33 });
   });
 
-  it('an import leaves no expense without it: a blank cell is refused or the employee, never empty', async () => {
-    await importRows([taxi({ name: 'Rules blank a', paid_by: '' }), taxi({ name: 'Rules blank b', paid_by: null })]);
-    const rows = [...await verify.rows('hr_expense', { name: 'Rules blank a' }), ...await verify.rows('hr_expense', { name: 'Rules blank b' })];
-    expect(rows.length, 'anti-phantom: an import wrote one').toBeGreaterThan(0);
-    for (const row of rows) expect(row.paid_by).toBe('employee');
+  it('an empty cell in an import is the employee on a new expense, and leaves an existing one as it is', async () => {
+    const results = await importRows([taxi({ name: 'Rules blank a', paid_by: '' }), taxi({ name: 'Rules blank b', paid_by: null })]);
+    expect(results.map((r) => r.ok)).toEqual([true, true]);
+    for (const name of ['Rules blank a', 'Rules blank b']) expect((await verify.rows('hr_expense', { name }))[0]!.paid_by, name).toBe('employee');
+    const { id } = await made({ name: 'Rules blank c', paid_by: 'company' });
+    const [updated] = await importRows([{ name: 'Rules blank c', amount: 1.1, paid_by: '' }], { writeMode: 'update', matchFields: ['name'] });
+    expect(updated, 'anti-phantom: the row was updated').toMatchObject({ ok: true, action: 'updated', id });
+    expect(await stored(id)).toMatchObject({ amount: 1.1, paid_by: 'company' });
   });
 
   it('an older expense that reads empty is still sent, as the employee\'s, and is paid back', async () => {
