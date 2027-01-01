@@ -1,0 +1,166 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+
+import type { TranslationData } from '@objectstack/spec/system';
+
+/** The employee record, and the refusals of its rules. */
+export const employee = {
+  objects: {
+    hr_employee: {
+      label: 'Empleado',
+      pluralLabel: 'Empleados',
+      description: 'Persona que trabaja para la empresa, con o sin cuenta',
+      fields: {
+        owner_id: { label: 'Propietario' },
+        employee_number: { label: 'Número de empleado' },
+        name: { label: 'Nombre' },
+        user: {
+          label: 'Cuenta',
+          help: 'El usuario con el que esta persona inicia sesión; vacío si no tiene cuenta. Defina antes el responsable y el departamento del usuario: sustituyen a los introducidos aquí.',
+        },
+        department: { label: 'Departamento', help: 'Si la persona tiene cuenta, un administrador lo define en el usuario.' },
+        manager: { label: 'Responsable', help: 'Si la persona tiene cuenta, un administrador lo define en el usuario.' },
+        employment_type: {
+          label: 'Tipo de empleo',
+          options: { full_time: 'Jornada completa', part_time: 'Jornada parcial', temporary: 'Temporal', intern: 'En prácticas' },
+        },
+        job_title: { label: 'Puesto' },
+        hire_date: { label: 'Fecha de incorporación' },
+        contract_end_date: { label: 'Fin del contrato', help: 'Vacío si el contrato no tiene fin. Solo lo leen la persona, su responsable directo y Recursos Humanos.' },
+        status: {
+          label: 'Estado',
+          help: '«Baja» no desactiva la cuenta; lo hace un administrador en el usuario.',
+          options: { active: 'Activo', left: 'Baja' },
+        },
+        last_day: { label: 'Último día' },
+      },
+      _validations: {
+        employee_last_day_after_joining: { message: 'El último día no puede ser anterior a la fecha de incorporación.' },
+      },
+      _relatedLists: {
+        hr_employee_bank_account: { label: 'Cuenta bancaria' },
+        hr_employee_private: { label: 'Datos privados' },
+      },
+      _views: {
+        all_employees: { label: 'Todos los empleados' },
+        active_employees: { label: 'Empleados activos' },
+        my_team: {
+          label: 'Mi equipo',
+          emptyState: { title: 'Nadie depende de usted', message: 'Aquí aparecen las personas de las que usted es responsable.' },
+        },
+        my_record: {
+          label: 'Mi ficha',
+          emptyState: { title: 'Todavía no hay una ficha suya', message: 'Recursos Humanos la crea e indica en ella su cuenta.' },
+        },
+        contracts_ending: {
+          label: 'Contratos por vencer',
+          emptyState: { title: 'Ningún contrato vence pronto', message: 'Aquí aparecen los empleados activos cuyo contrato vence en 90 días o ya ha vencido.' },
+        },
+      },
+      _sections: {
+        basic: { label: 'Empleado' },
+        place: { label: 'Departamento y responsable' },
+        work: { label: 'Empleo' },
+      },
+    },
+    hr_employee_private: {
+      label: 'Datos privados',
+      pluralLabel: 'Datos privados',
+      description: 'Lo que solo leen el empleado y Recursos Humanos: identidad, domicilio y contacto de emergencia',
+      fields: {
+        owner_id: { label: 'Propietario' },
+        title: { label: 'Título' },
+        employee: { label: 'Empleado' },
+        id_type: {
+          label: 'Tipo de documento',
+          options: { national_id: 'Documento nacional de identidad', passport: 'Pasaporte', other: 'Otro' },
+        },
+        id_number: { label: 'Número de documento' },
+        birth_date: { label: 'Fecha de nacimiento' },
+        home_address: { label: 'Domicilio' },
+        personal_phone: { label: 'Teléfono personal' },
+        emergency_contact: { label: 'Contacto de emergencia' },
+        emergency_phone: { label: 'Teléfono de emergencia' },
+        leave_reason: { label: 'Motivo de la baja' },
+      },
+      _views: {
+        all_private_details: {
+          label: 'Datos privados',
+          emptyState: { title: 'No hay nada aquí', message: 'No hay nada, o nada que usted pueda ver.' },
+        },
+      },
+      _sections: {
+        identity: { label: 'Identidad' },
+        contact: { label: 'Domicilio y contacto de emergencia' },
+        leaving: { label: 'Baja' },
+      },
+    },
+    hr_employee_bank_account: {
+      label: 'Cuenta bancaria',
+      pluralLabel: 'Cuentas bancarias',
+      description: 'La cuenta en la que se reembolsan los gastos',
+      fields: {
+        owner_id: { label: 'Propietario' },
+        title: { label: 'Título' },
+        employee: { label: 'Empleado' },
+        account_holder: { label: 'Titular' },
+        bank_name: { label: 'Banco y sucursal' },
+        account_number: { label: 'Número de cuenta' },
+        number_entered_by: { label: 'Número introducido por' },
+      },
+      _views: {
+        all_bank_accounts: {
+          label: 'Cuentas bancarias',
+          emptyState: { title: 'No hay nada aquí', message: 'No hay nada, o nada que usted pueda ver.' },
+        },
+      },
+      _sections: {
+        account: { label: 'Cuenta bancaria' },
+      },
+    },
+  },
+  hooks: {
+    employee_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'Nadie asigna ni quita su propio usuario en «Cuenta». Lo hace otra persona de Recursos Humanos o un administrador.',
+          reasons: {
+            self: { message: 'Nadie asigna ni quita su propio usuario en «Cuenta». Lo hace otra persona de Recursos Humanos o un administrador.' },
+          },
+        },
+        CONFLICT: {
+          message: 'Vacíe «Cuenta» y guarde. Después asigne el otro usuario.',
+          reasons: {
+            replace: { message: 'Vacíe «Cuenta» y guarde. Después asigne el otro usuario.' },
+            entered: {
+              message: 'Este usuario introdujo el número de cuenta bancaria de esta ficha. Elimine antes la cuenta bancaria y que otra persona la introduzca después.',
+            },
+            on_user: { message: 'Esta persona tiene cuenta. Un administrador define el responsable y el departamento en el usuario.' },
+          },
+        },
+      },
+    },
+    employee_private_owner: {
+      refusals: {
+        CONFLICT: { message: 'No se puede cambiar el empleado de este registro.' },
+      },
+    },
+    employee_bank_account_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'Solo Recursos Humanos modifica las cuentas bancarias.',
+          reasons: {
+            own: { message: 'Nadie modifica su propia cuenta bancaria. Lo hace otra persona de Recursos Humanos.' },
+            hr_only: { message: 'Solo Recursos Humanos modifica las cuentas bancarias.' },
+            restore_own: { message: 'La persona de esta ficha introdujo este número. Otra persona de Recursos Humanos introduce de nuevo la cuenta bancaria.' },
+          },
+        },
+        CONFLICT: {
+          message: 'No se puede cambiar el empleado de este registro.',
+          reasons: {
+            moved: { message: 'No se puede cambiar el empleado de este registro.' },
+          },
+        },
+      },
+    },
+  },
+} satisfies TranslationData;

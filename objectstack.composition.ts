@@ -1,6 +1,6 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
 
-import { createHotHrAppStack } from './src/base';
+import { baseFlows, createHotHrAppStack } from './src/base';
 import { expenseFlows, expenseStack } from './src/expense';
 
 /**
@@ -14,4 +14,4 @@ const moduleObjects = moduleStacks.flatMap((stack) => (stack.objects ?? []).map(
 /** The app package is last: the artifact takes its identity from the last one. */
 export const packageStacks = [...moduleStacks, createHotHrAppStack(moduleObjects)];
 
-export const allFlows = [...expenseFlows];
+export const allFlows = [...baseFlows, ...expenseFlows];

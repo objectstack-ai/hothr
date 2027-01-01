@@ -95,8 +95,9 @@ describe('the expense standard is a table of advisory rows in the expense module
     const finance = ['hr_expense_accountant', 'hr_finance_manager'];
     const keep = { allowCreate: true, allowRead: true, allowEdit: true, allowDelete: true, viewAllRecords: true, modifyAllRecords: true };
     for (const set of sets.filter((s) => finance.includes(s.name))) expect(set.objects.hr_expense_standard, set.name).toMatchObject(keep);
-    const readers = sets.filter((s) => !finance.includes(s.name));
+    const readers = sets.filter((s) => !finance.includes(s.name) && s.name !== 'hr_specialist');
     expect(readers.map((s) => s.name).sort()).toEqual(['hr_employee', 'hr_user']);
+    expect(sets.find((s) => s.name === 'hr_specialist')!.objects, 'HR keeps records, not expenses').not.toHaveProperty('hr_expense_standard');
     for (const set of readers) {
       expect(set.objects.hr_expense_standard, set.name).toMatchObject({ allowRead: true, allowCreate: false, allowEdit: false, allowDelete: false });
     }

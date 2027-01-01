@@ -1,0 +1,161 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+
+import type { TranslationData } from '@objectstack/spec/system';
+
+/** The employee record, and the refusals of its rules. */
+export const employee = {
+  objects: {
+    hr_employee: {
+      label: '従業員',
+      pluralLabel: '従業員',
+      description: '会社で働く人。アカウントの有無は問いません',
+      fields: {
+        owner_id: { label: '所有者' },
+        employee_number: { label: '社員番号' },
+        name: { label: '氏名' },
+        user: { label: 'アカウント', help: 'この人がサインインに使うユーザー。アカウントがない人は空欄にします。先にユーザーの上司と部門を設定してください。ここに入力した内容はそれに置き換わります。' },
+        department: { label: '部門', help: 'アカウントがある人は、管理者がユーザーで設定します。' },
+        manager: { label: '上司', help: 'アカウントがある人は、管理者がユーザーで設定します。' },
+        employment_type: {
+          label: '雇用形態',
+          options: { full_time: 'フルタイム', part_time: 'パートタイム', temporary: '臨時', intern: 'インターン' },
+        },
+        job_title: { label: '役職' },
+        hire_date: { label: '入社日' },
+        contract_end_date: { label: '契約終了日', help: '期間の定めのない契約は空欄にします。本人、直属の上司、人事だけが見られます。' },
+        status: {
+          label: 'ステータス',
+          help: '「退職」にしてもアカウントは停止しません。管理者がユーザーで停止します。',
+          options: { active: '在籍', left: '退職' },
+        },
+        last_day: { label: '最終勤務日' },
+      },
+      _validations: {
+        employee_last_day_after_joining: { message: '最終勤務日は入社日以降にしてください。' },
+      },
+      _relatedLists: {
+        hr_employee_bank_account: { label: '銀行口座' },
+        hr_employee_private: { label: '個人情報' },
+      },
+      _views: {
+        all_employees: { label: 'すべての従業員' },
+        active_employees: { label: '在籍中の従業員' },
+        my_team: {
+          label: '自分の部下',
+          emptyState: { title: '部下はいません', message: 'あなたが上司になっている人がここに表示されます。' },
+        },
+        my_record: {
+          label: '自分の記録',
+          emptyState: { title: 'あなたの記録はまだありません', message: '人事が記録を作成し、あなたのアカウントを登録します。' },
+        },
+        contracts_ending: {
+          label: '契約終了が近い従業員',
+          emptyState: { title: 'まもなく終了する契約はありません', message: '契約が 90 日以内に終了する、またはすでに終了した在籍中の従業員がここに表示されます。' },
+        },
+      },
+      _sections: {
+        basic: { label: '従業員' },
+        place: { label: '部門と上司' },
+        work: { label: '雇用情報' },
+      },
+    },
+    hr_employee_private: {
+      label: '個人情報',
+      pluralLabel: '個人情報',
+      description: '本人と人事だけが見る情報：身分証、住所、緊急連絡先',
+      fields: {
+        owner_id: { label: '所有者' },
+        title: { label: 'タイトル' },
+        employee: { label: '従業員' },
+        id_type: {
+          label: '身分証の種類',
+          options: { national_id: '国民身分証', passport: 'パスポート', other: 'その他' },
+        },
+        id_number: { label: '身分証番号' },
+        birth_date: { label: '生年月日' },
+        home_address: { label: '自宅住所' },
+        personal_phone: { label: '個人の電話番号' },
+        emergency_contact: { label: '緊急連絡先' },
+        emergency_phone: { label: '緊急連絡先の電話番号' },
+        leave_reason: { label: '退職理由' },
+      },
+      _views: {
+        all_private_details: {
+          label: '個人情報',
+          emptyState: { title: '何もありません', message: '記録がないか、見られる記録がありません。' },
+        },
+      },
+      _sections: {
+        identity: { label: '身分証' },
+        contact: { label: '住所と緊急連絡先' },
+        leaving: { label: '退職' },
+      },
+    },
+    hr_employee_bank_account: {
+      label: '銀行口座',
+      pluralLabel: '銀行口座',
+      description: '経費の精算金を受け取る口座',
+      fields: {
+        owner_id: { label: '所有者' },
+        title: { label: 'タイトル' },
+        employee: { label: '従業員' },
+        account_holder: { label: '口座名義' },
+        bank_name: { label: '銀行名・支店名' },
+        account_number: { label: '口座番号' },
+        number_entered_by: { label: '口座番号の入力者' },
+      },
+      _views: {
+        all_bank_accounts: {
+          label: '銀行口座',
+          emptyState: { title: '何もありません', message: '記録がないか、見られる記録がありません。' },
+        },
+      },
+      _sections: {
+        account: { label: '銀行口座' },
+      },
+    },
+  },
+  hooks: {
+    employee_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: '自分のユーザーを「アカウント」に入れたり外したりすることはできません。別の人事担当者か管理者が行います。',
+          reasons: {
+            self: { message: '自分のユーザーを「アカウント」に入れたり外したりすることはできません。別の人事担当者か管理者が行います。' },
+          },
+        },
+        CONFLICT: {
+          message: '先に「アカウント」を空にして保存し、その後で別のユーザーを入れてください。',
+          reasons: {
+            replace: { message: '先に「アカウント」を空にして保存し、その後で別のユーザーを入れてください。' },
+            entered: { message: 'このユーザーはこの記録の口座番号を入力しています。先に銀行口座を削除し、後で別の人が入力してください。' },
+            on_user: { message: 'この人にはアカウントがあります。上司と部門は管理者がユーザーで設定します。' },
+          },
+        },
+      },
+    },
+    employee_private_owner: {
+      refusals: {
+        CONFLICT: { message: 'この記録の従業員は変更できません。' },
+      },
+    },
+    employee_bank_account_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: '銀行口座を入力できるのは人事だけです。',
+          reasons: {
+            own: { message: '自分の銀行口座は入力できません。別の人事担当者が行います。' },
+            hr_only: { message: '銀行口座を入力できるのは人事だけです。' },
+            restore_own: { message: 'この口座番号は記録の本人が入力したものです。別の人事担当者が銀行口座を入力し直してください。' },
+          },
+        },
+        CONFLICT: {
+          message: 'この記録の従業員は変更できません。',
+          reasons: {
+            moved: { message: 'この記録の従業員は変更できません。' },
+          },
+        },
+      },
+    },
+  },
+} satisfies TranslationData;
