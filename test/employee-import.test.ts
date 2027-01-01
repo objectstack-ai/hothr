@@ -73,6 +73,19 @@ it('the rules of Account hold for every row, and a wrong value names its column'
   expect(saved.B6!.employment_type).toBe('part_time');
 });
 
+it('the rules of Filer hold for every row', async () => {
+  const row = (employee_number: string, more: Rec): Rec => ({ employee_number, name: employee_number, hire_date: '2025-05-01', ...more });
+  // The boss is on record B1 since the test above.
+  const { body } = await send(who.hr!, [
+    row('D1', { expense_filer: 'boss@employee-import.test' }),
+    row('D2', { expense_filer: 'hr@employee-import.test' }),
+    row('D3', { expense_filer: 'nobody@employee-import.test' }),
+    row('D4', { user: 'nobody@employee-import.test', expense_filer: 'boss@employee-import.test' }),
+  ]);
+  expect(failed(body)).toEqual([[2, undefined, 'FORBIDDEN'], [3, undefined, 'CONFLICT'], [4, undefined, 'CONFLICT']]);
+  expect((await employees('D')).map((r) => [r.employee_number, r.expense_filer])).toEqual([['D1', who.boss!.id]]);
+});
+
 it('nobody else imports employees, new ones or changes', async () => {
   for (const as of ['boss', 'finance', 'accountant', 'nobody']) {
     const created = await send(who[as]!, list('C'));

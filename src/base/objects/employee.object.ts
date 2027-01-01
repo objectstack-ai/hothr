@@ -14,6 +14,8 @@ import { P } from '@objectstack/spec';
  * - **The owner is the person**, and nobody when they have no account: that is
  *   how somebody reads their own record, and why a former HR person reads none
  *   of those they created.
+ * - **Filer** is the one user who files the expenses of somebody without an
+ *   account, and reads the record for it, for as long as they are named.
  * - What is private is on `hr_employee_private` and `hr_employee_bank_account`,
  *   because the platform gives a field to a person, not to a person on certain
  *   records: beside the address, every accountant would read every address.
@@ -70,6 +72,12 @@ export const Employee = ObjectSchema.create({
       readonlyWhen: P`has(record.user) && record.user != null`,
       description: 'Of somebody with an account, an administrator sets it on the user.',
     }),
+    expense_filer: Field.lookup('sys_user', {
+      label: 'Filer',
+      group: 'place',
+      visibleWhen: P`!has(record.user) || record.user == null`,
+      description: 'Who enters this person\'s expenses, as they have no account. Not somebody in HR.',
+    }),
 
     employment_type: Field.select({
       label: 'Employment Type',
@@ -87,7 +95,7 @@ export const Employee = ObjectSchema.create({
     contract_end_date: Field.date({
       label: 'Contract Ends On',
       group: 'work',
-      description: 'Empty for a contract without an end. The person, their manager and HR can read it.',
+      description: 'Empty for a contract without an end. The person, their manager, their filer and HR can read it.',
     }),
     status: Field.select({
       label: 'Status',
@@ -128,6 +136,7 @@ export const Employee = ObjectSchema.create({
     { fields: ['user'], unique: 'organization' },
     { fields: ['employee_number'], unique: 'organization' },
     { fields: ['manager'] },
+    { fields: ['expense_filer'] },
     { fields: ['status'] },
   ],
 

@@ -11,7 +11,7 @@ import { defineDataset } from '@objectstack/spec/ui';
 export const HeadcountDataset = defineDataset({
   name: 'hr_headcount',
   label: 'Headcount that you can see',
-  description: 'Employee records with the status Active, with or without an account, also of people who join on a later day, as far as the person who asks may see them. HR, finance and administrators see everybody. A manager sees themselves and their direct reports, and anybody else only themselves: say that it is not the whole company then.',
+  description: 'Employee records with the status Active, with or without an account, also of people who join on a later day, as far as the person who asks may see them. HR, finance and administrators see everybody. A manager sees themselves and their direct reports. Whoever files the expenses of workers without an account sees those workers too. Anybody else sees only themselves: say that it is not the whole company then.',
   object: 'hr_employee',
   dimensions: [
     {

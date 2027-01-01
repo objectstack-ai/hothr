@@ -39,7 +39,7 @@ export const esES: TranslationData = {
   datasets: {
     hr_headcount: {
       label: 'Plantilla que usted puede ver',
-      description: 'Fichas de empleados con el estado Activo, con o sin cuenta, también de quienes se incorporan más adelante, hasta donde puede verlos quien pregunta. Recursos Humanos, finanzas y los administradores ven a todos. Un responsable se ve a sí mismo y a sus subordinados directos, y los demás solo a sí mismos: diga entonces que no es toda la empresa.',
+      description: 'Fichas de empleados con el estado Activo, con o sin cuenta, también de quienes se incorporan más adelante, hasta donde puede verlos quien pregunta. Recursos Humanos, finanzas y los administradores ven a todos. Un responsable se ve a sí mismo y a sus subordinados directos, quien presenta los gastos de trabajadores sin cuenta ve también a esos trabajadores, y los demás solo a sí mismos: diga entonces que no es toda la empresa.',
       dimensions: {
         department: { label: 'Departamento', description: 'El departamento al que pertenece hoy el empleado, sin los departamentos inferiores.' },
         employment_type: { label: 'Tipo de empleo', description: 'Jornada completa, jornada parcial, temporal o en prácticas.' },

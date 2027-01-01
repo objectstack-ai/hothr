@@ -16,13 +16,14 @@ export const employee = {
         user: { label: '账号', help: '这个人登录用的用户；没有账号的人留空。请先在用户上设好上级和部门：它们会替换这里填的内容。' },
         department: { label: '部门', help: '有账号的人，由管理员在用户上设置。' },
         manager: { label: '上级', help: '有账号的人，由管理员在用户上设置。' },
+        expense_filer: { label: '费用代交人', help: '没有账号的人，由谁录入他的费用。不能是人事。' },
         employment_type: {
           label: '用工类型',
           options: { full_time: '全职', part_time: '兼职', temporary: '临时工', intern: '实习生' },
         },
         job_title: { label: '职务' },
         hire_date: { label: '入职日期' },
-        contract_end_date: { label: '合同到期日', help: '无固定期限的合同留空。本人、直接上级和人事可以看到，财务看不到。' },
+        contract_end_date: { label: '合同到期日', help: '无固定期限的合同留空。本人、直接上级、费用代交人和人事可以看到，财务看不到。' },
         status: {
           label: '状态',
           help: '改为“已离职”不会停用账号；由管理员在用户上停用。',
@@ -44,6 +45,10 @@ export const employee = {
         my_team: {
           label: '我的下属',
           emptyState: { title: '没有人向你汇报', message: '上级是你的人会显示在这里。' },
+        },
+        i_file_for: {
+          label: '我代交的工人',
+          emptyState: { title: '你没有为任何人代交', message: '没有账号的工人，由人事指定谁来代交费用。' },
         },
         my_record: {
           label: '我的档案',
@@ -124,6 +129,7 @@ export const employee = {
           message: '任何人都不能把自己的用户填入“账号”或从中清除。请由另一位人事或管理员来做。',
           reasons: {
             self: { message: '任何人都不能把自己的用户填入“账号”或从中清除。请由另一位人事或管理员来做。' },
+            filer_hr: { message: '担任人事职位的人不能做费用代交人，请选择别人。' },
           },
         },
         CONFLICT: {
@@ -131,6 +137,8 @@ export const employee = {
           reasons: {
             replace: { message: '请先清空“账号”并保存，再填入另一个用户。' },
             entered: { message: '这个用户录入过此档案的银行账号。请先删除银行账户，之后由别人重新录入。' },
+            filer_account: { message: '这个人有账号，费用由本人提交。只有没有账号的人才需要代交人。' },
+            filer_record: { message: '费用代交人自己必须有员工档案，档案上填了账号，而且状态是“在职”。' },
             on_user: { message: '这个人有账号。上级和部门由管理员在用户上设置。' },
           },
         },
