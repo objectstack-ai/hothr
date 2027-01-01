@@ -128,6 +128,11 @@ approved or is paid. To change one, recall the report, or move a rejected
 report back to **Draft**. An administrator repairs the whole report, never
 one expense on it.
 
+**Receipts are not locked yet.** Whoever uploaded a receipt can still delete
+or replace it, also after the report was approved or paid. Finance should keep
+a copy of the receipts outside HotHR before filing a report. They will be
+locked with the expense once the platform supports it.
+
 ## Paying it back
 
 An approved report appears under **Reports to Pay** for the **Finance
