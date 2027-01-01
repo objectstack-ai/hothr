@@ -1,5 +1,6 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
 
+import { P } from '@objectstack/spec';
 import { App } from '@objectstack/spec/ui';
 import { HOTHR_ICON } from '../icon';
 
@@ -21,7 +22,7 @@ import { HOTHR_ICON } from '../icon';
 export const HotHrApp = App.create({
   name: 'hr_hothr',
   label: 'HR',
-  description: 'What you spent for the company, the trips you ask for beforehand, and the reports that pay you back',
+  description: 'Your record, what you spent for the company, the trips you ask for beforehand, and the reports that pay you back',
   icon: 'id-card',
   defaultAgent: 'ask',
   branding: {
@@ -30,5 +31,15 @@ export const HotHrApp = App.create({
   },
   navigation: [
     { id: 'group_expenses', type: 'group', label: 'Travel and Expenses', icon: 'receipt', expanded: true, children: [] },
+    // One entry, two items: who keeps or pays employees opens on all of them,
+    // everybody else on their own record.
+    {
+      id: 'nav_employees', type: 'object', objectName: 'hr_employee', viewName: 'active_employees', label: 'Employee Records', icon: 'id-card',
+      visible: P`"hr_specialist" in current_user.positions || "hr_finance_manager" in current_user.positions || "hr_expense_accountant" in current_user.positions`,
+    },
+    {
+      id: 'nav_my_record', type: 'object', objectName: 'hr_employee', viewName: 'my_record', label: 'Employee Records', icon: 'id-card',
+      visible: P`!("hr_specialist" in current_user.positions || "hr_finance_manager" in current_user.positions || "hr_expense_accountant" in current_user.positions)`,
+    },
   ],
 });
