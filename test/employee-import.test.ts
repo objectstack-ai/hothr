@@ -29,6 +29,8 @@ beforeAll(async () => {
   who.hr = await signUpPerson(verify, 'hr@employee-import.test', { name: 'Import Hr', positions: ['hr_employee', 'hr_specialist'] });
   who.boss = await signUpPerson(verify, 'boss@employee-import.test', { name: 'Import Boss', positions: ['hr_employee'] });
   who.finance = await signUpPerson(verify, 'finance@employee-import.test', { name: 'Import Finance', positions: ['hr_employee', 'hr_finance_manager'] });
+  who.accountant = await signUpPerson(verify, 'accountant@employee-import.test', { name: 'Import Accountant', positions: ['hr_employee', 'hr_expense_accountant'] });
+  who.nobody = await signUpPerson(verify, 'nobody@employee-import.test', { name: 'Import Nobody' });
 }, 120_000);
 
 const failed = (body: Rec): unknown[] => (body.results as Rec[]).filter((r) => !r.ok).map((r) => [r.row, r.field, r.code]);
@@ -71,10 +73,17 @@ it('the rules of Account hold for every row, and a wrong value names its column'
   expect(saved.B6!.employment_type).toBe('part_time');
 });
 
-it('nobody else imports employees', async () => {
-  for (const as of ['boss', 'finance']) {
-    const { body } = await send(who[as]!, list('C'));
-    expect([body.ok, (body.results as Rec[]).every((r) => r.code === 'PERMISSION_DENIED')], as).toEqual([0, true]);
+it('nobody else imports employees, new ones or changes', async () => {
+  for (const as of ['boss', 'finance', 'accountant', 'nobody']) {
+    const created = await send(who[as]!, list('C'));
+    expect([created.body.ok, (created.body.results as Rec[]).every((r) => r.code === 'PERMISSION_DENIED')], as).toEqual([0, true]);
+    // Finance reads these records, so the row finds its record and only the right to change it is missing.
+    const changed = await send(who[as]!, [{ employee_number: 'A01', job_title: 'Changed' }], { writeMode: 'update', matchFields: ['employee_number'] });
+    expect([as, changed.body.ok ?? 0, changed.body.updated ?? 0]).toEqual([as, 0, 0]);
+    if (as === 'finance' || as === 'accountant') expect(failed(changed.body), as).toEqual([[1, undefined, 'PERMISSION_DENIED']]);
   }
   expect(await employees('C')).toEqual([]);
+  expect((await employees('A')).filter((r) => r.job_title)).toEqual([]);
+  const { body } = await send(who.hr!, [{ employee_number: 'A01', job_title: 'Changed' }], { writeMode: 'update', matchFields: ['employee_number'] });
+  expect(body.updated, 'HR can').toBe(1);
 });

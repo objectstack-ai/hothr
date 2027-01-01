@@ -11,7 +11,7 @@ import { defineDataset } from '@objectstack/spec/ui';
 export const HeadcountDataset = defineDataset({
   name: 'hr_headcount',
   label: 'Headcount that you can see',
-  description: 'Employees who work for the company now, with or without an account, as far as the person who asks may see them. HR, finance and administrators see everybody. A manager sees themselves and their direct reports, and anybody else only themselves: say that it is not the whole company then.',
+  description: 'Employee records with the status Active, with or without an account, also of people who join on a later day, as far as the person who asks may see them. HR, finance and administrators see everybody. A manager sees themselves and their direct reports, and anybody else only themselves: say that it is not the whole company then.',
   object: 'hr_employee',
   dimensions: [
     {
@@ -38,7 +38,7 @@ export const HeadcountDataset = defineDataset({
       aggregate: 'count',
       filter: { status: 'active' },
       synonyms: ['headcount', 'number of employees', 'active employees', 'how many employees', 'how many people work here', '在职人数', '员工人数', '员工数', '人数', '多少员工', '多少人', '编制人数'],
-      description: 'The number of active employees that the person who asks may see. People who have left are not in it.',
+      description: 'The number of employees with the status Active that the person who asks may see, also those who join on a later day. People with the status Left are not in it.',
     },
   ],
 });

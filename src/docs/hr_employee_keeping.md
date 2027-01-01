@@ -30,16 +30,19 @@ Whoever no longer holds the position reads only their own record from then on.
 2. Make an Excel file with one row for each person and the names of the fields in the first
    row: **Employee Number**, **Name** and **Joined On** are required. **Department**, **Manager**, **Employment
    Type**, **Job Title**, **Contract Ends On** and **Account** are optional. Write a department by its
-   name, and a manager or an account by the email address of the user.
+   name, and a manager or an account by the email address of the user. A date is a date of Excel, or text
+   such as 2025-05-01 or 2025/5/2.
 3. In **Employee Records**, choose **Import / Export** → **Import** (on a phone, **More actions** → **Import**), pick the file, and check which column goes
    into which field.
-4. Choose **Validate data** before you import. Each row with a mistake is named, by its number in
-   the Excel file and with the reason, such as a number that another employee has. Correct it
-   there, or in the file.
+4. Choose **Validate data** before you import. Rows with a mistake are named, by their number in
+   the Excel file and with the reason, such as a number that another employee has. The
+   preview shows the first ten rows, and you can correct those there. Correct a later row in the file, and pick
+   the file again.
 5. Import. The rows without a mistake are saved. **Download failed rows** gives you the others.
 
-Validating does not find everything: a row is judged again when it is saved. It is refused then
-when it has your own user as **Account**.
+Validating does not find everything, because a row is judged again when it is saved. Two mistakes
+are refused only then: a row with an empty **Employee Number** or **Name**, and a
+row with your own user as **Account**.
 
 For somebody with an account, the department and manager in the file are replaced by
 those of the user. Private details are created empty for each row; bank accounts are
@@ -99,3 +102,5 @@ An assistant that HR connects to HotHR reads document numbers and account number
 does, and **passes them to the AI service behind it**. Connect one only if your company
 allows that service to hold such data. For anybody else the numbers stay masked, except account
 numbers for an Expense Accountant.
+
+An assistant can also change what you can change. Ask it to show you a change before it saves it.

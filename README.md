@@ -14,7 +14,7 @@ no CRM or ERP needed.
 - **Travel requests**: ask before a trip, with the itinerary and an estimate. Reports for the trip are read against the estimate.
 - **Expense standards**: the company's limits, kept by finance. They are advice and block nothing.
 - **Employee records**: one for everybody who works for the company, with or without an account, with private details and a bank account that only
-  the person, HR and, for the bank account, the expense accountant see. The first list comes from Excel.
+  the person, HR and, for the bank account, the expense accountant see; an administrator sees both with the numbers masked. The first list comes from Excel.
 - **Figures with one definition each**: what was spent, what is owed, and how many people work here, as far as the reader may see.
 - **For an AI assistant**: two skills, to file expenses from receipts and to check a report. Neither approves anything.
 - English, Simplified Chinese, Japanese and Spanish.

@@ -55,6 +55,19 @@ it('runs at night, by itself', () => {
   expect((flow.nodes as Rec[])[0]!.config.schedule).toEqual({ type: 'cron', expression: '0 20 * * *', timezone: 'UTC' });
 });
 
+it('writes the owner and nothing else, ⛔ never Account', () => {
+  const nodes: Rec[] = [];
+  const visit = (value: unknown): void => {
+    if (!value || typeof value !== 'object') return;
+    const node = value as Rec;
+    if (node.id && node.type && node.config) nodes.push(node);
+    Object.values(node).forEach(visit);
+  };
+  visit(verify.metadata.items<Rec>('flow').find((f) => f.name === FLOW)!.nodes);
+  const writes = nodes.filter((n) => /^(create|update|delete)_record$/.test(n.type));
+  expect(writes.map((n) => [n.id, Object.keys(n.config.fields)])).toEqual([['correct', ['owner_id']]]);
+});
+
 it('corrects a wrong copy, and writes no record that is right', async () => {
   expect(await night(), 'everything is right at first').toEqual([]);
   await quietly('sys_user', { id: who.Wrong!.id, manager_id: who.Boss!.id });

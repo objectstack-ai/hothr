@@ -20,7 +20,8 @@ without an account in HotHR. It has three parts, because not everybody may see a
 
 ## Your own record
 
-Open **Employee Records** in the HR app. It opens on **My Record**. Open your name, and find
+Open **Employee Records** in the HR app. It opens on **My Record**; for HR and finance it
+opens on **Active Employees**, and they switch to **My Record** at the top of the list. Open your name, and find
 **Bank Account** and **Private Details** as tabs of the page.
 
 You change four things yourself, all in **Private Details**: **Home Address**, **Personal
@@ -59,7 +60,8 @@ When your bank account is changed, or the **Account** of your record, you get a 
 Ask an AI assistant that is connected to HotHR, in your own words: "How many people work
 here, by department?" The figure is called **Headcount that you can see**, because it counts the active
 employees whose records you may open: the whole company for HR, finance and
-administrators, yourself and your direct reports for a manager, and 1 for anybody else. Ask HR for the
+administrators, yourself and your direct reports for a manager, and 1 for anybody else.
+It goes by the **Status** Active, so somebody who joins next month is in it already. Ask HR for the
 number of the company. It can be split by department and by employment type.
 
 To connect an assistant, open the account menu (your name at the foot of the sidebar) and

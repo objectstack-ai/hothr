@@ -16,6 +16,10 @@ const WRONG = P`has(vars.account) && vars.account != null && (employee.manager !
  * would be filled again. Manager itself is locked beside an Account, for the system too.
  *
  * One record that is refused does not end the run; the next night tries it again.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#48091: with about 28,000 employees who have an
+ * account the records are still corrected, and the run is then reported as failed.
+ * 100,000 is the most a loop may go through; employees above it would not be compared.
  */
 export const EmployeeCopyNightlyFlow: Automation.Flow = {
   name: 'employee_copy_nightly',

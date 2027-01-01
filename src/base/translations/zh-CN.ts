@@ -39,13 +39,13 @@ export const zhCN: TranslationData = {
   datasets: {
     hr_headcount: {
       label: '你能看到的在职人数',
-      description: '现在为公司工作的员工，有没有账号都算，但只统计提问的人能看到的。人事、财务和管理员能看到所有人。经理看到自己和直接下属，其他人只看到自己：这时要说明这不是全公司的人数。',
+      description: '状态为“在职”的员工档案，有没有账号都算，入职日期还没到的也算，但只统计提问的人能看到的。人事、财务和管理员能看到所有人。经理看到自己和直接下属，其他人只看到自己：这时要说明这不是全公司的人数。',
       dimensions: {
         department: { label: '部门', description: '员工当前所在的部门，不含下级部门。' },
         employment_type: { label: '用工类型', description: '全职、兼职、临时工或实习生。' },
       },
       measures: {
-        headcount: { label: '你能看到的在职人数', description: '提问的人能看到的在职员工人数。已离职的人不算。' },
+        headcount: { label: '你能看到的在职人数', description: '提问的人能看到的、状态为“在职”的员工人数，入职日期还没到的也算。状态为“已离职”的不算。' },
       },
     },
   },
