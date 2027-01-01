@@ -4,7 +4,7 @@ import type { Action } from '@objectstack/spec/ui';
 import { P } from '@objectstack/spec';
 
 /**
- * The traveler's three one-click steps on a travel request (hotcrm#2578).
+ * The traveler's four one-click steps on a travel request (hotcrm#2578).
  *
  * Each is a declarative update, so it writes AS THE CALLER: the same write as
  * setting Status in the form, judged by the object's state machine and by
@@ -14,6 +14,8 @@ import { P } from '@objectstack/spec';
  *
  * - **Submit** (Draft): starts `expense_request_approval`, which asks the
  *   traveler's manager.
+ * - **Back to Draft** (Rejected): the request is corrected and sent again, as a
+ *   rejected expense report is.
  * - **Cancel** (Approved): the trip is called off, or its plan changed; a new
  *   plan is a new request, since the planned values lock on approval.
  * - **Close** (Approved): the trip is over. F3c closes a request by itself
@@ -21,7 +23,7 @@ import { P } from '@objectstack/spec';
  *
  * Shown to the traveler (the owner) only. The approver it is shared to and the
  * sets that read every request (finance) would otherwise be offered a step
- * that is not theirs; an administrator still sets the status in the form.
+ * that is not theirs. The form does not offer Status at all.
  */
 export const SubmitExpenseRequestAction: Action = {
   name: 'submit_expense_request',
@@ -41,6 +43,20 @@ export const SubmitExpenseRequestAction: Action = {
     requiresConfirmation: true,
     description: 'Submits one of the caller\'s Draft travel requests for approval. Ask the person before running it.',
   },
+};
+
+export const ReopenExpenseRequestAction: Action = {
+  name: 'reopen_expense_request',
+  label: 'Back to Draft',
+  objectName: 'hr_expense_request',
+  icon: 'undo-2',
+  operation: 'update',
+  patch: { status: 'draft' },
+  locations: ['record'],
+  visible: P`has(record.status) && record.status == "rejected" && has(record.owner_id) && record.owner_id == current_user.id`,
+  successMessage: 'Travel request {{ record.name }} is back in Draft.',
+  refreshAfter: true,
+  // Not opened to an assistant: its skill names every action it may take.
 };
 
 export const CancelExpenseRequestAction: Action = {

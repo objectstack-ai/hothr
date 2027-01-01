@@ -7,6 +7,9 @@ import { EXPENSE_REPORT_STATUS_OPTIONS } from './_expense-picklists';
 /** A report that cites no travel request shows none of the trip's fields (hotcrm#2580). */
 const CITES_A_REQUEST = P`has(record.hr_expense_request) && record.hr_expense_request != null && record.hr_expense_request != ""`;
 
+/** Only a report that was rejected with a comment shows the reason. */
+const REJECTED_FOR_A_REASON = P`has(record.rejection_reason) && record.rejection_reason != null && record.rejection_reason != ""`;
+
 /**
  * Expense Report — the expenses a person sends to be paid back, decided and
  * paid as one (REQ-0011, hotcrm#2559). An approver judges a trip as a whole
@@ -42,25 +45,35 @@ export const ExpenseReport = ObjectSchema.create({
   // The record header draws one button (hotcrm#2720 item 3): the step the report's
   // status moves on by. Each is offered on its own status only, so the header
   // shows one of them at a time; every other action is in ⋯.
-  actionLayout: { record: { pinned: ['submit_expense_report', 'mark_expense_report_paid'] } },
+  actionLayout: { record: { pinned: ['submit_expense_report', 'reopen_expense_report', 'mark_expense_report_paid'] } },
   description: 'Expenses sent together to be approved and paid back',
 
   sharingModel: 'private',
   // No Change Owner (hotcrm#2697): the owner is who Submitted the report, by rule,
   // not a holder of work to hand on.
   userActions: { transfer: false },
+  // The list of expenses stands in the report's edit form too, as a grid in which
+  // Remove would delete the expense. This lock holds that grid, and on a draft as
+  // well. The fields a person fills in take it back, each with its own
+  // `uiReadonlyWhen`. An expense is corrected or deleted on its own page.
+  uiReadonlyWhen: P`true`,
   nameField: 'name',
   searchableFields: ['name', 'report_number', 'payment_reference'],
   highlightFields: ['report_number', 'total_amount', 'reimbursable_amount', 'status'],
 
   fieldGroups: [
     { key: 'basic', label: 'Expense Report', icon: 'wallet' },
-    { key: 'trip', label: 'Travel Request', icon: 'plane' },
+    // The approval page draws the lists that a group places and no others, so this
+    // group is what shows an approver what they decide on.
+    { key: 'expenses', label: 'Expenses', icon: 'receipt', relatedList: 'hr_expense' },
+    { key: 'trip', label: 'Travel Request', icon: 'plane', visibleWhen: CITES_A_REQUEST },
     { key: 'payment', label: 'Payment', icon: 'banknote' },
   ],
 
   relatedLists: [
-    { list: 'hr_expense', columns: ['name', 'expense_date', 'category', 'amount', 'paid_by', 'merchant', 'status', 'review_notes'] },
+    // Read by the approval page too, which ignores a group's `tableColumns`. A phone
+    // shows the first four, so what an approver decides on comes first.
+    { list: 'hr_expense', columns: ['name', 'amount', 'merchant', 'category', 'expense_date', 'paid_by', 'review_notes'] },
     '*',
   ],
 
@@ -82,6 +95,7 @@ export const ExpenseReport = ObjectSchema.create({
     name: Field.text({
       label: 'Title',
       group: 'basic',
+      uiReadonlyWhen: P`false`,
       required: true,
       searchable: true,
       maxLength: 200,
@@ -92,6 +106,7 @@ export const ExpenseReport = ObjectSchema.create({
       label: 'Customer',
       maxLength: 200,
       group: 'basic',
+      uiReadonlyWhen: P`false`,
       description: 'The customer the spend was for, when there is one.',
     }),
 
@@ -121,8 +136,8 @@ export const ExpenseReport = ObjectSchema.create({
 
     // The request read from the report, for its approver (hotcrm#2580):
     // what was estimated, and what its reports in review, approved or paid
-    // add up to, this one included once submitted. Stored copies, kept by
-    // `expense_report_request_totals`, because the approver of a report is
+    // add up to, this one included once submitted. Stored copies, written with
+    // the submission and kept by `expense_report_request_totals`, because the approver of a report is
     // not always someone who may open the request (a report on a project
     // goes to the project's manager; the request may have gone to the
     // traveler's manager). Empty on a report with no request.
@@ -184,9 +199,11 @@ export const ExpenseReport = ObjectSchema.create({
       },
     }),
 
+    // Moved by the buttons and the approval, never picked from a list.
     status: Field.select({
       label: 'Status',
       group: 'basic',
+      uiReadonly: true,
       required: true,
       trackHistory: true,
       options: EXPENSE_REPORT_STATUS_OPTIONS.map((o) => (o.value === 'draft' ? { ...o, default: true } : o)),
@@ -200,10 +217,20 @@ export const ExpenseReport = ObjectSchema.create({
       readonly: true,
     }),
 
+    // The comment of the person who rejected it, written by the approval and
+    // emptied when the report is sent again.
+    rejection_reason: Field.textarea({
+      label: 'Reason for Rejection',
+      group: 'basic',
+      readonly: true,
+      visibleWhen: REJECTED_FOR_A_REASON,
+      description: 'What the person who rejected it wrote.',
+    }),
+
     submitted_date: Field.datetime({ label: 'Submitted On', group: 'basic', readonly: true }),
     approved_date: Field.datetime({ label: 'Approved On', group: 'basic', readonly: true }),
 
-    description: Field.textarea({ label: 'Remarks', group: 'basic' }),
+    description: Field.textarea({ label: 'Remarks', group: 'basic', uiReadonlyWhen: P`false` }),
 
     // Where an agent or a rule writes what it found (a missing receipt, a
     // duplicate, a meal over the usual amount) and the approver reads it
@@ -212,6 +239,7 @@ export const ExpenseReport = ObjectSchema.create({
     review_notes: Field.textarea({
       label: 'Review Notes',
       group: 'basic',
+      uiReadonlyWhen: P`false`,
       description: 'What a check found, for the approver to read.',
     }),
 
@@ -252,6 +280,8 @@ export const ExpenseReport = ObjectSchema.create({
     trackHistory: true,
     files: true,
     apiEnabled: true,
-    apiMethods: ['get', 'list', 'create', 'update', 'delete'],
+    // `bulk`: a form that holds a list of expenses saves the report through it. The
+    // expense does not have it, so no such save changes or deletes an expense.
+    apiMethods: ['get', 'list', 'create', 'update', 'delete', 'bulk'],
   },
 });

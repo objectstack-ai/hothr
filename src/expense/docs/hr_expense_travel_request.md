@@ -82,8 +82,9 @@ name: expense_request_status_progression
 - While it waits, the request is locked. You can **recall** it from
   **Approvals** on your home page, in the tab **Submitted by me**; it goes back
   to **Draft**.
-- **Rejected** sends it back: move it to **Draft**, change the plan and submit
-  it again.
+- **Rejected** sends it back, with what the approver wrote under **Reason for
+  Rejection** on the request. Choose **Back to Draft** at the top of the page, change
+  the plan and submit it again.
 
 ## After approval
 

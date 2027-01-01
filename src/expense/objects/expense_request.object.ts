@@ -48,9 +48,9 @@ export const ExpenseRequest = ObjectSchema.create({
   pluralLabel: 'Travel Requests',
   icon: 'plane',
   color: 'orange',
-  // The record header draws one button (hotcrm#2720 item 3): Submit. Every other
-  // action of the request is in the header's ⋯ menu.
-  actionLayout: { record: { pinned: ['submit_expense_request'] } },
+  // The record header draws one button (hotcrm#2720 item 3): Submit on a draft, Back
+  // to Draft on a rejected one. Every other action of the request is in the header's ⋯ menu.
+  actionLayout: { record: { pinned: ['submit_expense_request', 'reopen_expense_request'] } },
   description: 'Asking before a trip: where, when, why and roughly how much',
 
   sharingModel: 'private',
@@ -197,9 +197,11 @@ export const ExpenseRequest = ObjectSchema.create({
       description: 'Typed by a person, written by an agent, or imported.',
     }),
 
+    // Moved by the buttons and the approval, never picked from a list.
     status: Field.select({
       label: 'Status',
       group: 'review',
+      uiReadonly: true,
       required: true,
       trackHistory: true,
       options: EXPENSE_REQUEST_STATUS_OPTIONS.map((o) => (o.value === 'draft' ? { ...o, default: true } : o)),
@@ -211,6 +213,16 @@ export const ExpenseRequest = ObjectSchema.create({
       label: 'Approver',
       group: 'review',
       readonly: true,
+    }),
+
+    // The comment of the person who rejected it, written by the approval and
+    // emptied when the request is sent again.
+    rejection_reason: Field.textarea({
+      label: 'Reason for Rejection',
+      group: 'review',
+      readonly: true,
+      visibleWhen: P`has(record.rejection_reason) && record.rejection_reason != null && record.rejection_reason != ""`,
+      description: 'What the person who rejected it wrote.',
     }),
 
     // What an agent or a rule found, for the approver to read. It decides

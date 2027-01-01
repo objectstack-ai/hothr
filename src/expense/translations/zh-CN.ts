@@ -240,6 +240,7 @@ export const zhCN: TranslationData = {
           },
         },
         approver: { label: '审批人' },
+        rejection_reason: { label: '驳回原因', help: '驳回的人写下的原因。' },
         submitted_date: { label: '提交时间' },
         approved_date: { label: '批准时间' },
         description: { label: '备注' },
@@ -265,6 +266,7 @@ export const zhCN: TranslationData = {
       },
       _sections: {
         basic: { label: '报销单' },
+        expenses: { label: '费用' },
         trip: { label: '出差申请' },
         payment: { label: '付款' },
       },
@@ -336,6 +338,7 @@ export const zhCN: TranslationData = {
           },
         },
         approver: { label: '审批人' },
+        rejection_reason: { label: '驳回原因', help: '驳回的人写下的原因。' },
         review_notes: { label: '检查提示', help: '智能体或规则发现的情况，写给审批人看。' },
       },
       _views: {
@@ -360,6 +363,7 @@ export const zhCN: TranslationData = {
       },
       _actions: {
         submit_expense_request: { label: '提交', successMessage: '出差申请 {{ record.name }} 已提交审批。' },
+        reopen_expense_request: { label: '退回草稿', successMessage: '出差申请 {{ record.name }} 已退回草稿。' },
         cancel_expense_request: { label: '取消出差', confirmText: '取消这次出差？取消后的申请不能重新打开，新的计划请重新申请。', successMessage: '出差申请 {{ record.name }} 已取消。' },
         close_expense_request: { label: '关闭', successMessage: '出差申请 {{ record.name }} 已关闭。' },
       },

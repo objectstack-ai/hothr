@@ -240,6 +240,7 @@ export const esES: TranslationData = {
           },
         },
         approver: { label: 'Aprobador' },
+        rejection_reason: { label: 'Motivo del rechazo', help: 'Lo que escribió la persona que lo rechazó.' },
         submitted_date: { label: 'Enviado el' },
         approved_date: { label: 'Aprobado el' },
         description: { label: 'Observaciones' },
@@ -265,6 +266,7 @@ export const esES: TranslationData = {
       },
       _sections: {
         basic: { label: 'Informe de gastos' },
+        expenses: { label: 'Gastos' },
         trip: { label: 'Solicitud de viaje' },
         payment: { label: 'Pago' },
       },
@@ -336,6 +338,7 @@ export const esES: TranslationData = {
           },
         },
         approver: { label: 'Aprobador' },
+        rejection_reason: { label: 'Motivo del rechazo', help: 'Lo que escribió la persona que lo rechazó.' },
         review_notes: { label: 'Notas de revisión', help: 'Lo que un asistente o una regla encontró, para que lo lea el aprobador.' },
       },
       _views: {
@@ -360,6 +363,7 @@ export const esES: TranslationData = {
       },
       _actions: {
         submit_expense_request: { label: 'Enviar', successMessage: 'Solicitud de viaje {{ record.name }} enviada para aprobación.' },
+        reopen_expense_request: { label: 'Volver a Borrador', successMessage: 'La solicitud de viaje {{ record.name }} ha vuelto a Borrador.' },
         cancel_expense_request: { label: 'Cancelar viaje', confirmText: '¿Cancelar este viaje? Una solicitud cancelada no se puede reabrir; presente una nueva para un nuevo plan.', successMessage: 'Solicitud de viaje {{ record.name }} cancelada.' },
         close_expense_request: { label: 'Cerrar', successMessage: 'Solicitud de viaje {{ record.name }} cerrada.' },
       },

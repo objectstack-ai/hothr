@@ -46,7 +46,7 @@ const newTrip = async () => {
   });
   return { id, name };
 };
-const decide = async (who: Person, record: string, decision: 'approve' | 'recall') => {
+const decide = async (who: Person, record: string, decision: 'approve' | 'recall' | 'reject') => {
   const { id } = await until('the approval', async () =>
     (await app.database.query<{ id: string }>(`select id from sys_approval_request where record_id = '${record}' and status = 'pending'`))[0]);
   expectOk(await who.user.call('POST', `/approvals/requests/${id}/${decision}`, { comment: 'ok' }), decision);
@@ -344,6 +344,53 @@ test('two reports of one trip: one is corrected or deleted while the other is se
     expect(await inOrder('hr_expense_report', own.id, () => call(own), () => submit(other.id))).toEqual([200, 200]);
     expect(await stored(other.id)).toEqual(SENT);
   }
+});
+
+describe('two reports of one trip are sent in the same moment', () => {
+  /** What the report says of its trip, and the copy that its approver was given when it was sent. */
+  const reported = async (id: string) => {
+    const payload = await until('the approval', async () =>
+      (await app.database.query<{ payload: string | Record<string, unknown> }>(
+        `select payload_json as payload from sys_approval_request where record_id = '${id}' and status = 'pending'`))[0]?.payload);
+    const copy = (typeof payload === 'string' ? JSON.parse(payload) : payload) as { request_reported_amount: number | string };
+    const [row] = await app.database.query<{ now: string }>(
+      `select request_reported_amount::numeric(12, 2)::text as now from hr_expense_report where id = '${id}'`);
+    return { asked: Number(copy.request_reported_amount), now: Number(row!.now) };
+  };
+
+  test('with Submit: each approver is asked with the reports sent until then, and both end at the sum', async () => {
+    const trip = await approvedTrip();
+    const [one, two] = [await report('draft', trip), await report('draft', trip)];
+    expect(await inOrder('hr_expense_request', trip, () => submit(one.id), () => submit(two.id))).toEqual([200, 200]);
+    expect([await reported(one.id), await reported(two.id)]).toEqual([{ asked: 40, now: 80 }, { asked: 80, now: 80 }]);
+  });
+
+  test('with Submit, while the first is recalled or rejected: only what still counts is in the sum', async () => {
+    for (const decision of ['recall', 'reject'] as const) {
+      const trip = await approvedTrip();
+      const [one, two] = [await report('draft', trip), await report('draft', trip)];
+      expectOk(await submit(one.id), 'submit the first');
+      await Promise.all([decide(decision === 'recall' ? employee : finance, one.id, decision), submit(two.id).then((sent) => expectOk(sent, 'submit the second'))]);
+      const { asked, now } = await reported(two.id);
+      expect([40, 80], 'the first was counted, or had gone').toContain(asked);
+      expect(now, decision).toBe(40);
+    }
+  });
+
+  test('with Submit for a Trip, with any gap between the two: neither is stopped, and both end at the sum', async () => {
+    for (const gap of [0, 20, 60]) {
+      const trip = await approvedTrip();
+      const expenses = [await newExpense(), await newExpense()];
+      const send = (id: string) => employee.user.action('hr_expense', 'submit_trip_for_reimbursement', { _selectedIds: [id], hr_expense_request: trip });
+      const answers = await Promise.all(expenses.map(({ id }, i) => wait(i * gap).then(() => send(id))));
+      expect(answers.map(said), `${gap} ms`).toEqual([200, 200]);
+      const reports = await app.database.query<{ id: string }>(`select id from hr_expense_report where hr_expense_request = '${trip}'`);
+      expect(reports).toHaveLength(2);
+      const amounts = await Promise.all(reports.map(({ id }) => reported(id)));
+      expect(amounts.map((amount) => amount.asked).sort((a, b) => a - b), `${gap} ms`).toEqual([40, 80]);
+      expect(amounts.map((amount) => amount.now)).toEqual([80, 80]);
+    }
+  });
 });
 
 test('a trip that is cancelled and closed at once is cancelled', async () => {

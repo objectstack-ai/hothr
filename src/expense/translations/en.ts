@@ -116,6 +116,7 @@ export const en: TranslationData = {
           },
         },
         approver: { label: 'Approver' },
+        rejection_reason: { label: 'Reason for Rejection', help: 'What the person who rejected it wrote.' },
         submitted_date: { label: 'Submitted On' },
         approved_date: { label: 'Approved On' },
         description: { label: 'Remarks' },
@@ -141,6 +142,7 @@ export const en: TranslationData = {
       },
       _sections: {
         basic: { label: 'Expense Report' },
+        expenses: { label: 'Expenses' },
         trip: { label: 'Travel Request' },
         payment: { label: 'Payment' },
       },
@@ -201,6 +203,7 @@ export const en: TranslationData = {
           },
         },
         approver: { label: 'Approver' },
+        rejection_reason: { label: 'Reason for Rejection', help: 'What the person who rejected it wrote.' },
         review_notes: { label: 'Review Notes', help: 'What an assistant or a rule found, for the approver to read.' },
       },
       _views: {
@@ -225,6 +228,7 @@ export const en: TranslationData = {
       },
       _actions: {
         submit_expense_request: { label: 'Submit', successMessage: 'Travel request {{ record.name }} submitted for approval.' },
+        reopen_expense_request: { label: 'Back to Draft', successMessage: 'Travel request {{ record.name }} is back in Draft.' },
         cancel_expense_request: { label: 'Cancel Trip', confirmText: 'Cancel this trip? A cancelled request cannot be reopened; file a new one for a new plan.', successMessage: 'Travel request {{ record.name }} cancelled.' },
         close_expense_request: { label: 'Close', successMessage: 'Travel request {{ record.name }} closed.' },
       },

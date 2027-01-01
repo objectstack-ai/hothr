@@ -240,6 +240,7 @@ export const jaJP: TranslationData = {
           },
         },
         approver: { label: '承認者' },
+        rejection_reason: { label: '却下の理由', help: '却下した人が書いた理由です。' },
         submitted_date: { label: '提出日時' },
         approved_date: { label: '承認日時' },
         description: { label: '備考' },
@@ -265,6 +266,7 @@ export const jaJP: TranslationData = {
       },
       _sections: {
         basic: { label: '経費精算書' },
+        expenses: { label: '経費' },
         trip: { label: '出張申請' },
         payment: { label: '支払' },
       },
@@ -336,6 +338,7 @@ export const jaJP: TranslationData = {
           },
         },
         approver: { label: '承認者' },
+        rejection_reason: { label: '却下の理由', help: '却下した人が書いた理由です。' },
         review_notes: { label: '確認メモ', help: 'アシスタントやルールが見つけた点。承認者向け。' },
       },
       _views: {
@@ -360,6 +363,7 @@ export const jaJP: TranslationData = {
       },
       _actions: {
         submit_expense_request: { label: '提出', successMessage: '出張申請 {{ record.name }} を承認に提出しました。' },
+        reopen_expense_request: { label: '下書きに戻す', successMessage: '出張申請 {{ record.name }} を下書きに戻しました。' },
         cancel_expense_request: { label: '出張をキャンセル', confirmText: 'この出張をキャンセルしますか？キャンセルした申請は再開できません。新しい計画は新たに申請してください。', successMessage: '出張申請 {{ record.name }} をキャンセルしました。' },
         close_expense_request: { label: '完了', successMessage: '出張申請 {{ record.name }} を完了にしました。' },
       },
