@@ -70,14 +70,15 @@ fields, and the option values (category, paid_by, status) come from there.
    where \`is_active\` is true, for the expense's category and for those with
    no category. A standard's \`limit_amount\` is counted per \`limit_per\`
    (night, day, item or trip); \`applies_to\` and \`details\` are words you
-   read, not fields you match. Some standards have no amount at all.
+   read, not fields you match. Some have no amount.
 7. Compare and decide what to say. Over a limit, a receipt number seen
    before, a missing receipt, a category that does not fit the merchant: each
    is a finding. Say so when the scope in \`applies_to\` is unclear.
 8. Write the findings into the expense's \`review_notes\` with \`update_record\`,
    one line each, naming the standard by its name and the numbers you
    compared ("Hotel, tier-1 cities: 720 for 1 night, limit 600 per night"). Write "No findings" when there are none, or that no
-   standard applies. Do this before it is on a report: then it locks.
+   standard applies. Do this while it is a Draft on no report:
+   then it locks.
    A finding never stops a submission; it is for the approver.
 
 **Travel requests**
