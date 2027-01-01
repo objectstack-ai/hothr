@@ -9,7 +9,7 @@ list of fields is taken over. The links are to the pages that were read. The pro
 ## Result
 
 - **Nothing found here has to go into 1.0.** What 1.0 lacked most is already in the cards #54 to #59. One thing is lost until it is built: the original
-  amount of an expense in another currency. It stays readable on the receipt only.
+  amount of an expense in another currency. Until 1.3 it is readable on the receipt only, which whoever uploaded it can still delete ([objectstack#47668](https://github.com/objectstack-ai/objectstack/issues/47668)).
 - **Leave**: three changes to the design agreed on 2027-01-01. None of them is covered by that agreement.
 - **Joining and leaving** gets three points more than planned.
 - **Expenses** get a second round after that. Two of its parts would reverse earlier decisions, which are named below.
@@ -24,7 +24,7 @@ list of fields is taken over. The links are to the pages that were read. The pro
 | Carried days that expire | the same three, and [Feishu](https://www.feishu.cn/hc/zh-CN/articles/360036164273) and [WeCom](https://developer.work.weixin.qq.com/document/path/93375) for granted days | none | later |
 | The period of a balance | dated periods that need not be a calendar year: [Frappe HR](https://docs.frappe.io/hr/leave-application), [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off_allocation.html) | the calendar year | keep, as agreed. It is the costliest thing to change later: whoever counts the leave year from another month has to say so before 1.1 |
 | No calendar for the days | [Frappe HR](https://docs.frappe.io/hr/leave-management/help-articles/why-does-my-leave-application-ask-for-a-holiday-list-assignment.md) saves the application and refuses to submit it without a holiday list | the same | keep |
-| Who fills the calendar | Holidays come with the product or per country: [Feishu](https://www.feishu.cn/hc/zh-CN/articles/465885747073), [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html), [Frappe HR](https://docs.frappe.io/hr/holiday-list) | an administrator enters or imports them | a wish to the platform |
+| Who fills the calendar | Holidays come with the product or per country: [Feishu](https://www.feishu.cn/hc/zh-CN/articles/465885747073), [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html), [Frappe HR](https://docs.frappe.io/hr/holiday-list) | an administrator enters or imports them | keep. A wish to the platform, not filed yet |
 | A holiday entered later | [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html) counts the requests again and tells the employee | the days stand, HR corrects | keep. A number that changes by itself after approval surprises more than it helps |
 | Annual leave by years of service | [Feishu](https://www.feishu.cn/hc/zh-CN/articles/360036164273), [WeCom](https://developer.work.weixin.qq.com/document/path/93375), [Personio](https://support.personio.de/hc/en-us/articles/34330701068701-Create-time-off-policies), [Odoo](https://www.odoo.com/documentation/19.0/applications/hr/time_off/accrual_plans.html) | HR imports a list | later, first in line |
 | A note needed after some days | [Feishu](https://www.feishu.cn/hc/zh-CN/articles/360036164273), [Personio](https://support.personio.de/hc/en-us/articles/34330701068701-Create-time-off-policies), [Zoho People](https://help.zoho.com/portal/en/kb/people/administrator-guide/leave/settings/articles/setting-up-leave-policies-in-zoho-people) | a text on the type | later, as a sign that does not block |
@@ -56,23 +56,29 @@ for December takes them a second time, and nobody can tell later which days were
 
 | Field | Rule |
 | --- | --- |
-| Carried Over | days that came from the year before, in halves; empty unless HR enters or imports them |
-| Moved On | always what the same person's balance of the next year has as *Carried Over*, or 0; written by the system, and read-only for everybody, administrators included |
+| Carried Over | days that came from the year before, in halves; empty unless HR, or for the HR person an administrator, enters or imports them |
+| Moved On | always what the balance of the same person and leave type for the next year has as *Carried Over*, or 0, also when the older balance is made later; written by the system, and read-only for everybody, administrators included |
 
 *Remaining* becomes Granted plus Carried Over, less Moved On, Approved and Waiting.
 
-- *Carried Over* cannot be more than what remains in the year before. Lowered, or its balance deleted, the days are back in the old year.
+- A *Carried Over* above 0 cannot be more than *Remaining* plus *Moved On* of the year before. This is judged when it is entered or raised, not at every save.
+- Lowered, or its balance deleted, the days are back in the old year. Lowered below what is used in the new year, *Remaining* there is negative, as with *Granted*.
 - Without a balance of the year before, as in a customer's first year, it is accepted and nothing is moved.
 - Nobody enters their own, by form or by import, and so nobody changes their own *Moved On* either.
 - *Grant for a Year* fills an empty *Granted* on a balance that has only *Carried Over*.
 - A request for the old year and a carry-over in the same moment are judged one after the other, as two requests are. To test on PostgreSQL.
 - A day of December asked for after everything was moved is refused: HR lowers *Carried Over* first. Ending a leave early gives days back to the year of the leave.
 - What is left behind stays in the record of its year. My Balances opens on this year, so that it is not read as days to take.
+  *Leave days remaining* is read by year, and its description says that what remains of a past year is not days to take.
 
-Example: Mark has 7.5 days left of 2027. HR enters 3 as *Carried Over* for 2028, with 10 granted: 2028 has 13, 2027 has 4.5. HR enters 8: refused.
+Example: Mark has 7.5 days left of 2027. HR enters 3 as *Carried Over* for 2028, with 10 granted: 2028 has 13, 2027 has 4.5. HR changes 3 to 5:
+accepted, 2028 has 15 and 2027 has 2.5. HR enters 8: refused.
 
 **Not proposed: a button that carries over for everybody at once.** It would have to settle who was judged while a request still waited, who came back after leaving,
-and what a second run does. An import does the same once a year. It can follow when a customer misses it.
+and what a second run does. HR exports the balances of the old year once, and imports the numbers. For that HR needs the right to export balances, which no position has today: it is part of this change.
+The button can follow when a customer misses it.
+
+Who and which numbers the tests use is written into the worked example of the design, once the changes are agreed.
 
 ## Expenses and travel
 
