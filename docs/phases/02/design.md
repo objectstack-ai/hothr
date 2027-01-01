@@ -204,7 +204,7 @@ A new app, **Employees**, in the base package.
 ![Contracts that end](screens/7-hr-contracts-ending.png)
 
 A tab that its reader may see nothing in says "No related records found", which can be read as "there is none". The console draws that text and the app cannot change it; the
-manual explains it, and the wish is filed with the platform.
+manual explains it, and the wish is filed with the platform ([objectstack#47768](https://github.com/objectstack-ai/objectstack/issues/47768)).
 
 ## Worked example
 
