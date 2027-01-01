@@ -251,7 +251,7 @@ export const en: TranslationData = {
         start_date: { label: 'Start Date' },
         end_date: { label: 'End Date', help: 'For a hotel, the day you check out. Leave empty for a one-day leg.' },
         details: { label: 'Details', help: 'Seat, hotel or other wishes.' },
-        booking_reference: { label: 'Booking Reference', help: 'The confirmation, written after booking by the traveler, an assistant or whoever books.' },
+        booking_reference: { label: 'Booking Reference', help: 'The confirmation, written after booking by the traveler or an assistant acting for them.' },
       },
       _views: {
         all_itinerary_lines: { label: 'All Itinerary Lines' },

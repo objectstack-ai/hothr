@@ -23,7 +23,7 @@ their **Inbox**, and finance marks it paid once you have been paid back.
 Open **My Expenses** in the **Expenses** app and choose **New**: the
 **Description**, the **Date**, the **Category**, the **Amount**, who it was
 **Paid By** and, if you like, the **Merchant** and the **Receipt Number**.
-Attach the receipt in the **Files** tab.
+Attach the receipt in the **Attachments** tab.
 
 - **Amount** has at most two decimals: 33.33 is saved, 10.999 is refused. It
   is in your organization's currency. Convert a receipt in another currency
@@ -127,6 +127,11 @@ administrator included: nobody changes or deletes one while its report waits for
 approved or is paid. To change one, recall the report, or move a rejected
 report back to **Draft**. An administrator repairs the whole report, never
 one expense on it.
+
+**Receipts are not locked yet.** Whoever uploaded a receipt can still delete
+or replace it, also after the report was approved or paid. Finance should keep
+a copy of the receipts outside HotHR before filing a report. They will be
+locked with the expense once the platform supports it.
 
 ## Paying it back
 

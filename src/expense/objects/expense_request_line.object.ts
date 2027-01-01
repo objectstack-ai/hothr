@@ -134,7 +134,7 @@ export const ExpenseRequestLine = ObjectSchema.create({
       label: 'Booking Reference',
       group: 'booking',
       maxLength: 200,
-      description: 'The confirmation, written after booking by the traveler, an assistant or whoever books.',
+      description: 'The confirmation, written after booking by the traveler or an assistant acting for them.',
     }),
   },
 
