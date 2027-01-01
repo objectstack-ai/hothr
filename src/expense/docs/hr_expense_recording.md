@@ -99,7 +99,10 @@ nobody can decide it: recall it from **Approvals** on your home page, in the tab
 
 The approver is written into the report's **Approver**, and the report
 appears under **Approvals** on their home page; they can open each expense on
-it. A report that goes to the Finance Managers leaves **Approver** blank
+it. For a report of a trip, the approval page says whether the trip is **Over the
+Trip Estimate**, this report included. When another report of the trip is sent,
+withdrawn or rejected in the meantime, the page marks the amount as **Changed** and shows the
+current one. A report that goes to the Finance Managers leaves **Approver** blank
 and is under the Approvals of each of them.
 When an administrator reassigns that step from Approvals, or the approver
 hands it on, the person it goes to becomes the **Approver** of the report and
@@ -115,10 +118,17 @@ it, until it is sent to them again.
   in the tab **Submitted by me**: it goes back to
   **Draft** with its expenses, which you can change again. **Submit** sends
   it again.
-- **Rejected** sends it back. **Back to Draft** reopens it, its expenses with
-  it; correct them and **Submit** again.
-- Nobody sets **Approved** or **Rejected** by hand; only an administrator
-  can, to repair a report whose approval cannot run.
+- **Rejected** sends it back, with what the approver wrote under **Reason for
+  Rejection** on the report. **Back to Draft** reopens it, its expenses with it;
+  correct them and **Submit** again. The button is at the top of the page, or at
+  the bottom on a phone.
+- Whoever can open the report, finance included, reads the reason. It is emptied
+  when the report is sent again; the old words stay in the history, and the next
+  approval page shows them as the earlier value.
+- **Status** moves with the buttons and the approval; nobody picks it from a list, an
+  administrator included. **Back to Draft** is also there for a submitted report
+  whose approval did not open, so that nobody was asked: choose it, then
+  **Submit** again. Once the approval is open, **Recall** is the way back.
 
 Only a draft report can be deleted. Its expenses stay, free to be submitted
 again. An expense deleted from a draft report leaves the report: restored from

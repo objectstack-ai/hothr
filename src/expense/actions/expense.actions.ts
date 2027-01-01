@@ -352,6 +352,9 @@ export const SubmitExpenseReportAction: Action = {
 /**
  * Reopen a rejected report to correct it (hotcrm#2559): back to Draft, its
  * expenses with it, so they can be changed and the report sent again.
+ *
+ * Offered on Submitted too, for a report whose approval did not open (#38). Once an
+ * approval is open, the platform hides the button and refuses the write.
  */
 export const ReopenExpenseReportAction: Action = {
   name: 'reopen_expense_report',
@@ -361,14 +364,14 @@ export const ReopenExpenseReportAction: Action = {
   operation: 'update',
   patch: { status: 'draft' },
   locations: ['record'],
-  visible: P`has(record.status) && record.status == "rejected" && has(record.owner_id) && record.owner_id == current_user.id`,
+  visible: P`has(record.status) && (record.status == "rejected" || record.status == "submitted") && has(record.owner_id) && record.owner_id == current_user.id`,
   successMessage: 'Expense report {{ record.name }} is back in Draft.',
   refreshAfter: true,
   // F4b (hotcrm#2617): additive and reversible (the report is sent again with
   // Submit), so no confirmation flag.
   ai: {
     exposed: true,
-    description: 'Moves one of the caller\'s Rejected expense reports back to Draft, with its expenses, so they can be corrected and the report submitted again.',
+    description: 'Moves one of the caller\'s Rejected expense reports, or a Submitted one that has no approval, back to Draft, with its expenses, so they can be corrected and the report submitted again.',
   },
 };
 
