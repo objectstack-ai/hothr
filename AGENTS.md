@@ -20,7 +20,8 @@ Project kind: product
 - **A directory under `src/` is a package** of one release artifact (ADR-0130). `src/base/` is the app, which nobody can switch off: what the modules
   share, and every position and permission set. Each other directory is a module that a customer can switch off.
 - **A module imports from its own directory or from `src/base/`**, ⛔ never from another module. A hook runs only on an object of its own package.
-- **The manager is the platform's** (`sys_user.manager_id`), and so is the department. ⛔ No second copy that could disagree.
+- **The manager is the platform's** (`sys_user.manager_id`), and so is the department. ⛔ No second copy that a person can edit: on an employee record
+  that names an account, the copy is written by the system alone, and no approval is decided by it.
 - **Nobody approves their own.** A manager reads only what was sent to them.
 - **Marking a report paid records a payment.** HotHR moves no money and posts no ledger entry.
 - Left out on purpose: payroll, social insurance and income tax, attendance devices, recruiting, performance reviews.
