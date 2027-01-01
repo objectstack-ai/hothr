@@ -110,6 +110,27 @@ describe('an amount has at most two decimals', () => {
     expect((await stored(id)).amount).toBe(1999.99);
   });
 
+  it('an amount raised from 33.33 to 40.001 is refused', async () => {
+    const { id } = await made({ amount: 33.33 });
+    const res = await change(id, { amount: 40.001 });
+    expect([res.status, res.body.code, res.body.error]).toEqual([400, 'VALIDATION_FAILED', DECIMALS.en]);
+    expect((await stored(id)).amount).toBe(33.33);
+  });
+
+  it('a large amount is held to the cent too: 99,999,999.995 is refused', async () => {
+    const name = 'Rules refused large';
+    const res = await create({ name, amount: 99999999.995 });
+    expect([res.status, res.body.code, res.body.error]).toEqual([400, 'VALIDATION_FAILED', DECIMALS.en]);
+    expect(await verify.rows('hr_expense', { name })).toHaveLength(0);
+  });
+
+  it('99.99 added up 100 times without rounding is saved', async () => {
+    let amount = 0;
+    for (let n = 0; n < 100; n += 1) amount += 99.99;
+    expect(amount, 'anti-phantom: the sum is not exactly 9,999').not.toBe(9999);
+    expect((await made({ amount })).amount).toBeCloseTo(9999, 9);
+  });
+
   it('an import is judged row by row', async () => {
     const results = await importRows([taxi({ name: 'Rules import a', amount: '10.999' }), taxi({ name: 'Rules import b', amount: '33.33' })]);
     expect(results.map((r) => r.ok)).toEqual([false, true]);
@@ -198,6 +219,14 @@ describe('Paid On is not in the future', () => {
       const res = await markPaid(id, '2099-01-01', locale);
       expect([res.status, res.error.code, res.error.message, res.error.userMessage], locale).toEqual([400, 'VALIDATION_FAILED', sentence, sentence]);
     }
+    expect(await report(id)).toMatchObject({ status: 'approved', payment_date: null, payment_reference: null });
+  });
+
+  it('2099-01-01 with a payment reference is refused as well, and neither is kept', async () => {
+    const id = await approved();
+    const res = await call(accountant, 'POST', '/actions/hr_expense_report/mark_expense_report_paid',
+      { recordId: id, params: { payment_date: '2099-01-01', payment_reference: 'TRF-2099' } });
+    expect([res.status, res.body.error?.code, res.body.error?.message]).toEqual([400, 'VALIDATION_FAILED', FUTURE.en]);
     expect(await report(id)).toMatchObject({ status: 'approved', payment_date: null, payment_reference: null });
   });
 

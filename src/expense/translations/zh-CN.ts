@@ -376,7 +376,7 @@ export const zhCN: TranslationData = {
         start_date: { label: '开始日期' },
         end_date: { label: '结束日期', help: '酒店填退房日期；当天的一程可以不填。' },
         details: { label: '要求', help: '座位、酒店或其他要求。' },
-        booking_reference: { label: '预订号', help: '预订后由出差人、智能助手或代订人填写的确认号。' },
+        booking_reference: { label: '预订号', help: '预订后由出差人本人或替其办事的智能助手填写的确认号。' },
       },
       _views: {
         all_itinerary_lines: { label: '全部行程明细' },
