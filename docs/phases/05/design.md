@@ -36,7 +36,8 @@ The draft was written as real datasets in a scratch copy of this app at e5428ce,
 - So the phase would probably **not pass its acceptance today**. Nothing in the definitions makes Haiku answer the same way twice, and words were not tuned further to the questions.
   What is left is for the platform (see *What waits for the platform*) and for the first full run.
 - The trial went through a small script in place of a client, with session tokens and not with a key, and some sessions had several questions. The calls were kept, and the answers were read by
-  the author of this design and not kept. The words of some measures were changed between the rounds. The acceptance does all of this properly.
+  the author of this design and not kept. The words of some measures were changed between the rounds, and two words once more after the last one (报销款 taken
+  out, 欠员工 added); the door finds the right measure with them, and Haiku was not asked again. The acceptance does all of this properly.
 - An earlier draft had a measure for the average approval time. Platform 19.1.0 refuses it in every dataset that includes a person
   ([objectstack#47749](https://github.com/objectstack-ai/objectstack/issues/47749)). It is left out and not worked around.
 
@@ -90,14 +91,14 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 - Counts: sum of `reimbursable_amount`, where `status` approved or paid
 - EN: What employees paid themselves on approved reports, by the day of approval, paid back or not. Over all time it is the amount owed plus the amount paid back; within one month it is not, because those go by other days. What the company paid itself is not in it. It holds everybody whose reports the reader may see; the reader's own is My Reimbursements.
 - ZH: 已批准的报销单上员工自己垫付的合计，按批准日期统计，不论是否已付。不限时间时，等于待付款金额加已付款金额；只看某个月时不相等，因为日期算法不同。不含公司直接付的。包含提问者能看到的所有人；只算本人的是「我的报销金额」。
-- Words: 报销, 报销款, 报销总额, 报销费用, 垫付, 垫付金额, 员工垫付, reimbursement, reimbursements, reimbursement amount, reimbursed
+- Words: 报销, 报销总额, 报销费用, 垫付, 垫付金额, 员工垫付, reimbursement, reimbursements, reimbursement amount, reimbursed
 
 **`unpaid_amount` · Amount Owed to Employees · 待付款金额**
 
 - Counts: sum of `reimbursable_amount`, where `status` approved
 - EN: What the company owes employees now: what they paid themselves on approved reports that are not marked paid. It holds everybody whose reports the reader may see; what is owed to the reader alone is Amount Owed to Me.
 - ZH: 公司现在还欠员工的钱：已批准、还没标记付款的报销单上，员工自己垫付的部分。包含提问者能看到的所有人；只算本人的是「欠我的报销款」。
-- Words: 未付款金额, 没付的报销款, 未付报销款, 应付报销款, 欠员工的报销款, owed to employees, owe employees, unpaid reimbursements, outstanding reimbursements
+- Words: 未付款金额, 没付的报销款, 未付报销款, 应付报销款, 欠员工的报销款, 欠员工, owed to employees, owe employees, unpaid reimbursements, outstanding reimbursements
 
 **`paid_amount` · Amount Paid Back · 已付款金额**
 
@@ -304,7 +305,7 @@ only where the table names it. Whether 研发部 0 is mentioned never matters.
 1. *Numbers.* The demo company is set up in the test, and every cell of "Expected numbers" is asked through the MCP door as that person, on SQLite.
 2. *Words.* `list_datasets` is asked, without a language and with `zh-CN`, for each further word of each measure, and with each language for its own label. Each finds
    exactly its own measure. The phrases of the questions give what this design was tried with: 待处理的报销, 被驳回的报销 and 报销预算 find no single measure and
-   offer some; 预算 and 工资 find none and offer none.
+   offer some, as 报销款 alone does, because it can be owed, paid or both; 预算 and 工资 find none and offer none.
 3. *The answer says who it is for.* The sums of 郑敏 carry `scope: all_records`, those of 周宁 and 林晓 `visible_to_you`. The split by department is left out of this
    test until [objectstack#47765](https://github.com/objectstack-ai/objectstack/issues/47765).
 
@@ -342,6 +343,7 @@ cover only the amounts they name.
 | [objectstack#47765](https://github.com/objectstack-ai/objectstack/issues/47765) a split by department is marked as partial for finance | a needless warning |
 | [objectstack#47750](https://github.com/objectstack-ai/objectstack/issues/47750) an amount is answered without its currency | the AI leaves the currency out or guesses |
 | [objectstack#47682](https://github.com/objectstack-ai/objectstack/issues/47682) the company's language is not used when a client sends none | the source line and the descriptions come in English |
+| [objectstack#47780](https://github.com/objectstack-ai/objectstack/issues/47780) the language in the address (`?locale=`) does not reach the options in the rows | Transport in a Chinese answer. The manual recommends the address only with this said |
 | [objectstack#47686](https://github.com/objectstack-ai/objectstack/issues/47686) hidden is taken for not recorded | here the rows are hidden, not the fields. The descriptions cover it |
 | [objectstack#47749](https://github.com/objectstack-ai/objectstack/issues/47749) a duration in a dataset that includes a person | no measure for the approval time |
 
