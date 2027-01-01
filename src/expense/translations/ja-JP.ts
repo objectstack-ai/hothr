@@ -80,6 +80,8 @@ export const jaJP: TranslationData = {
           reasons: {
             approved: { message: '経費精算書 {{name}} は承認済みのため変更できません。財務が支払済みにします。' },
             paid: { message: '経費精算書 {{name}} は支払済みのため変更できません。' },
+            in_review: { message: '経費精算書 {{name}} はすでに提出され、承認待ちです。変更するには取り消してください。' },
+            moved: { message: '経費精算書 {{name}} はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。' },
             delete: { message: '削除できるのは下書きの経費精算書のみです。経費精算書 {{name}} は提出済みです。' },
             delete_approved: { message: '経費精算書 {{name}} は承認済みのため削除できません。承認済みまたは支払済みの経費精算書は記録として残ります。' },
             delete_paid: { message: '経費精算書 {{name}} は支払済みのため削除できません。承認済みまたは支払済みの経費精算書は記録として残ります。' },
@@ -92,6 +94,13 @@ export const jaJP: TranslationData = {
         FORBIDDEN: {
           message: '出張申請は提出後、承認者がホームの「承認」から承認または却下します。',
           reasons: { submit: { message: '出張申請を提出できるのは出張者本人だけです。代わりに提出することはできません。' } },
+        },
+        RECORD_LOCKED: {
+          message: 'この出張申請はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。',
+          reasons: {
+            in_review: { message: '出張申請 {{name}} はすでに提出され、承認待ちです。変更するには取り消してください。' },
+            moved: { message: '出張申請 {{name}} はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。' },
+          },
         },
       },
     },

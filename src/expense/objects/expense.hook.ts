@@ -33,11 +33,15 @@ import type { HookApi } from '../../base/objects/_hook-api';
  * import included, so this judges what writes as the platform: Submit for
  * Reimbursement, and any action or flow added later.
  *
- * **The stored expense is judged, held until the write is saved.** Submit for
- * Reimbursement and Submit for a Trip hold the expense too, so one of the same
- * moment is waited for, and then seen; `ctx.previous` was read before it. The
- * Submit of a Draft report that already exists does not hold its expenses, so
- * it is not waited for.
+ * **The stored records are judged, held until the write is saved** (#2, #37).
+ * `ctx.previous` was read before a call of the same moment was saved, so the
+ * report and the expense are read again and held: every submit, the delete of
+ * the report and its approval are then waited for, and seen.
+ *
+ * **One order for every write: the travel request, its reports, their
+ * expenses.** Whoever holds an expense never waits for its report, so two calls
+ * never wait for each other. An expense that was put on another report while
+ * this call waited is therefore refused and that report is not held.
  *
  * **The report's status decides, never the expense's own** (that follows the
  * report a moment later), and the report is read as the system, whoever writes.
@@ -105,13 +109,27 @@ const expenseLineLock: Hook = {
     if (!person && !next) return;
     const api = ctx.api as HookApi | undefined;
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
-    const query = { where: { id: String(previous.id ?? '') }, fields: ['id', 'name', 'hr_expense_report'], lockRows: true };
-    const [held] = api && previous.id ? await api.object('hr_expense').find(query) : [];
-    const stored = held ?? previous;
+    const hold = async (object: string, id: string, fields: string[]): Promise<Record<string, unknown> | undefined> => {
+      const query = { where: { id }, fields, lockRows: true };
+      return api && id ? (await api.object(object).find(query))[0] : undefined;
+    };
+    const reportFields = ['name', 'status', 'hr_expense_request'];
+    const seenId = person ? refId(previous.hr_expense_report) : '';
+    let report: Record<string, unknown> | null | undefined;
+    if (api && seenId) {
+      // A report never changes its travel request, so this first read needs no hold.
+      const seen = await api.object('hr_expense_report').findOne({ where: { id: seenId }, fields: reportFields });
+      await hold('hr_expense_request', refId(seen?.hr_expense_request), ['id']);
+      report = await hold('hr_expense_report', seenId, reportFields);
+    }
+    const stored = await hold('hr_expense', refId(previous), ['id', 'name', 'hr_expense_report']) ?? previous;
     const reportId = refId(stored.hr_expense_report);
     const name = String(stored.name ?? '');
     if (!reportId) return;
-    if (next && next !== reportId) {
+    const elsewhere = person && reportId !== seenId;
+    if (elsewhere) report = await api?.object('hr_expense_report').findOne({ where: { id: reportId }, fields: reportFields });
+    const reportStatus = String(report?.status ?? 'draft');
+    if (next ? next !== reportId : elsewhere && reportStatus === 'draft') {
       throw Object.assign(refuse(
         `Expense ${name} is already on an expense report.`,
         'RECORD_LOCKED',
@@ -119,10 +137,6 @@ const expenseLineLock: Hook = {
       ), { reason: 'on_report', params: { name } });
     }
     if (!person) return;
-    const report = api
-      ? await api.object('hr_expense_report').findOne({ where: { id: reportId }, fields: ['name', 'status'] })
-      : null;
-    const reportStatus = String(report?.status ?? 'draft');
     const reportName = String(report?.name ?? '');
     if (reportStatus === 'draft') {
       if (ctx.event === 'beforeDelete' && api && previous.id) {

@@ -80,6 +80,8 @@ export const esES: TranslationData = {
           reasons: {
             approved: { message: 'El informe de gastos {{name}} está aprobado, así que ya no se puede cambiar. Finanzas lo marca como pagado.' },
             paid: { message: 'El informe de gastos {{name}} está pagado, así que ya no se puede cambiar.' },
+            in_review: { message: 'El informe de gastos {{name}} ya se envió y espera aprobación. Recupéralo para cambiarlo.' },
+            moved: { message: 'El informe de gastos {{name}} cambió entretanto, así que no se guardó nada. Ábrelo de nuevo para ver su estado.' },
             delete: { message: 'Solo se puede eliminar un informe de gastos en Borrador. El informe {{name}} ya se envió.' },
             delete_approved: { message: 'El informe de gastos {{name}} está aprobado, así que no se puede eliminar: un informe aprobado o pagado se conserva en el registro.' },
             delete_paid: { message: 'El informe de gastos {{name}} está pagado, así que no se puede eliminar: un informe aprobado o pagado se conserva en el registro.' },
@@ -92,6 +94,13 @@ export const esES: TranslationData = {
         FORBIDDEN: {
           message: 'Una solicitud de viaje la aprueba o rechaza su aprobador, en Aprobaciones de la página de inicio, una vez enviada.',
           reasons: { submit: { message: 'Una solicitud de viaje la envía su viajero, y nadie en su lugar.' } },
+        },
+        RECORD_LOCKED: {
+          message: 'Esta solicitud de viaje cambió entretanto, así que no se guardó nada. Ábrela de nuevo para ver su estado.',
+          reasons: {
+            in_review: { message: 'La solicitud de viaje {{name}} ya se envió y espera aprobación. Recupérala para cambiarla.' },
+            moved: { message: 'La solicitud de viaje {{name}} cambió entretanto, así que no se guardó nada. Ábrela de nuevo para ver su estado.' },
+          },
         },
       },
     },

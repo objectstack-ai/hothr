@@ -1,6 +1,7 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
+import type { HookApi } from '../../base/objects/_hook-api';
 
 /**
  * The approval decides a travel request (hotcrm#2578), as it decides an
@@ -14,16 +15,31 @@ import type { Hook, HookContext } from '@objectstack/spec/data';
  * Cancelled and Closed are the traveler's own, one click each
  * (`../actions/expense-request.actions.ts`); the state machine on the object
  * allows them from Approved only.
+ *
+ * The stored request is judged, held until the write is saved, and not
+ * `ctx.previous` (#16): a second submit of the same moment, or a change of the
+ * plan, would still see a Draft and start a second approval. Both are refused,
+ * and on a Submitted request also before its approval has opened, which then
+ * locks it. `runAs: 'system'` for that one read, which is keyed to this
+ * request's id.
  */
 const expenseRequestDecisionGuard: Hook = {
   name: 'expense_request_decision_guard',
   object: 'hr_expense_request',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 100,
+  runAs: 'system',
   refusals: {
     FORBIDDEN: {
       message: 'A travel request is approved or rejected by its approver, under Approvals on the home page, once it is submitted.', status: 403,
       reasons: { submit: { message: 'A travel request is submitted by its traveler, and by nobody for them.' } },
+    },
+    RECORD_LOCKED: {
+      message: 'This travel request has changed in the meantime, so nothing was saved. Open it again to see where it stands.', status: 409, params: ['name'],
+      reasons: {
+        in_review: { message: 'Travel request {{name}} has already been submitted and is waiting for approval. Recall it to change it.' },
+        moved: { message: 'Travel request {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
+      },
     },
   },
   description: 'Leave the decision on a travel request to its approval: a person cannot set Approved or Rejected by hand. Only the traveler submits, and a draft has no approver.',
@@ -50,7 +66,32 @@ const expenseRequestDecisionGuard: Hook = {
     if (!input) return;
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
+    const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
+    const admin = ((ctx.session?.positions ?? []) as string[]).some((p) => ADMIN_IDENTITIES.includes(p));
     const status = input.status;
+    const api = ctx.api as HookApi | undefined;
+    if (ctx.event === 'beforeUpdate' && api && previous.id && (person || status === 'submitted')) {
+      const query = { where: { id: String(previous.id) }, fields: ['id', 'status'], lockRows: true };
+      const [stored] = await api.object('hr_expense_request').find(query);
+      const now = String(stored?.status ?? previous.status);
+      const next = status ?? now;
+      const late = now !== previous.status && !(now === 'draft' && next === 'draft');
+      const sent = person && !admin && now === 'submitted' && next === 'submitted';
+      if (late || sent) {
+        const title = String(previous.name ?? '');
+        throw now === 'submitted'
+          ? Object.assign(refuse(
+            `Travel request ${title} has already been submitted and is waiting for approval. Recall it to change it.`,
+            'RECORD_LOCKED',
+            409,
+          ), { reason: 'in_review', params: { name: title } })
+          : Object.assign(refuse(
+            `Travel request ${title} has changed in the meantime, so nothing was saved. Open it again to see where it stands.`,
+            'RECORD_LOCKED',
+            409,
+          ), { reason: 'moved', params: { name: title } });
+      }
+    }
     if (ctx.event === 'beforeUpdate' && status !== previous.status && (status === 'draft' || status === 'submitted')) input.approver = null;
     if (person && status === 'submitted' && status !== previous.status) {
       const owner = previous.owner_id ?? input.owner_id;
@@ -60,9 +101,7 @@ const expenseRequestDecisionGuard: Hook = {
       }
     }
     if (person && (status === 'approved' || status === 'rejected') && status !== previous.status) {
-      const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
-      const positions = (ctx.session?.positions ?? []) as string[];
-      if (!positions.some((p) => ADMIN_IDENTITIES.includes(p))) {
+      if (!admin) {
         throw refuse(
           'A travel request is approved or rejected by its approver, under Approvals on the home page, once it is submitted.',
           'FORBIDDEN',
@@ -87,7 +126,8 @@ const expenseRequestDecisionGuard: Hook = {
  * refused only by accident, naming the report. This rule stops the shipped
  * path before either.
  *
- * Judged on a person's delete; an administrator may, to repair, as on the
+ * Judged on a person's delete, on the stored request, held: one that is sent
+ * in the same moment stays. An administrator may, to repair, as on the
  * expense report (`./expense_report.hook.ts`).
  */
 const expenseRequestDeleteGuard: Hook = {
@@ -95,6 +135,7 @@ const expenseRequestDeleteGuard: Hook = {
   object: 'hr_expense_request',
   events: ['beforeDelete'],
   priority: 100,
+  runAs: 'system',
   refusals: {
     RECORD_LOCKED: {
       message: 'Only a draft travel request can be deleted. To call off an approved trip, use Cancel Trip.',
@@ -132,10 +173,13 @@ const expenseRequestDeleteGuard: Hook = {
     const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
     if (!person) return;
     const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
-    if (((ctx.session?.positions ?? []) as string[]).some((p) => ADMIN_IDENTITIES.includes(p))) return;
+    const admin = ((ctx.session?.positions ?? []) as string[]).some((p) => ADMIN_IDENTITIES.includes(p));
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
-    const status = String(previous.status ?? 'draft');
-    if (status === 'draft') return;
+    const api = ctx.api as HookApi | undefined;
+    const query = { where: { id: String(previous.id ?? '') }, fields: ['id', 'status'], lockRows: true };
+    const [stored] = api && previous.id ? await api.object('hr_expense_request').find(query) : [];
+    const status = String((stored ?? previous).status ?? 'draft');
+    if (status === 'draft' || (admin && status === previous.status)) return;
     const name = String(previous.name ?? '');
     const MESSAGES: Record<string, string> = {
       submitted: `Only a draft travel request can be deleted. Travel request ${name} is waiting for approval; once it is approved, Cancel Trip calls it off.`,
