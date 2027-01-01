@@ -1,0 +1,111 @@
+# What others do, and what we change
+
+**State: proposal, not agreed.** Written on 2027-01-01 from the public documentation of other HR and expense systems. Jack asked for it on that day:
+「清单好了你详细阅读并分析，对照优化我们的设计，编写路线图」.
+
+Read were user manuals and, for some systems, the public reference of their API. Taken from them is what a system does for its users. No code, text, screen or
+list of fields is taken over. The links are to the pages that were read. The product owner asked for this comparison, so that it is known what was weighed. That others have something is no reason to build it.
+
+## Result
+
+- **Nothing found here has to go into 1.0.** What 1.0 lacked most is already in the cards #54 to #59. One thing is lost until it is built: the original
+  amount of an expense in another currency. It stays readable on the receipt only.
+- **Leave**: three changes to the design agreed on 2027-01-01. None of them is covered by that agreement.
+- **Joining and leaving** gets three points more than planned.
+- **Expenses** get a second round after that. Two of its parts would reverse earlier decisions, which are named below.
+
+## Leave
+
+| Question | What others do | Ours | Verdict |
+| --- | --- | --- | --- |
+| A leave over New Year | [Frappe HR](https://docs.frappe.io/hr/leave-application) asks for two applications when it crosses two allocation periods. [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off_allocation.html) takes each part from the allocation valid on its days | two requests, for every type | keep for types with a balance, **change** for the others (change 1) |
+| Giving out the days | Many people at once: [Frappe HR](https://docs.frappe.io/hr/leave-control-panel), filtered by department or employment type, and skipping who has some already; [Odoo](https://www.odoo.com/documentation/19.0/applications/hr/time_off/allocations.html), by company, department or tag; [Feishu](https://www.feishu.cn/hc/zh-CN/articles/857260854587), by an Excel list | *Grant for a Year*, for everybody active | keep, **add** a choice of employment types (change 2) |
+| Days left at the end of the year | Carried over up to a limit: [Frappe HR](https://docs.frappe.io/hr/leave-management/help-articles/how-do-i-set-up-carry-forward-and-expiry-of-unused-leave.md), where HR starts it; [Odoo](https://www.odoo.com/documentation/19.0/applications/hr/time_off/accrual_plans.html) and [Personio](https://support.personio.de/hc/en-us/articles/34330701068701-Create-time-off-policies), by rule | HR adds them to next year's number, by hand or by import | **change** (change 3) |
+| Carried days that expire | the same three, and [Feishu](https://www.feishu.cn/hc/zh-CN/articles/360036164273) and [WeCom](https://developer.work.weixin.qq.com/document/path/93375) for granted days | none | later |
+| The period of a balance | dated periods that need not be a calendar year: [Frappe HR](https://docs.frappe.io/hr/leave-application), [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off_allocation.html) | the calendar year | keep, as agreed. It is the costliest thing to change later: whoever counts the leave year from another month has to say so before 1.1 |
+| No calendar for the days | [Frappe HR](https://docs.frappe.io/hr/leave-management/help-articles/why-does-my-leave-application-ask-for-a-holiday-list-assignment.md) saves the application and refuses to submit it without a holiday list | the same | keep |
+| Who fills the calendar | Holidays come with the product or per country: [Feishu](https://www.feishu.cn/hc/zh-CN/articles/465885747073), [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html), [Frappe HR](https://docs.frappe.io/hr/holiday-list) | an administrator enters or imports them | a wish to the platform |
+| A holiday entered later | [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html) counts the requests again and tells the employee | the days stand, HR corrects | keep. A number that changes by itself after approval surprises more than it helps |
+| Annual leave by years of service | [Feishu](https://www.feishu.cn/hc/zh-CN/articles/360036164273), [WeCom](https://developer.work.weixin.qq.com/document/path/93375), [Personio](https://support.personio.de/hc/en-us/articles/34330701068701-Create-time-off-policies), [Odoo](https://www.odoo.com/documentation/19.0/applications/hr/time_off/accrual_plans.html) | HR imports a list | later, first in line |
+| A note needed after some days | [Feishu](https://www.feishu.cn/hc/zh-CN/articles/360036164273), [Personio](https://support.personio.de/hc/en-us/articles/34330701068701-Create-time-off-policies), [Zoho People](https://help.zoho.com/portal/en/kb/people/administrator-guide/leave/settings/articles/setting-up-leave-policies-in-zoho-people) | a text on the type | later, as a sign that does not block |
+| Cancelling | [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html): the employee, until it starts | the same | keep |
+| A type that is in use | [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html) locks whether it needs a balance and how days are counted | the same | keep |
+| Waiting requests | count against what remains: [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off_allocation.html), [Feishu](https://www.feishu.cn/hc/zh-CN/articles/857260854587) | the same | keep |
+
+### Changes to the design of leave
+
+To [#63](https://github.com/objectstack-ai/hothr/pull/63), and, once agreed, written there and in the cards #64 to #66, not here. None has been tried on the running
+app yet; that comes before the design relies on them.
+
+**1. The year matters only to a type with a balance.** *Last Day* becomes "not before First Day; in the same calendar year when the type takes from a balance".
+Today a parental leave over New Year is two requests and two decisions, although there is no balance that could differ. What follows from it:
+
+- Every day still has to be covered by the working calendar when the type counts working days. Sick leave from December to January can therefore be sent only when
+  next year is entered, and the message names the year that is missing. A type that counts calendar days needs no calendar.
+- *Leave days approved* counts all days in the month of the first day, also those of the next year. The description of the figure says so.
+- When a type with a balance is refused for this reason, the message says that the days of each year are sent as a request of their own.
+- To test: an overlap across New Year, and a parental leave from December to March as a step of the worked example.
+
+**2. *Grant for a Year* also asks for employment types**, all of them at first. Interns often get another number or none. Run again for another type with its number.
+Who has days granted already is left alone, and the result says how many got days, had them already, and were left out. It rewrites a sentence marked [scope].
+For people who work part of the week it is no answer: they are charged by the calendar of the company, so a number reduced for them counts against them twice.
+The manual says so. To test: two runs with two numbers, for two types.
+
+**3. Days carried over get a number of their own.** As agreed, HR adds them to next year's *Granted*. Then the old year still shows the same days, a late request
+for December takes them a second time, and nobody can tell later which days were carried. Instead, a balance gets two numbers:
+
+| Field | Rule |
+| --- | --- |
+| Carried Over | days that came from the year before, in halves; empty unless HR enters or imports them |
+| Moved On | always what the same person's balance of the next year has as *Carried Over*, or 0; written by the system, and read-only for everybody, administrators included |
+
+*Remaining* becomes Granted plus Carried Over, less Moved On, Approved and Waiting.
+
+- *Carried Over* cannot be more than what remains in the year before. Lowered, or its balance deleted, the days are back in the old year.
+- Without a balance of the year before, as in a customer's first year, it is accepted and nothing is moved.
+- Nobody enters their own, by form or by import, and so nobody changes their own *Moved On* either.
+- *Grant for a Year* fills an empty *Granted* on a balance that has only *Carried Over*.
+- A request for the old year and a carry-over in the same moment are judged one after the other, as two requests are. To test on PostgreSQL.
+- A day of December asked for after everything was moved is refused: HR lowers *Carried Over* first. Ending a leave early gives days back to the year of the leave.
+- What is left behind stays in the record of its year. My Balances opens on this year, so that it is not read as days to take.
+
+Example: Mark has 7.5 days left of 2027. HR enters 3 as *Carried Over* for 2028, with 10 granted: 2028 has 13, 2027 has 4.5. HR enters 8: refused.
+
+**Not proposed: a button that carries over for everybody at once.** It would have to settle who was judged while a request still waited, who came back after leaving,
+and what a second run does. An import does the same once a year. It can follow when a customer misses it.
+
+## Expenses and travel
+
+| Question | What others do | Ours | Verdict |
+| --- | --- | --- | --- |
+| Over the company's limit | the system compares, and warns or blocks: [Zoho Expense](https://www.zoho.com/expense/help/managing-policies/category-limits/) calls it a violation, [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-categories-rules) and [SAP Concur](https://learning.sap.com/courses/setting-up-optional-configurations-in-concur-expense-standard-edition/configuring-audit-rules) | standards are read by people and an assistant, never compared | **second round**, to be decided: a sign for limits per expense, without blocking. It would reverse the rule that no standard is compared (2026-11-16: the product is not a policy engine), and covers little: most standards are per night or day, and whom they apply to is in words |
+| One wrong expense of ten | [Zoho Expense](https://www.zoho.com/in/expense/help/reports/approving-reports/) rejects that one and approves the rest; [Frappe HR](https://docs.frappe.io/hr/expense-claim) lets the approver lower the amount | the whole report goes back | **second round**, to be decided: send one expense back. It would reverse the decision that a report is judged as a whole. Not lowering an amount: the employee should agree to it |
+| Foreign currency | a currency on the expense: [Frappe HR](https://docs.frappe.io/hr/expense-claim), [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-create-expenses) | the employee converts, and the original amount is lost | **second round**: keep the original amount and currency beside ours. No rates |
+| Duplicates, missing receipts | [Expensify](https://help.expensify.com/articles/new-expensify/reports-and-expenses/Duplicate-Detection) holds a duplicate until somebody decides; a missing receipt is a violation in [Zoho Expense](https://www.zoho.com/expense/kb/expenses/expense-policy-violation/) | agreed, #58 | keep |
+| A trip and its estimate | over the estimate tells and does not block: [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-travel-requisitions) | the same | keep |
+| Money paid in advance | [Frappe HR](https://docs.frappe.io/hr/employee-advance), [Zoho Expense](https://www.zoho.com/expense/api/v1/employee-advances/), with what is given back | none | when a customer asks: it is a part of its own |
+| Mileage and daily allowances | [Odoo](https://www.odoo.com/documentation/master/applications/finance/expenses/log_expenses.html) (mileage), [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-overview) | none | when a customer asks |
+
+## Expenses filed for somebody else
+
+| Question | What others do | Ours | Verdict |
+| --- | --- | --- | --- |
+| For whom | a delegate acts for a colleague: [SAP Concur](https://learning.sap.com/courses/getting-started-with-concur-expense-professional-edition-for-administrators/configuring-and-maintaining-expense-delegates_c8321183-0c4c-4702-acce-aea315d80358), [Zoho Expense](https://www.zoho.com/en-qa/expense/help/delegation/overview/), where the colleague names them. HR or accounts for anybody: [Frappe HR](https://docs.frappe.io/hr/expense-claim) | one named person for a worker without an account | keep, as agreed. Ours is stricter on purpose: HR does not file, and the filer does not approve |
+
+## Employee record
+
+| Question | What others do | Ours | Verdict |
+| --- | --- | --- | --- |
+| Somebody without an account | allowed: [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/hr_employee.html), [Frappe HR](https://docs.frappe.io/hr/employee.md) | the same | keep |
+| Private data | apart from what colleagues see: [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/hr_employee.html) | three objects with rights of their own | keep |
+| A directory of colleagues | [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/hr_employee.html) | none | keep, as agreed |
+| End of the probation | a date on the record: [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/hr_version.html), [Personio](https://developer.personio.de/reference/get_v2-persons-person-id-employments.md), [Frappe HR](https://docs.frappe.io/hr/employee.md) (a confirmation date) | none | **joining and leaving**: a date and a notice, because a day that is missed cannot be made up. Read by the same people as the end of a contract |
+| A manager leaves | [Frappe HR](https://docs.frappe.io/hr/employee.md) refuses it while somebody active reports to them; [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/hr_employee.html) empties the manager | nothing is said | **joining and leaving**: HR and the administrators are told who still reports to them. Not refused, because HR cannot change the manager of a user |
+| Leave after the last day | [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html) cancels it | HR has to think of it | **joining and leaving**: an item of the checklist names it |
+| Tasks with a person and a day | [Frappe HR](https://docs.frappe.io/hr/employee-separation), from a template | planned | keep the plan |
+| What changed from which day | [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/hr_version.html), [BambooHR](https://documentation.bamboohr.com/docs/table-name-fields.md), [Frappe HR](https://docs.frappe.io/hr/employee-transfer) | the change history: who, when, what | later. Until then a closed month by department changes when somebody moves, as the design of [phase 5](05/design.md) says; the department stored on a report comes before a dashboard |
+
+## Not compared
+
+DingTalk and Beisen: no page with rules could be opened. Workday: its administrator guide is marked confidential in its footer and was not used. The manual
+of BambooHR needs an account; only its API documentation was read.
