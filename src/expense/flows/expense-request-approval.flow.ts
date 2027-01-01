@@ -60,6 +60,9 @@ const HAS_MANAGER = P`has(vars.managerRecord) && vars.managerRecord != null && h
 const NO_MANAGER = P`!has(vars.managerRecord) || vars.managerRecord == null || !has(vars.managerRecord.id) || vars.managerRecord.id == null
   || (has(vars.managerRecord.banned) && vars.managerRecord.banned == true)`;
 
+/** What the approver wrote when rejecting, for the traveler to read on the request. */
+const REASON = cel`has(vars.rejection) && vars.rejection != null && has(vars.rejection.comment) ? vars.rejection.comment : null`;
+
 export const ExpenseRequestApprovalFlow: Flow = {
   name: 'expense_request_approval',
   label: 'Travel Request Approval',
@@ -129,8 +132,17 @@ export const ExpenseRequestApprovalFlow: Flow = {
       config: { objectName: 'hr_expense_request', filter: { id: cel`record.id` }, fields: { status: 'approved' } },
     },
     {
+      id: 'get_rejection', type: 'get_record', label: 'Get the Reason',
+      config: {
+        objectName: 'sys_approval_action',
+        filter: { request_id: cel`vars.approver_review.requestId`, action: 'reject' },
+        fields: ['comment'],
+        outputVariable: 'rejection',
+      },
+    },
+    {
       id: 'mark_rejected', type: 'update_record', label: 'Mark Rejected',
-      config: { objectName: 'hr_expense_request', filter: { id: cel`record.id` }, fields: { status: 'rejected' } },
+      config: { objectName: 'hr_expense_request', filter: { id: cel`record.id` }, fields: { status: 'rejected', rejection_reason: REASON } },
     },
     {
       id: 'back_to_draft', type: 'update_record', label: 'Back to Draft (recalled)',
@@ -146,9 +158,10 @@ export const ExpenseRequestApprovalFlow: Flow = {
     { id: 'e_no_manager', source: 'check_manager', target: 'approver_review', type: 'conditional', label: 'No manager', condition: NO_MANAGER },
     { id: 'e_stamped', source: 'stamp_approver', target: 'approver_review', type: 'default' },
     { id: 'e_approve', source: 'approver_review', target: 'mark_approved', type: 'default', label: 'approve' },
-    { id: 'e_approver_reject', source: 'approver_review', target: 'mark_rejected', type: 'conditional', label: 'reject', condition: NOT_RECALLED },
+    { id: 'e_approver_reject', source: 'approver_review', target: 'get_rejection', type: 'conditional', label: 'reject', condition: NOT_RECALLED },
     { id: 'e_approver_recall', source: 'approver_review', target: 'back_to_draft', type: 'conditional', label: 'reject', condition: RECALLED },
     { id: 'e_approved_end', source: 'mark_approved', target: 'end', type: 'default' },
+    { id: 'e_rejection', source: 'get_rejection', target: 'mark_rejected', type: 'default' },
     { id: 'e_rejected_end', source: 'mark_rejected', target: 'end', type: 'default' },
     { id: 'e_draft_end', source: 'back_to_draft', target: 'end', type: 'default' },
   ],

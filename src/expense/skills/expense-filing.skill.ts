@@ -48,7 +48,7 @@ fields, and the option values (category, paid_by, status) come from there.
    Never invent a value you could not read; ask.
 2. Pick the category from the expense's own list. Amounts are in the
    organization's currency; if the receipt is in another currency, say so
-   and ask for the converted amount (multi-currency is not supported).
+   and ask for the converted amount.
 3. Look for a duplicate before creating: \`query_records\` on \`hr_expense\`
    for the person's expenses with the same \`receipt_number\`, or the same
    date, amount and merchant. If one exists, show it and ask before going on.
@@ -74,7 +74,7 @@ fields, and the option values (category, paid_by, status) come from there.
 7. Compare and decide what to say. Over a limit, a receipt number seen
    before, a missing receipt, a category that does not fit the merchant: each
    is a finding. When the scope in \`applies_to\` is unclear for this person,
-   say so instead of guessing.
+   say so.
 8. Write the findings into the expense's \`review_notes\` with \`update_record\`,
    one line each, naming the standard by its name and the numbers you
    compared (for example: "Hotel, tier-1 cities: 720 for 1 night, limit 600
@@ -102,8 +102,9 @@ fields, and the option values (category, paid_by, status) come from there.
     - \`submit_expense_request\`: sends a Draft travel request to the manager.
     - \`cancel_expense_request\` and \`close_expense_request\`: end an Approved
       travel request; neither can be undone.
-11. \`reopen_expense_report\` moves a Rejected report back to Draft so its
-    expenses can be corrected; say you did it.
+11. \`reopen_expense_report\` moves a Rejected report, or a Submitted one
+    whose approval did not open, back to Draft to be corrected and sent
+    again; say you did it.
 12. You do not approve, reject, recall or mark anything as paid, and you
     never use the \`approval_*\` tools: those belong to the approver and
     finance. Never write \`status\` directly; use the actions above.

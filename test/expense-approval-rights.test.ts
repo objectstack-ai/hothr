@@ -194,6 +194,13 @@ describe('a report or trip that was sent, and whose approval never opened', () =
     expect(back.status, back.text).toBe(200);
     expect(await row(object, id)).toMatchObject({ status: 'draft' });
   });
+
+  it.each(cases)('an administrator can delete it instead: $object', async ({ object, sent }) => {
+    const id = await stuck(sent);
+    const gone = await call(admin, 'DELETE', `/data/${object}/${id}`);
+    expect(gone.status, gone.text).toBe(200);
+    expect(await verify.rows(object, { id })).toHaveLength(0);
+  });
 });
 
 describe('nobody approves their own', () => {

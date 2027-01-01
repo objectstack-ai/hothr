@@ -291,8 +291,9 @@ describe('deciding', () => {
       expect(await decide(finance2, large)).toBe(200);
       expect(await waiting(large)).toMatchObject({ step: 'finance_again', asked: ids(finance) });
       expect(await decide(finance, large, 'reassign', { to: finance2.id }), 'nor is it handed to them').toBe(400);
-      expect(await decide(action === 'recall' ? mark : finance, large, action)).toBe(200);
+      expect(await decide(action === 'recall' ? mark : finance, large, action, action === 'reject' ? { comment: 'Asked again, and no.' } : {})).toBe(200);
       expect((await stored('hr_expense_report', large)).status).toBe(end);
+      if (action === 'reject') expect((await stored('hr_expense_report', large)).rejection_reason, 'the words of the step that rejected').toBe('Asked again, and no.');
       expect((await edit(second, { user: null })).status).toBe(200);
     }
   });

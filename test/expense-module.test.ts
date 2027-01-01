@@ -99,7 +99,7 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     ]);
     expect(((stack.actions ?? []) as Rec[]).map((a) => a.name)).toEqual([
       'submit_for_reimbursement', 'submit_trip_for_reimbursement', 'submit_expense_report', 'reopen_expense_report', 'mark_expense_report_paid',
-      'submit_expense_request', 'cancel_expense_request', 'close_expense_request',
+      'submit_expense_request', 'reopen_expense_request', 'cancel_expense_request', 'close_expense_request',
     ]);
     // The sample standards (hotcrm#3037), once per language, and nothing else.
     expect(((stack.data ?? []) as Rec[]).map((d) => d.object), 'an expense, a report and a request name a person, so the module seeds none')

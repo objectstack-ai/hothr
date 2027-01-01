@@ -42,6 +42,8 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *     would leave its expenses Approved on no report, still in the project's
  *     cost and never to be submitted again.
  *   - It stamps when the report was submitted and approved.
+ *   - **A report is sent with its trip's amount** (#54): Reported for the Trip counts
+ *     this report in the write that submits it, before its approval copies it.
  *   - **The stored report is judged, held until the write is saved** (#16).
  *     `ctx.previous` was read before a call of the same moment was saved, so a
  *     second submit, or a new title, still saw a Draft, and its save started a
@@ -132,18 +134,22 @@ const expenseReportRules: Hook = {
     const id = String(previous.id ?? input.id ?? '');
     const name = String(input.name ?? previous.name ?? 'This report');
     const seen = String(previous.status ?? 'draft');
+    const trip = previous.hr_expense_request ?? input.hr_expense_request;
+    const tripId = String((trip && typeof trip === 'object' ? (trip as { id?: unknown }).id : trip) ?? '');
     let was = seen;
+    let total: unknown = previous.total_amount;
     // The travel request first: its reports read each other's amounts when one
     // of them moves or goes.
     const moves = ctx.event === 'beforeDelete' || 'status' in input;
     if (api && id && ctx.event !== 'beforeInsert' && (person || moves)) {
-      const trip = previous.hr_expense_request;
-      const tripId = String((trip && typeof trip === 'object' ? (trip as { id?: unknown }).id : trip) ?? '');
       const request = { where: { id: tripId }, fields: ['id'], lockRows: true };
       if (moves && tripId) await api.object('hr_expense_request').find(request);
-      const report = { where: { id }, fields: ['id', 'status'], lockRows: true };
+      const report = { where: { id }, fields: ['id', 'status', 'total_amount'], lockRows: true };
       const [stored] = await api.object('hr_expense_report').find(report);
-      if (stored) was = String(stored.status ?? 'draft');
+      if (stored) {
+        was = String(stored.status ?? 'draft');
+        total = stored.total_amount;
+      }
     }
 
     if (ctx.event === 'beforeDelete') {
@@ -207,7 +213,7 @@ const expenseReportRules: Hook = {
       // Fields the platform or this hook writes are not a person's change.
       const DERIVED = ['id', 'created_at', 'created_by', 'updated_at', 'updated_by', 'report_number',
         'total_amount', 'reimbursable_amount', 'approver', 'submitted_date', 'approved_date',
-        'request_estimated_amount', 'request_reported_amount', 'request_over_estimate'];
+        'request_estimated_amount', 'request_reported_amount', 'request_over_estimate', 'rejection_reason'];
       const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
       const changed = Object.keys(input).filter((k) => !DERIVED.includes(k) && !same(input[k], previous[k]));
       if (moving && (status === 'approved' || status === 'rejected')) {
@@ -302,6 +308,20 @@ const expenseReportRules: Hook = {
         ), { reason: 'no_expenses', params: { name } });
       }
       input.submitted_date = new Date().toISOString();
+      input.rejection_reason = null;
+      // The approval takes its copy of the report from this very write, so the
+      // trip's amount, with this report in it, is part of the write. The request is
+      // held, so no other report of the trip moves before it is saved. This one is
+      // stored as a Draft still, so it is added to what the others come to.
+      if (api && tripId) {
+        const others = await api.object('hr_expense_report').find({
+          where: { hr_expense_request: tripId, status: { $in: ['submitted', 'approved', 'paid'] } },
+          fields: ['id', 'total_amount'],
+          top: 500,
+        });
+        const reported = others.reduce((sum, r) => sum + Number(r.total_amount ?? 0), Number(total ?? 0));
+        input.request_reported_amount = Math.round(reported * 100) / 100;
+      }
     }
     if (moving && status === 'approved') input.approved_date = new Date().toISOString();
     if (moving && status === 'paid' && !input.payment_date && !previous.payment_date) {
@@ -372,6 +392,7 @@ const expenseReportLinesFollow: Hook = {
  *     request's estimate and the totals of its reports in review, approved or
  *     paid (`request_estimated_amount`, `request_reported_amount`), so a
  *     report's approver sees them whether or not they may open the request.
+ *     The report that is sent carries its own already (`expense_report_rules`).
  *     Refreshed on every report of the request whenever one of them is
  *     created, changes status, or changes request: a report's total cannot
  *     change while it counts, because its expenses are held from Submitted on
