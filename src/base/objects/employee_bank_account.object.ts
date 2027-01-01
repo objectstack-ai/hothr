@@ -56,7 +56,8 @@ export const EmployeeBankAccount = ObjectSchema.create({
 
   indexes: [{ fields: ['employee'], unique: 'organization' }],
 
-  // No comments and no files; no export, for anybody.
+  // No comments and no files. Export is refused because no permission set grants `allowExport`
+  // (`../security/permission-sets.ts`); leaving it out of `apiMethods` refuses nothing.
   enable: {
     trackHistory: true,
     files: false,

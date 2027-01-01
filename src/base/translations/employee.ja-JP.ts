@@ -22,7 +22,7 @@ export const employee = {
         },
         job_title: { label: '役職' },
         hire_date: { label: '入社日' },
-        contract_end_date: { label: '契約終了日', help: '期間の定めのない契約は空欄にします。本人、直属の上司、人事だけが見られます。' },
+        contract_end_date: { label: '契約終了日', help: '期間の定めのない契約は空欄にします。本人、直属の上司、人事が見られます。経理には表示されません。' },
         status: {
           label: 'ステータス',
           help: '「退職」にしてもアカウントは停止しません。管理者がユーザーで停止します。',
@@ -63,7 +63,7 @@ export const employee = {
     hr_employee_private: {
       label: '個人情報',
       pluralLabel: '個人情報',
-      description: '本人と人事だけが見る情報：身分証、住所、緊急連絡先',
+      description: '従業員の個人情報：身分証、住所、緊急連絡先',
       fields: {
         owner_id: { label: '所有者' },
         title: { label: 'タイトル' },
@@ -138,6 +138,7 @@ export const employee = {
     },
     employee_private_owner: {
       refusals: {
+        FORBIDDEN: { message: '退職理由を入力できるのは人事または管理者だけです。' },
         CONFLICT: { message: 'この記録の従業員は変更できません。' },
       },
     },

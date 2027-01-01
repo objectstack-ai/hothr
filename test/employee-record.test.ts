@@ -172,6 +172,33 @@ describe('who reads what', () => {
     expect((await stored('hr_employee_private', { id: details }))!.id_number).toBe('X00001234');
   });
 
+  it('an administrator creates private details and writes all of them but the number', async () => {
+    const id = await employee();
+    const first = String((await stored('hr_employee_private', { employee: id }))!.id);
+    const all = { id_type: 'passport', birth_date: '1991-02-03', leave_reason: 'Moved away', home_address: '1 Sample Street' };
+    for (const [field, value] of Object.entries(all)) expect((await call(admin, 'PATCH', `${PRIVATE}/${first}`, { [field]: value })).status, field).toBe(200);
+    expect(await stored('hr_employee_private', { id: first })).toMatchObject(all);
+    expect((await call(admin, 'DELETE', `${PRIVATE}/${first}`)).status).toBe(200);
+    expect((await call(admin, 'POST', PRIVATE, { employee: id, ...all, id_number: 'N1' })).status, 'not with a number').toBe(403);
+    expect((await call(admin, 'POST', PRIVATE, { employee: id, ...all })).status).toBe(201);
+  });
+
+  it('who entered the number, when it was restored and whose it is are sent to no position', async () => {
+    const id = String((await stored('hr_employee_bank_account', { employee: record }))!.id);
+    for (const who of [hr, accountant, li]) {
+      const shown = (await call(who, 'GET', `${BANK}/${id}`)).body.record as Rec;
+      expect(shown).toHaveProperty('account_number');
+      for (const field of ['number_entered_by', 'restored_at', 'owner_id']) expect(shown).not.toHaveProperty(field);
+    }
+  });
+
+  it('no finance manager reads account numbers in full, and HR alone document numbers', () => {
+    const sets = verify.metadata.items<Rec>('permission').filter((s) => String(s.name).startsWith('hr_'));
+    const holders = (capability: string): string[] => sets.filter((s) => (s.systemPermissions ?? []).includes(capability)).map((s) => s.name).sort();
+    expect(holders('hr_view_bank_account')).toEqual(['hr_expense_accountant', 'hr_specialist']);
+    expect(holders('hr_view_identity')).toEqual(['hr_specialist']);
+  });
+
   it('the person edits exactly their address, phone and emergency contact', async () => {
     const id = String((await stored('hr_employee_private', { employee: record }))!.id);
     const edits: Rec = {
@@ -202,12 +229,14 @@ describe('who reads what', () => {
     const id = await employee({ user: person.id });
     const made = await bankAccount(hr, id);
     const details = String((await stored('hr_employee_private', { employee: id }))!.id);
+    // Somebody with an account and no position holds the default set alone.
+    const plain = await signUpPerson(verify, 'plain@employee-record.test', { name: 'plain' });
     const paths = [`${EMPLOYEE}/${id}`, `${PRIVATE}/${details}`, `${BANK}/${made.body.id}`];
     const share = (who: Person, path: string, to: Person): Promise<Answer> => call(who, 'POST', `${path}/shares`, { recipientType: 'user', recipientId: to.id, accessLevel: 'edit' });
     for (const path of paths) {
       // The platform takes the share: what it opens is what this is about.
-      for (const [from, to] of [[person, other], [keeper, keeper]] as const) expect((await share(from, path, to)).status, path).toBe(201);
-      expect((await call(other, 'GET', path)).status, path).toBe(404);
+      for (const [from, to] of [[person, other], [person, plain], [keeper, keeper]] as const) expect((await share(from, path, to)).status, path).toBe(201);
+      for (const who of [other, plain]) expect((await call(who, 'GET', path)).status, path).toBe(404);
     }
     await call(other, 'PATCH', paths[1]!, { home_address: 'Written by somebody else' });
     expect((await stored('hr_employee_private', { id: details }))!.home_address ?? null).toBeNull();
@@ -365,6 +394,30 @@ describe('the bank account', () => {
     expect((await call(keeper, 'DELETE', `${BANK}/${entered.body.id}`)).status).toBe(200);
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${second}`, { user: keeper.id })).status).toBe(200);
     for (const who of [keeper, hr2]) expect(await restore(who, String(entered.body.id))).toBe(403);
+  });
+
+  it('private details come back from the recycle bin to whom Account names now', async () => {
+    const [before, now] = [await signUpPerson(verify, 'before@employee-record.test', { name: 'before' }), await signUpPerson(verify, 'now@employee-record.test', { name: 'now' })];
+    const id = await employee({ user: before.id });
+    const details = String((await stored('hr_employee_private', { employee: id }))!.id);
+    expect((await call(hr, 'DELETE', `${PRIVATE}/${details}`)).status).toBe(200);
+    for (const user of [null, now.id]) expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { user })).status).toBe(200);
+    const entry = ((await call(hr, 'GET', `${PRIVATE}/recycle-bin`)).body.data.entries as Rec[]).find((e) => e.recordId === details)!;
+    expect((await call(hr, 'POST', `${PRIVATE}/recycle-bin/${entry.id}/restore`, {})).status).toBe(200);
+    expect(await ids(now, PRIVATE)).toEqual([details]);
+    expect(await ids(before, PRIVATE)).toEqual([]);
+  });
+
+  it('tells of a new bank and of a new holder, each alone', async () => {
+    const person = await signUpPerson(verify, 'alone@employee-record.test', { name: 'alone' });
+    const id = await employee({ name: 'Alone Person', user: person.id });
+    const title = 'Bank account of Alone Person changed';
+    const made = await bankAccount(hr, id);
+    expect(await notices(title, 2)).toHaveLength(2);
+    for (const [change, count] of [[{ bank_name: 'Another Bank' }, 4], [{ account_holder: 'Another Holder' }, 6]] as const) {
+      expect((await call(hr, 'PATCH', `${BANK}/${made.body.id}`, change)).status).toBe(200);
+      expect(await notices(title, count), JSON.stringify(change)).toHaveLength(count);
+    }
   });
 
   it('tells the person and the finance managers of every change, without the number', async () => {

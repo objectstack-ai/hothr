@@ -66,7 +66,7 @@ export const employee = {
     hr_employee_private: {
       label: 'Private Details',
       pluralLabel: 'Private Details',
-      description: 'What only the employee and HR read: identity, home, emergency contact',
+      description: 'What the company keeps private about an employee: identity, home, emergency contact',
       fields: {
         owner_id: { label: 'Owner' },
         title: { label: 'Title' },

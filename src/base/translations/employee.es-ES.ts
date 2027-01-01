@@ -25,7 +25,7 @@ export const employee = {
         },
         job_title: { label: 'Puesto' },
         hire_date: { label: 'Fecha de incorporación' },
-        contract_end_date: { label: 'Fin del contrato', help: 'Vacío si el contrato no tiene fin. Solo lo leen la persona, su responsable directo y Recursos Humanos.' },
+        contract_end_date: { label: 'Fin del contrato', help: 'Vacío si el contrato no tiene fin. Lo leen la persona, su responsable directo y Recursos Humanos; finanzas no.' },
         status: {
           label: 'Estado',
           help: '«Baja» no desactiva la cuenta; lo hace un administrador en el usuario.',
@@ -66,7 +66,7 @@ export const employee = {
     hr_employee_private: {
       label: 'Datos privados',
       pluralLabel: 'Datos privados',
-      description: 'Lo que solo leen el empleado y Recursos Humanos: identidad, domicilio y contacto de emergencia',
+      description: 'Datos privados de un empleado: identidad, domicilio y contacto de emergencia',
       fields: {
         owner_id: { label: 'Propietario' },
         title: { label: 'Título' },
@@ -143,6 +143,7 @@ export const employee = {
     },
     employee_private_owner: {
       refusals: {
+        FORBIDDEN: { message: 'Solo Recursos Humanos o un administrador escribe el motivo de la salida.' },
         CONFLICT: { message: 'No se puede cambiar el empleado de este registro.' },
       },
     },

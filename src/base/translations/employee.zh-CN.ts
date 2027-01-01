@@ -22,7 +22,7 @@ export const employee = {
         },
         job_title: { label: '职务' },
         hire_date: { label: '入职日期' },
-        contract_end_date: { label: '合同到期日', help: '无固定期限的合同留空。只有本人、直接上级和人事可以看到。' },
+        contract_end_date: { label: '合同到期日', help: '无固定期限的合同留空。本人、直接上级和人事可以看到，财务看不到。' },
         status: {
           label: '状态',
           help: '改为“已离职”不会停用账号；由管理员在用户上停用。',
@@ -63,7 +63,7 @@ export const employee = {
     hr_employee_private: {
       label: '私密资料',
       pluralLabel: '私密资料',
-      description: '只有员工本人和人事能看的内容：证件、住址、紧急联系人',
+      description: '员工的私密信息：证件、住址、紧急联系人',
       fields: {
         owner_id: { label: '所有者' },
         title: { label: '标题' },
@@ -138,6 +138,7 @@ export const employee = {
     },
     employee_private_owner: {
       refusals: {
+        FORBIDDEN: { message: '只有人事或管理员能填写离职原因。' },
         CONFLICT: { message: '这条记录所属的员工不能更改。' },
       },
     },

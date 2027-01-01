@@ -7,7 +7,7 @@ const DATA = { provider: 'object' as const, object: 'hr_employee' };
 const EXPORT = { formats: ['xlsx' as const, 'csv' as const] };
 const BY_NUMBER = [{ field: 'employee_number', order: 'asc' as const }];
 const ACTIVE = { field: 'status', operator: 'equals' as const, value: 'active' };
-/** A click on the name opens the record. */
+/** A click on the name opens the record. A phone draws the first few columns only, so what a list is about stands early. */
 const columns = (...fields: string[]) => fields.map((field) => (field === 'name' ? { field, link: true } : { field }));
 const COLUMNS = columns('employee_number', 'name', 'department', 'job_title', 'manager', 'user', 'hire_date', 'status');
 
@@ -25,7 +25,7 @@ export const EmployeeViews = defineView({
       name: 'my_team',
       label: 'My Team',
       data: DATA, exportOptions: EXPORT,
-      columns: columns('employee_number', 'name', 'department', 'job_title', 'hire_date', 'contract_end_date'),
+      columns: columns('employee_number', 'name', 'contract_end_date', 'department', 'job_title', 'hire_date'),
       filter: [{ field: 'manager', operator: 'equals', value: '{current_user_id}' }, ACTIVE],
       sort: BY_NUMBER,
       emptyState: { title: 'Nobody reports to you', message: 'People whose manager you are appear here.' },
@@ -46,7 +46,7 @@ export const EmployeeViews = defineView({
       // Finance may not read the date, so the list would only refuse them; a manager has the date in My Team.
       requiredPermissions: ['hr_list_contracts_ending'],
       data: DATA, exportOptions: EXPORT,
-      columns: columns('employee_number', 'name', 'department', 'manager', 'contract_end_date'),
+      columns: columns('employee_number', 'name', 'contract_end_date', 'department', 'manager'),
       filter: [ACTIVE, { field: 'contract_end_date', operator: 'less_than_or_equal', value: '{90_days_from_now}' }],
       sort: [{ field: 'contract_end_date', order: 'asc' }],
       emptyState: { title: 'No contract ends soon', message: 'Active employees whose contract ends within 90 days, or has ended, appear here.' },

@@ -117,6 +117,20 @@ it('the lists', async () => {
   await ok('Dana', 'PATCH', `${EMPLOYEE}/${record.Ana}`, { status: 'active' });
 });
 
+it('HR reads no expense, report or travel request of others', async () => {
+  const day = '2026-11-02';
+  const made: [string, Rec][] = [
+    ['hr_expense', { name: 'Taxi', expense_date: day, category: 'travel', amount: 40 }],
+    ['hr_expense_request', { name: 'Trip', destination: 'Beijing', start_date: day, end_date: day, estimated_amount: 500 }],
+  ];
+  for (const [object, doc] of made) await ok('Li', 'POST', `/data/${object}`, doc);
+  await ok('Li', 'POST', '/actions/hr_expense/submit_for_reimbursement', { params: { _selectedIds: (await rows('Li', '/data/hr_expense')).map((r) => r.id) } });
+  for (const object of ['hr_expense', 'hr_expense_report', 'hr_expense_request']) {
+    expect(await rows('Omar', `/data/${object}`), object).toHaveLength(1);
+    expect(await rows('Dana', `/data/${object}`), object).toEqual([]);
+  }
+});
+
 it('the menu: one entry for each person, which opens on the list of their position', () => {
   const app = verify.metadata.items<Rec>('app').find((a) => a.name === 'hr_hothr')!;
   const entries = (app.navigation as Rec[]).filter((n) => n.objectName === 'hr_employee');
