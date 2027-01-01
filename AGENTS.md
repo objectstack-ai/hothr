@@ -21,7 +21,8 @@ Project kind: product
   share, and every position and permission set. Each other directory is a module that a customer can switch off.
 - **A module imports from its own directory or from `src/base/`**, ⛔ never from another module. A hook runs only on an object of its own package.
 - **The manager is the platform's** (`sys_user.manager_id`), and so is the department. ⛔ No second copy that could disagree.
-- **Nobody approves their own.** A manager reads only what was sent to them.
+- **Nobody approves their own.** A manager reads only what was sent to them. The one exception is leave: the requests that were sent by everybody who
+  reports to them now, with type and files, and not their drafts or balances.
 - **Marking a report paid records a payment.** HotHR moves no money and posts no ledger entry.
 - Left out on purpose: payroll, social insurance and income tax, attendance devices, recruiting, performance reviews.
 - The expense module was copied from HotCRM 7.2.0, where it is frozen. `hotcrm#NNN` in the code names the HotCRM card that decided a rule. A bug found

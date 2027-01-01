@@ -1,8 +1,11 @@
 # Phase 4: leave
 
-**State: for the product owner to decide.** It builds on [phase 2](../02/design.md) and [phase 3](../03/design.md), and is developed after the release that contains them.
+**State: agreed on 2027-01-01.** It builds on [phase 2](../02/design.md) and [phase 3](../03/design.md), and is developed after the release that contains them.
 
-On 2027-01-01, 15:40 UTC, Jack agreed on a decision card to the scope and the order: leave first, checklists for joining and leaving afterwards. What he agreed to there is marked **[scope]**. Everything else is our proposal.
+Jack decided twice on a decision card, each time by choosing an option:
+
+- 15:40 UTC, the scope and the order: leave first, checklists for joining and leaving afterwards. What he agreed to there is marked **[scope]**.
+- 16:13 UTC, this design, and that a manager sees the leave of their direct reports: 「同意，上级可看直接下属」. Marked **[owner]**.
 
 ## What it gives people
 
@@ -124,7 +127,7 @@ One step, and no second one for a long leave. A step that is handed to another p
 | **System administrator** | read all; cancel; end early; not enter leave for others | all | all |
 | **Worker without an account** | nothing | nothing | nothing |
 
-- **A manager reads the leave of everybody who reports to them now**, also what a substitute or a former manager approved, unless it was over when they became the manager. *This needs the product owner:* `AGENTS.md` says that a manager reads only what was sent to them, and would get an exception for leave. Without the change, a new manager does not see who is away next week. It covers requests that were sent, not drafts, and not balances.
+- **A manager reads the leave of everybody who reports to them now**, also what a substitute or a former manager approved, unless it was over when they became the manager. **[owner]** It is the one exception to the rule of `AGENTS.md` that a manager reads only what was sent to them. Without it, a new manager does not see who is away next week. It covers requests that were sent, not drafts, and not balances.
 - After somebody gets another manager, the former one keeps what they decided themselves and what was over by then, and reads nothing new.
 - The manager sees the type, so also that it is sick leave; they could not decide otherwise. So does a substitute while it waits for them, and the manager picks the substitute alone. Other colleagues see nothing. There is no calendar of everybody, except for HR.
 - When a worker gets an account, their requests and balances become theirs to read.
