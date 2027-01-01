@@ -46,8 +46,8 @@ A leg has no amount: the request's **Estimated Amount** is the one total.
 Lines are optional; a request with none is complete.
 
 Once the trip is booked, write the confirmation into the leg's **Booking
-Reference**. You, an assistant working for you, your approver or whoever books
-can write it at any time, also after approval.
+Reference**. You or an assistant working for you can write it, also after
+approval; your approver only reads it.
 
 ## Who approves it
 
@@ -61,7 +61,9 @@ the expenses afterwards.
 The approver is written into **Approver** when you submit, and the request
 appears in their **Inbox**, under **My Work**; one sent to the Finance
 Managers leaves **Approver** blank and is in the Inbox of each of them. When the step is reassigned to
-someone else, that person becomes the **Approver** and can open the request. Nobody approves their own, and
+someone else, that person becomes the **Approver** and can open the request. Only the
+traveler submits a request. The approver reads it and cannot change it, and no
+longer opens it once it is back in **Draft**. Nobody approves their own, and
 nobody sets **Approved** or **Rejected** by hand.
 
 **A one-person organization.** Nobody approves a request they submitted, an

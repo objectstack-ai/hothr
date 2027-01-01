@@ -177,7 +177,9 @@ describe('a travel request goes to the traveler\'s manager (expense_request_appr
     await update({ id: req.id, status: 'submitted' }, traveler.token);
     expect(await act(req.id, traveler.token, 'recall')).toBe(200);
     expect((await row(req.id)).status).toBe('draft');
-    await expect(update({ id: req.id, status: 'approved' }, manager.token)).rejects.toThrow(/approved or rejected by its approver/);
+    await expect(update({ id: req.id, status: 'approved' }, traveler.token)).rejects.toThrow(/approved or rejected by its approver/);
+    await expect(update({ id: req.id, status: 'approved' }, manager.token), 'a draft is not the approver\'s to open').rejects.toThrow(/not found/);
+    expect((await row(req.id)).status).toBe('draft');
   });
 
   it('opens the approval for one filed already Submitted (an agent filing and sending in one save)', async () => {

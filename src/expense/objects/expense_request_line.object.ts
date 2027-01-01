@@ -26,8 +26,8 @@ const LEG_LOCKED = P`has(parent.status) && (parent.status == "submitted" || pare
  *   (hotcrm#2578), so there are never two totals.
  * - **Optional.** A request with no legs is complete; nothing requires one.
  * - **The booking reference stays writable** at every status: it is written
- *   after booking, by the traveler, an agent acting as the traveler, or
- *   whoever books, and that is after approval. While the approval is pending
+ *   after booking, by the traveler or an agent acting as the traveler, and
+ *   that is after approval. While the approval is pending
  *   the platform holds every line of the request, this one too (objectstack
  *   1e018d6, 19.0: a master's approval lock covers its master-detail lines). Every other value carries
  *   {@link LEG_LOCKED}, and `expense_request_line_lock`

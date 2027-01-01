@@ -14,6 +14,10 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *     system, so a person setting Paid themselves is refused. The date
  *     defaults to today. Nothing is paid out from here; the mark records that
  *     it was.
+ *   - **Only its owner submits it**, administrators included: who submitted it
+ *     is who the approval keeps out.
+ *   - **A draft has no approver.** Recalled or reopened, it is the submitter's
+ *     alone again; its approval names the next one when it is sent.
  *   - **A report is sent with its expenses.** Submitting one with none is
  *     refused.
  *   - **A decided report stays as decided.** A person changes nothing on an
@@ -56,6 +60,7 @@ const expenseReportRules: Hook = {
       reasons: {
         decide: { message: 'An expense report is approved or rejected by its approvers, from their Inbox, once it is submitted.' },
         pay: { message: 'An expense report is marked as paid by finance, with Mark as Paid, once it is approved.' },
+        submit: { message: 'An expense report is submitted by the person who spent the money, and by nobody for them.' },
       },
     },
     VALIDATION_FAILED: {
@@ -201,7 +206,18 @@ const expenseReportRules: Hook = {
       }
     }
 
+    if (ctx.event === 'beforeUpdate' && moving && (status === 'draft' || status === 'submitted')) input.approver = null;
+
     if (moving && status === 'submitted') {
+      const owner = previous.owner_id ?? input.owner_id;
+      const ownerId = String((owner && typeof owner === 'object' ? (owner as { id?: unknown }).id : owner) ?? '');
+      if (person && ownerId && ownerId !== String(ctx.user?.id)) {
+        throw Object.assign(refuse(
+          'An expense report is submitted by the person who spent the money, and by nobody for them.',
+          'FORBIDDEN',
+          403,
+        ), { reason: 'submit' });
+      }
       const lines = api && id
         ? await api.object('hr_expense').find({ where: { hr_expense_report: id }, fields: ['id'], top: 1 })
         : [];
@@ -248,22 +264,30 @@ const expenseReportLinesFollow: Hook = {
     const id = String(previous.id ?? input.id ?? '');
     if (!id) return;
     const statusMoved = 'status' in input && input.status !== previous.status;
-    const approverMoved = 'approver' in input && input.approver !== previous.approver;
+    const approverMoved = 'approver' in input && (input.approver ?? null) !== (previous.approver ?? null);
     if (!statusMoved && !approverMoved) return;
     const FOLLOW: Record<string, string> = { draft: 'draft', submitted: 'submitted', approved: 'approved', rejected: 'rejected' };
     const target = statusMoved ? FOLLOW[String(input.status)] : undefined;
     const approver = approverMoved ? (input.approver ?? null) : undefined;
-    const lines = await api.object('hr_expense').find({
-      where: { hr_expense_report: id },
-      fields: ['id', 'status', 'approver'],
-      top: 500,
-    });
-    for (const line of lines) {
-      const patch: Record<string, unknown> = {};
-      if (target && line.status !== target) patch.status = target;
-      if (approver !== undefined && line.approver !== approver) patch.approver = approver;
-      if (!Object.keys(patch).length) continue;
-      await api.object('hr_expense').update({ id: String(line.id), ...patch }, { where: { id: String(line.id) } });
+    // Page by page: every expense follows, however many there are.
+    const PAGE = 500;
+    let last = '';
+    for (;;) {
+      const lines = await api.object('hr_expense').find({
+        where: last ? { hr_expense_report: id, id: { $gt: last } } : { hr_expense_report: id },
+        fields: ['id', 'status', 'approver'],
+        orderBy: [{ field: 'id', order: 'asc' }],
+        top: PAGE,
+      });
+      for (const line of lines) {
+        const patch: Record<string, unknown> = {};
+        if (target && line.status !== target) patch.status = target;
+        if (approver !== undefined && (line.approver ?? null) !== approver) patch.approver = approver;
+        if (!Object.keys(patch).length) continue;
+        await api.object('hr_expense').update({ id: String(line.id), ...patch }, { where: { id: String(line.id) } });
+      }
+      if (lines.length < PAGE) break;
+      last = String(lines[lines.length - 1]!.id);
     }
   },
 };

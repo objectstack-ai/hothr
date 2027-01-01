@@ -65,6 +65,7 @@ export const jaJP: TranslationData = {
           reasons: {
             decide: { message: '経費精算書は提出後、承認者が受信トレイから承認または却下します。' },
             pay: { message: '経費精算書は承認後、財務が「支払済みにする」で支払済みにします。' },
+            submit: { message: '経費精算書を提出できるのは支出した本人だけです。代わりに提出することはできません。' },
           },
         },
         VALIDATION_FAILED: {
@@ -87,7 +88,10 @@ export const jaJP: TranslationData = {
     },
     expense_request_decision_guard: {
       refusals: {
-        FORBIDDEN: { message: '出張申請は提出後、承認者が受信トレイから承認または却下します。' },
+        FORBIDDEN: {
+          message: '出張申請は提出後、承認者が受信トレイから承認または却下します。',
+          reasons: { submit: { message: '出張申請を提出できるのは出張者本人だけです。代わりに提出することはできません。' } },
+        },
       },
     },
     expense_request_delete_guard: {
