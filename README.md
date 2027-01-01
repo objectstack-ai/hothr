@@ -1,0 +1,63 @@
+# HotHR
+
+HR for small and mid-size companies, built on [ObjectStack](https://objectstack.ai). It starts with travel and expenses, and runs on its own, with
+no CRM or ERP needed.
+
+> Early version (0.1.0).
+
+## What it does today
+
+- **Expenses**: record what you spent, with the receipt, who paid and the merchant.
+- **Expense reports**: select expenses and submit them together. Your manager decides; with no manager, a Finance Manager does. A report of 2,000 or
+  more goes to a Finance Manager as well. Nobody approves their own.
+- **Payment back**: finance marks an approved report as paid, with the date and reference. This records the payment and moves no money.
+- **Travel requests**: ask before a trip, with the itinerary and an estimate. Reports for the trip are read against the estimate.
+- **Expense standards**: the company's limits, kept by finance. They are advice and block nothing.
+- **For an AI assistant**: two skills, to file expenses from receipts and to check a report. Neither approves anything.
+- English, Simplified Chinese, Japanese and Spanish.
+
+| Position | Can |
+| --- | --- |
+| Employee | record and submit their own expenses and trips, and decide what is sent to them as a manager |
+| Finance Manager | read every report and request, sign off large reports, mark reports paid, keep the standards |
+| Expense Accountant | read every report and request, mark reports paid, keep the standards |
+
+Every other member can record and submit their own, but not delete them or attach a receipt.
+
+## Not here yet
+
+The employee record, filing for someone who has no account, leave, and checklists for joining and leaving: see the
+[roadmap](docs/ROADMAP.md). A customer on a report or a trip is text, with no link to HotCRM.
+
+## Run it
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Open `http://localhost:3000/_console/` and sign in as `admin@objectos.ai` / `admin123`, the development administrator. To try an approval, add people in
+Setup, give them a position above, and set the manager of the one who submits.
+
+## Check a change
+
+```bash
+pnpm verify      # validate, lint, translations, types, build, tests
+pnpm changeset   # say what changes for the administrator, or --empty when nothing does
+```
+
+Contributor and agent rules are in [AGENTS.md](./AGENTS.md).
+
+## Origin
+
+The expense module comes from [HotCRM](https://github.com/objectstack-ai/hotcrm) 7.2.0.
+
+## License
+
+HotHR is licensed under [AGPL-3.0 only](LICENSE), with the [HotHR Exception](LICENSE-EXCEPTION.md): you may run and change it for your own company
+without offering its source to those who use it. Copyright (C) 2027 ObjectStack AI LLC, which also offers commercial terms. The two texts decide.
+
+Parts of it were adapted from HotCRM, which is under Apache-2.0. So are the skills in `.claude/skills/`, which come from
+[ObjectStack](https://github.com/objectstack-ai/objectstack); [their licence](.claude/skills/LICENSE) is the text of both.
+
+Before a contribution from outside is merged, its author signs the [contributor agreement](CLA.md).

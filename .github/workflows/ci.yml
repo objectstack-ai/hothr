@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "ci-${{ github.event.pull_request.number || github.sha }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The names of the two jobs are to be the required checks of `main`: ⛔ a job is not renamed without changing the rule of the branch with it.
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # Before setup-node: `cache: pnpm` needs pnpm on PATH. The version comes from `packageManager` in package.json.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify
+
+  changeset:
+    name: Changeset
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # HEAD is the merge of the PR into main, and HEAD^1 the main it was merged into. Counts what this PR adds, not what already waits.
+      - name: The PR adds a changeset
+        run: |
+          added=$(git diff --name-only --diff-filter=A HEAD^1 HEAD -- '.changeset/*.md' | grep -vc '/README\.md$' || true)
+          if [ "$added" -eq 0 ]; then
+            echo "::error::Add a changeset with 'pnpm changeset', or 'pnpm changeset --empty' when nothing ships to users."
+            exit 1
+          fi
+          echo "This PR adds $added changeset(s)."
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Fails when a changeset cannot be read or names a package that is not here.
+      - run: pnpm changeset status --since=HEAD^1

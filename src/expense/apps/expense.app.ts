@@ -1,0 +1,110 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+
+import { P } from '@objectstack/spec';
+import { App } from '@objectstack/spec/ui';
+import { HOTHR_ICON } from '../../base/icon';
+
+/**
+ * the Expenses app (「费用报销」, REQ-0011, hotcrm#2556) — where every employee
+ * records what they spent and sends it to be paid back on a report, their
+ * manager approves the report, and finance marks it paid (hotcrm#2559), declared by the
+ * expense module as the Order to Cash app is declared
+ * by theirs (an app package may declare one app only, ADR-0019 D3). The
+ * maintainer ruled reimbursement its own package on 2026-11-16 (the adopted
+ * option 「单独的报销包」). Disabling the module takes the whole app off the
+ * launcher.
+ *
+ * Who sees it: every internal member. No permission set hides it, so the
+ * launcher offers it to every set that holds an expense grant (all of them,
+ * `src/base/security/expense-grants.ts`); the guest portal set grants
+ * nothing here.
+ *
+ * Reports to Pay is finance's list, shown to the Finance Manager and AR
+ * Accountant positions only.
+ *
+ * No menu carries Reports to Approve or Requests to Approve (hotcrm#3024,
+ * the maintainer's option G, 2026-12-28): an approver finds and decides
+ * what waits on them in the Inbox, under My Work, which also lists a step
+ * that waits on the Finance Manager position and leaves Approver blank.
+ * The two views stay and still open from their address.
+ * Travel requests (hotcrm#2578) and Expense Standards (hotcrm#2616) are
+ * listed here only.
+ */
+export const ExpenseApp = App.create({
+  name: 'hr_expenses',
+  label: 'Expenses',
+  description: 'What you spent for the company, with its receipts, the trips you ask for beforehand, the reports that pay you back, and what waits for your approval',
+  icon: 'hand-coins',
+  defaultAgent: 'ask',
+  // The app's mark is its `icon` on a `primaryColor` tile: no `branding.logo`, so the
+  // home apps strip and the app switcher tell it from the other HotHR apps (hotcrm#2666).
+  // `favicon` stays the HotHR mark.
+  branding: {
+    primaryColor: '#7C3AED',
+    favicon: HOTHR_ICON,
+  },
+
+  navigation: [
+    {
+      id: 'group_expenses',
+      type: 'group',
+      label: 'Expenses',
+      icon: 'receipt',
+      expanded: true,
+      children: [
+        { id: 'nav_my_expenses', type: 'object', objectName: 'hr_expense', viewName: 'my_expenses', label: 'My Expenses', icon: 'receipt' },
+        { id: 'nav_my_expense_reports', type: 'object', objectName: 'hr_expense_report', viewName: 'my_expense_reports', label: 'My Reports', icon: 'wallet' },
+        {
+          id: 'nav_expense_reports_to_pay',
+          type: 'object',
+          objectName: 'hr_expense_report',
+          viewName: 'expense_reports_to_pay',
+          label: 'Reports to Pay',
+          icon: 'banknote',
+          // Finance's list: the people who mark a report paid.
+          visible: P`current_user.can("hr_expense_report", "read") && ("hr_finance_manager" in current_user.positions || "hr_expense_accountant" in current_user.positions)`,
+        },
+        { id: 'nav_all_expenses', type: 'object', objectName: 'hr_expense', label: 'All Expenses', icon: 'list' },
+        // The company's spending standards (hotcrm#2616): read by everyone
+        // who has this app, kept by finance. Here only (usability rule 3).
+        { id: 'nav_expense_standards', type: 'object', objectName: 'hr_expense_standard', label: 'Expense Standards', icon: 'scale' },
+      ],
+    },
+
+    // Asking before a trip (hotcrm#2578). Only here; no
+    // other app carries a travel request menu (REQ-0010 usability rule 3).
+    {
+      id: 'group_travel_requests',
+      type: 'group',
+      label: 'Travel Requests',
+      icon: 'plane',
+      expanded: true,
+      children: [
+        { id: 'nav_my_travel_requests', type: 'object', objectName: 'hr_expense_request', viewName: 'my_travel_requests', label: 'My Travel Requests', icon: 'plane' },
+        { id: 'nav_all_travel_requests', type: 'object', objectName: 'hr_expense_request', label: 'All Travel Requests', icon: 'list' },
+      ],
+    },
+
+    {
+      id: 'group_work',
+      type: 'group',
+      label: 'My Work',
+      icon: 'list-checks',
+      expanded: true,
+      children: [
+        { id: 'nav_approval_requests', type: 'component', componentRef: 'approvals:inbox', label: 'Inbox', icon: 'inbox', requiresObject: 'sys_approval_request' },
+      ],
+    },
+
+    {
+      id: 'group_help',
+      type: 'group',
+      label: 'Help',
+      icon: 'circle-help',
+      expanded: false,
+      children: [
+        { id: 'nav_help_expense', type: 'doc', book: 'hr_expense_manual', label: 'Expenses Manual', icon: 'receipt' },
+      ],
+    },
+  ],
+});
