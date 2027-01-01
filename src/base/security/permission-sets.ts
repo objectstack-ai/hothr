@@ -11,6 +11,43 @@ const READ = { ...NONE, allowRead: true };
 const WRITE = { ...READ, allowCreate: true, allowEdit: true };
 const FULL = { ...WRITE, allowDelete: true };
 const OWN = { readScope: 'own' as const };
+const EVERY = { viewAllRecords: true };
+
+/**
+ * On their own private details people edit the address, the phone and the emergency
+ * contact. What they do not write is named here, and so is what they do not read.
+ *
+ * Every member holds this set, the administrator too, whose own platform set names no
+ * field of HotHR, so a plain lock here would lock them out as well. `when` keeps the
+ * lock to the person's own record. It cannot stand beside `readable: false`: who
+ * writes the reason for leaving is in `../objects/employee_private.hook.ts`.
+ */
+const OWN_PRIVATE_FIELDS = {
+  ...Object.fromEntries(['employee', 'id_type', 'id_number', 'birth_date'].map((f) => [`hr_employee_private.${f}`, { readable: true, editable: false, when: 'owner_id == current_user.id' }])),
+  'hr_employee_private.leave_reason': { readable: false, editable: true },
+};
+
+/** What the rules keep on a bank account for themselves. Nobody is sent it but the administrator, who reads every field. */
+const BOOKKEEPING = Object.fromEntries(['owner_id', 'number_entered_by', 'restored_at'].map((f) => [`hr_employee_bank_account.${f}`, { readable: false, editable: false }]));
+
+/** Everybody reads the record that the company keeps on them. */
+const OWN_RECORD = {
+  hr_employee: { ...READ, ...OWN },
+  hr_employee_private: { ...READ, allowEdit: true, ...OWN },
+  hr_employee_bank_account: { ...READ, ...OWN },
+};
+
+/**
+ * What they read follows Account and the manager of the record, and nothing else
+ * adds to it: a record shared by hand, by its person or by HR, opens for nobody, so
+ * nothing is left behind when Account changes or somebody stops being HR. Who
+ * reads every record (`viewAllRecords`) is not narrowed by this.
+ */
+const ONLY_OWN_RECORD = [
+  { name: 'hr_employee_own_or_report', label: 'Employees: Own Record and Direct Reports', object: 'hr_employee', operation: 'select' as const, using: 'owner_id == current_user.id || manager == current_user.id' },
+  { name: 'hr_employee_private_own', label: 'Private Details: Own', object: 'hr_employee_private', operation: 'select' as const, using: 'owner_id == current_user.id' },
+  { name: 'hr_employee_bank_account_own', label: 'Bank Accounts: Own', object: 'hr_employee_bank_account', operation: 'select' as const, using: 'owner_id == current_user.id' },
+];
 
 /** Nobody creates a report by hand: Submit for Reimbursement does, with its expenses on it. */
 const noCreate = <T extends { allowCreate: boolean }>(grant: T): T => ({ ...grant, allowCreate: false });
@@ -25,7 +62,10 @@ export const HrUserSet = {
   label: 'HR User',
   description: 'Every member: records their own expenses and travel requests, and reads the expense standards.',
   isDefault: true,
+  fields: { ...OWN_PRIVATE_FIELDS, ...BOOKKEEPING },
+  rowLevelSecurity: ONLY_OWN_RECORD,
   objects: {
+    ...OWN_RECORD,
     hr_expense: { ...WRITE, ...OWN },
     hr_expense_report: noCreate({ ...WRITE, ...OWN }),
     hr_expense_request: { ...WRITE, ...OWN },
@@ -47,7 +87,10 @@ export const HrEmployeeSet = {
   name: 'hr_employee',
   label: 'Employee',
   description: 'Records, corrects and deletes their own expenses and travel requests, and attaches the receipts.',
+  fields: { ...OWN_PRIVATE_FIELDS, ...BOOKKEEPING },
+  rowLevelSecurity: ONLY_OWN_RECORD,
   objects: {
+    ...OWN_RECORD,
     hr_expense: { ...FULL, ...OWN },
     hr_expense_report: noCreate({ ...FULL, ...OWN }),
     hr_expense_request: { ...FULL, ...OWN },
@@ -67,16 +110,41 @@ const FINANCE = {
   ...COLLABORATION,
 };
 
+/**
+ * When a contract ends is for the person, their manager and HR. A field is given
+ * to a person, not to a person on certain records: whoever holds a finance
+ * position does not read it on their own record or their reports' either.
+ */
+const NO_CONTRACT_DATE = { 'hr_employee.contract_end_date': { readable: false, editable: false } };
+
 export const HrFinanceManagerSet = {
   name: 'hr_finance_manager',
   label: 'Finance Manager',
   description: 'Reads every expense report and travel request, and keeps the expense standards.',
-  objects: { ...FINANCE },
+  fields: NO_CONTRACT_DATE,
+  objects: { ...FINANCE, hr_employee: { ...READ, ...EVERY } },
 };
 
 export const HrExpenseAccountantSet = {
   name: 'hr_expense_accountant',
   label: 'Expense Accountant',
   description: 'Reads every expense report and travel request, and keeps the expense standards.',
-  objects: { ...FINANCE },
+  systemPermissions: ['hr_view_bank_account'],
+  fields: NO_CONTRACT_DATE,
+  objects: { ...FINANCE, hr_employee: { ...READ, ...EVERY }, hr_employee_bank_account: { ...READ, ...EVERY } },
+};
+
+const ALL = { ...FULL, viewAllRecords: true, modifyAllRecords: true };
+
+/**
+ * HR exports the employee list; nobody exports private details or bank accounts.
+ * Who writes a bank account is narrower than this: `../objects/employee_bank_account.hook.ts`.
+ */
+export const HrSpecialistSet = {
+  name: 'hr_specialist',
+  label: 'HR',
+  description: 'Keeps the employee records, private details and bank accounts, and reads all of them in full.',
+  systemPermissions: ['hr_view_identity', 'hr_view_bank_account', 'hr_list_contracts_ending'],
+  fields: Object.fromEntries([...Object.keys(OWN_PRIVATE_FIELDS), ...Object.keys(NO_CONTRACT_DATE)].map((f) => [f, { readable: true, editable: true }])),
+  objects: { hr_employee: { ...ALL, allowExport: true }, hr_employee_private: ALL, hr_employee_bank_account: ALL, sys_activity: READ },
 };
