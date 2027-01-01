@@ -11,7 +11,7 @@ import { defineView } from '@objectstack/spec/ui';
  *     for Reimbursement (hotcrm#2559).
  *
  * Expenses to Approve retired with per-expense approval (hotcrm#2559): an
- * approver decides a report, from the Inbox (hotcrm#3024).
+ * approver decides a report, from Approvals on the home page (hotcrm#3024).
  *
  * The Project column left with Project Delivery (hotcrm#3214), whose field
  * it showed.

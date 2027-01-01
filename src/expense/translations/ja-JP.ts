@@ -62,9 +62,9 @@ export const jaJP: TranslationData = {
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
-          message: '経費精算書は提出後、承認者が受信トレイから承認または却下します。',
+          message: '経費精算書は提出後、承認者がホームの「承認」から承認または却下します。',
           reasons: {
-            decide: { message: '経費精算書は提出後、承認者が受信トレイから承認または却下します。' },
+            decide: { message: '経費精算書は提出後、承認者がホームの「承認」から承認または却下します。' },
             pay: { message: '経費精算書は承認後、財務が「支払済みにする」で支払済みにします。' },
             submit: { message: '経費精算書を提出できるのは支出した本人だけです。代わりに提出することはできません。' },
           },
@@ -90,7 +90,7 @@ export const jaJP: TranslationData = {
     expense_request_decision_guard: {
       refusals: {
         FORBIDDEN: {
-          message: '出張申請は提出後、承認者が受信トレイから承認または却下します。',
+          message: '出張申請は提出後、承認者がホームの「承認」から承認または却下します。',
           reasons: { submit: { message: '出張申請を提出できるのは出張者本人だけです。代わりに提出することはできません。' } },
         },
       },
@@ -249,7 +249,7 @@ export const jaJP: TranslationData = {
           label: '承認待ちの精算書',
           emptyState: {
             title: 'ここにあなたの承認を待つものはありません',
-            message: '「マイワーク」の「受信トレイ」にだけ表示される承認もあります。そちらもご確認ください。',
+            message: 'ホームの「承認」にだけ表示される承認もあります。そちらもご確認ください。',
           },
         },
         expense_reports_to_pay: { label: '支払待ちの精算書' },
@@ -336,7 +336,7 @@ export const jaJP: TranslationData = {
           label: '承認待ちの出張申請',
           emptyState: {
             title: 'ここにあなたの承認を待つものはありません',
-            message: '「マイワーク」の「受信トレイ」にだけ表示される承認もあります。そちらもご確認ください。',
+            message: 'ホームの「承認」にだけ表示される承認もあります。そちらもご確認ください。',
           },
         },
       },
@@ -448,23 +448,15 @@ export const jaJP: TranslationData = {
     },
   },
   apps: {
-    hr_expenses: {
-      label: '経費精算',
-      description: '会社のために支払った経費と領収書、事前に申請する出張、それを払い戻す精算書、そしてあなたの承認を待つもの',
+    // The app is the base package's; these are the entries this module adds to it.
+    hr_hothr: {
+      label: '人事',
       navigation: {
-        group_expenses: { label: '経費' },
-        nav_my_expenses: { label: '自分の経費' },
-        nav_my_expense_reports: { label: '自分の精算書' },
-        nav_expense_reports_to_pay: { label: '支払待ちの精算書' },
-        nav_all_expenses: { label: 'すべての経費' },
+        nav_expenses: { label: '経費' },
+        nav_expense_reports: { label: '経費精算書' },
+        nav_expense_reports_to_pay: { label: '経費精算書' },
+        nav_travel_requests: { label: '出張申請' },
         nav_expense_standards: { label: '経費基準' },
-        group_travel_requests: { label: '出張申請' },
-        nav_my_travel_requests: { label: '自分の出張申請' },
-        nav_all_travel_requests: { label: 'すべての出張申請' },
-        group_work: { label: 'マイワーク' },
-        nav_approval_requests: { label: '受信トレイ' },
-        group_help: { label: 'ヘルプ' },
-        nav_help_expense: { label: '経費精算マニュアル' },
       },
     },
   },

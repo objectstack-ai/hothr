@@ -8,8 +8,8 @@ import { defineView } from '@objectstack/spec/ui';
  *   • All Expense Reports — every report the reader may see, newest first.
  *   • My Reports — the reader's own, with what each comes to and where it is.
  *   • Reports to Approve — submitted reports the reader is the approver of.
- *     In no menu since hotcrm#3024 (option G): approvers work from the
- *     Inbox; the view stays and still opens from its address.
+ *     In no menu since hotcrm#3024 (option G): approvers work from
+ *     Approvals; the view stays and still opens from its address.
  *   • Reports to Pay — approved reports waiting for finance to mark them paid.
  *
  * The Project column left with Project Delivery (hotcrm#3214).
@@ -61,10 +61,10 @@ export const ExpenseReportViews = defineView({
         { field: 'status', operator: 'equals', value: 'submitted' },
       ],
       sort: [{ field: 'submitted_date', order: 'asc' }],
-      // The Inbox can hold a decision this list does not, so the text never says all is decided.
+      // Approvals can hold a decision this list does not, so the text never says all is decided.
       emptyState: {
         title: 'Nothing waiting for your approval here',
-        message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+        message: 'Some approvals appear only under Approvals on the home page. Look there too.',
       },
     },
 

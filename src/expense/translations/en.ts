@@ -134,7 +134,7 @@ export const en: TranslationData = {
           label: 'Reports to Approve',
           emptyState: {
             title: 'Nothing waiting for your approval here',
-            message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+            message: 'Some approvals appear only under Approvals on the home page. Look there too.',
           },
         },
         expense_reports_to_pay: { label: 'Reports to Pay' },
@@ -210,7 +210,7 @@ export const en: TranslationData = {
           label: 'Requests to Approve',
           emptyState: {
             title: 'Nothing waiting for your approval here',
-            message: 'Some approvals appear only in your Inbox, under My Work. Look there too.',
+            message: 'Some approvals appear only under Approvals on the home page. Look there too.',
           },
         },
       },
@@ -322,23 +322,15 @@ export const en: TranslationData = {
     },
   },
   apps: {
-    hr_expenses: {
-      label: 'Expenses',
-      description: 'What you spent for the company, with its receipts, the trips you ask for beforehand, the reports that pay you back, and what waits for your approval',
+    // The app is the base package's; these are the entries this module adds to it.
+    hr_hothr: {
+      label: 'HR',
       navigation: {
-        group_expenses: { label: 'Expenses' },
-        nav_my_expenses: { label: 'My Expenses' },
-        nav_my_expense_reports: { label: 'My Reports' },
-        nav_expense_reports_to_pay: { label: 'Reports to Pay' },
-        nav_all_expenses: { label: 'All Expenses' },
+        nav_expenses: { label: 'Expenses' },
+        nav_expense_reports: { label: 'Expense Reports' },
+        nav_expense_reports_to_pay: { label: 'Expense Reports' },
+        nav_travel_requests: { label: 'Travel Requests' },
         nav_expense_standards: { label: 'Expense Standards' },
-        group_travel_requests: { label: 'Travel Requests' },
-        nav_my_travel_requests: { label: 'My Travel Requests' },
-        nav_all_travel_requests: { label: 'All Travel Requests' },
-        group_work: { label: 'My Work' },
-        nav_approval_requests: { label: 'Inbox' },
-        group_help: { label: 'Help' },
-        nav_help_expense: { label: 'Expenses Manual' },
       },
     },
   },

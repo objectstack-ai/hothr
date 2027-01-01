@@ -15,12 +15,12 @@ sources:
 
 For everyone who spends money for the company, their managers, and finance.
 An expense is one cost with its receipt. You record your expenses, send them
-together on an **expense report**, the right people approve the report from
-their **Inbox**, and finance marks it paid once you have been paid back.
+together on an **expense report**, the right people approve the report
+under **Approvals** on their home page, and finance marks it paid once you have been paid back.
 
 ## Recording an expense
 
-Open **My Expenses** in the **Expenses** app and choose **New**: the
+Open **Expenses** in the **HR** app, which shows **My Expenses**, and choose **New**: the
 **Description**, the **Date**, the **Category**, the **Amount**, who it was
 **Paid By** and, if you like, the **Merchant** and the **Receipt Number**.
 Attach the receipt in the **Attachments** tab.
@@ -72,7 +72,8 @@ expense with no trip.
 
 The request can't be added to a report afterwards: choose it when you submit.
 
-Follow your reports in **My Reports**.
+Follow your reports in **Expense Reports**, in the view **My Reports**. The name of
+the view at the top of a list opens the other views.
 
 ## Who approves it
 
@@ -86,14 +87,14 @@ administrator included, so a report needs a second user who can approve it:
 your manager, a Finance Manager or an administrator. A total of
 **2,000** or more also needs a Finance Manager or an administrator. Until
 that person has been added, a submitted report waits in **Submitted** and
-nobody can decide it: recall it from your Inbox, and submit it again once they
-have been added.
+nobody can decide it: recall it from **Approvals** on your home page, in the tab
+**Submitted by me**, and submit it again once they have been added.
 
 The approver is written into the report's **Approver**, and the report
-appears in their **Inbox**, under **My Work**; they can open each expense on
+appears under **Approvals** on their home page; they can open each expense on
 it. A report that goes to the Finance Managers leaves **Approver** blank
-and is in the Inbox of each of them.
-When an administrator reassigns that step from the Inbox, or the approver
+and is under the Approvals of each of them.
+When an administrator reassigns that step from Approvals, or the approver
 hands it on, the person it goes to becomes the **Approver** of the report and
 of each expense on it, and can open them whether or not they manage you.
 While the report waits, it and its expenses are locked.
@@ -103,7 +104,8 @@ not submit it for them. The approver reads the report and its expenses and
 cannot change them. Once the report is back in **Draft**, they no longer open
 it, until it is sent to them again.
 
-- **Recall** the report from your Inbox while it waits: it goes back to
+- **Recall** the report while it waits, from **Approvals** on your home page,
+  in the tab **Submitted by me**: it goes back to
   **Draft** with its expenses, which you can change again. **Submit** sends
   it again.
 - **Rejected** sends it back. **Back to Draft** reopens it, its expenses with
@@ -135,8 +137,8 @@ locked with the expense once the platform supports it.
 
 ## Paying it back
 
-An approved report appears under **Reports to Pay** for the **Finance
-Managers** and **Expense Accountants**. Once the employee has been paid back,
+An approved report appears in **Expense Reports**, which opens on the view
+**Reports to Pay** for the **Finance Managers** and **Expense Accountants**. Once the employee has been paid back,
 finance chooses **Mark as Paid** and enters the date and, if there is one, the
 payment's reference. The date can't be in the future. This records the payment; it moves no money and posts
 nothing. A paid report can no longer be changed, and its expenses stay
@@ -144,14 +146,14 @@ nothing. A paid report can no longer be changed, and its expenses stay
 
 ## Expense standards
 
-**Expense Standards**, in the Expenses app, lists the company's standards for
+**Expense Standards**, in the HR app, lists the company's standards for
 spending: a **Name**, the **Category** it is about (empty for any category), a
 **Limit** and what it is counted **Per** (night, day, item or trip), who and
 where it **Applies To**, in words, and **Details**. A standard with no limit
 is a rule in words, such as "second-class rail". The standards HotHR comes
 with are samples: replace them with your own, or retire them.
 
-- Everyone who has the Expenses app reads every standard. The **Finance
+- Everyone reads every standard. The **Finance
   Managers** and **Expense Accountants** add, change and delete them, and
   retire one by clearing **Active**; administrators can too.
 - **A standard is advice.** HotHR never compares an expense with a standard:

@@ -50,7 +50,24 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     expect(Object.keys(expense!.dependencies ?? {}), 'the app package, and nothing else').toEqual([APP_ID]);
   });
 
-  it('owns the expense and the expense report, their rules, approvals, actions, sharing, app and manual; no project field of its own', () => {
+  it('fills the one group of the HR app, which opens on My Expenses; no view is lost with its entry', () => {
+    // Declared by the base and empty there: a group that a module brings along is not what the app opens on.
+    expect((stackOf(APP_ID).apps as Rec[]).map((a) => [a.name, (a.navigation as Rec[]).map((n) => [n.id, n.children])])).toEqual([['hr_hothr', [['group_expenses', []]]]]);
+    const served = servedApp('hr_hothr').navigation as Rec[];
+    expect(served.map((n) => n.id)).toEqual(['group_expenses']);
+    expect(walk(served)[0]).toMatchObject({ objectName: 'hr_expense', viewName: 'my_expenses' });
+    // What the switcher at the top of each list offers.
+    const views = (stackOf(EXPENSE_ID).views as Rec[]).map((v) => [v.list.name, ...Object.keys(v.listViews ?? {})]);
+    expect(views).toEqual([
+      ['all_expenses', 'my_expenses'],
+      ['all_expense_reports', 'my_expense_reports', 'expense_reports_to_approve', 'expense_reports_to_pay'],
+      ['all_travel_requests', 'my_travel_requests', 'travel_requests_to_approve'],
+      ['all_itinerary_lines'],
+      ['all_expense_standards'],
+    ]);
+  });
+
+  it('owns the expense and the expense report, their rules, approvals, actions, sharing, menu entries and manual; no project field of its own', () => {
     const stack = stackOf(EXPENSE_ID);
     // The travel request (hotcrm#2578) is pinned in `test/expense-request.test.ts`.
     expect(((stack.objects ?? []) as Rec[]).map((o) => o.name)).toEqual(['hr_expense', 'hr_expense_report', 'hr_expense_request', 'hr_expense_request_line', 'hr_expense_standard']);
@@ -61,7 +78,17 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     expect(((stack.sharingRules ?? []) as Rec[]).map((r) => r.name)).toEqual([
       'expense_approver_edit', 'expense_report_approver_edit', 'expense_request_approver_edit',
     ]);
-    expect(((stack.apps ?? []) as Rec[]).map((a) => a.name)).toEqual(['hr_expenses']);
+    // One app for the product: the module adds one entry per object to it, and owns none.
+    expect(stack.apps ?? []).toEqual([]);
+    const contributions = (stack.manifest as Rec).navigationContributions as Rec[];
+    expect(contributions.map((c) => [c.app, c.group])).toEqual([['hr_hothr', 'group_expenses']]);
+    expect((contributions[0]!.items as Rec[]).map((i) => [i.label, i.objectName, i.viewName ?? null])).toEqual([
+      ['Expenses', 'hr_expense', 'my_expenses'],
+      ['Expense Reports', 'hr_expense_report', 'my_expense_reports'],
+      ['Expense Reports', 'hr_expense_report', 'expense_reports_to_pay'],
+      ['Travel Requests', 'hr_expense_request', 'my_travel_requests'],
+      ['Expense Standards', 'hr_expense_standard', null],
+    ]);
     expect(((stack.books ?? []) as Rec[]).map((b) => b.name)).toEqual(['hr_expense_manual']);
     expect(((stack.flows ?? []) as Rec[]).map((f) => f.name).sort(), 'per-expense approval retired').toEqual([
       'expense_approver_reassign',
@@ -75,6 +102,10 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     // The sample standards (hotcrm#3037), once per language, and nothing else.
     expect(((stack.data ?? []) as Rec[]).map((d) => d.object), 'an expense, a report and a request name a person, so the module seeds none')
       .toEqual(['hr_expense_standard', 'hr_expense_standard']);
+    // Each person is shown one of the two Expense Reports, never none and never both.
+    const pays = '"hr_finance_manager" in current_user.positions || "hr_expense_accountant" in current_user.positions';
+    const visible = (contributions[0]!.items as Rec[]).filter((i) => i.objectName === 'hr_expense_report').map((i) => (i.visible as Rec).source);
+    expect(visible).toEqual([`!(${pays})`, pays]);
     for (const object of stack.objects as Rec[]) {
       expect((object.fields as Rec).hr_project, `${object.name}: no project field`).toBeUndefined();
     }

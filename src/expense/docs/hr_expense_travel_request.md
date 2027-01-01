@@ -19,7 +19,7 @@ one.
 
 ## Filing a request
 
-Open **My Travel Requests** in the **Expenses** app and choose **New**. Four
+Open **Travel Requests** in the **HR** app and choose **New**. Four
 values are required: the **Purpose**, the **Destination**, the **Start Date**
 and **End Date**, and the **Estimated Amount**. **Days** counts both dates.
 
@@ -54,13 +54,13 @@ approval; your approver only reads it.
 Choose **Submit**. Your **manager** decides, the manager on your user record;
 with no manager there, the **Finance Managers**.
 
-One person decides, from their **Inbox**. There is one
+One person decides, under **Approvals** on their home page. There is one
 step only: finance does not approve a travel request, it checks the money on
 the expenses afterwards.
 
 The approver is written into **Approver** when you submit, and the request
-appears in their **Inbox**, under **My Work**; one sent to the Finance
-Managers leaves **Approver** blank and is in the Inbox of each of them. When the step is reassigned to
+appears under **Approvals** on their home page; one sent to the Finance
+Managers leaves **Approver** blank and is under the Approvals of each of them. When the step is reassigned to
 someone else, that person becomes the **Approver** and can open the request. Only the
 traveler submits a request. The approver reads it and cannot change it, and no
 longer opens it once it is back in **Draft**. Nobody approves their own, and
@@ -70,8 +70,8 @@ nobody sets **Approved** or **Rejected** by hand.
 administrator included, so a request needs a second user who can approve it:
 your manager, a Finance Manager or an administrator. Until that person
 has been added, a submitted request waits in **Submitted** and nobody can
-decide it: recall it from your Inbox, and submit it again once they have been
-added.
+decide it: recall it from **Approvals** on your home page, in the tab **Submitted by me**,
+and submit it again once they have been added.
 
 ```metadata
 type: state_machine
@@ -79,8 +79,9 @@ object: hr_expense_request
 name: expense_request_status_progression
 ```
 
-- While it waits, the request is locked. You can **recall** it from your
-  Inbox; it goes back to **Draft**.
+- While it waits, the request is locked. You can **recall** it from
+  **Approvals** on your home page, in the tab **Submitted by me**; it goes back
+  to **Draft**.
 - **Rejected** sends it back: move it to **Draft**, change the plan and submit
   it again.
 
@@ -130,5 +131,5 @@ it.
 ## Who sees what
 
 You see your own requests, and the ones you are asked to approve. Finance sees
-every request under **All Travel Requests** and can change none that is not
+every request in the view **All Travel Requests** and can change none that is not
 theirs.

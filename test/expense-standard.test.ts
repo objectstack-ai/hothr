@@ -81,10 +81,10 @@ describe('the expense standard is a table of advisory rows in the expense module
     }
   });
 
-  it('appears in the Expenses app once, as Expense Standards, and in no other app', () => {
-    const items = walk(servedApp('hr_expenses').navigation as Rec[]).filter((i) => i.objectName === 'hr_expense_standard');
+  it('appears in the HR app once, as Expense Standards, and in no other app', () => {
+    const items = walk(servedApp('hr_hothr').navigation as Rec[]).filter((i) => i.objectName === 'hr_expense_standard');
     expect(items.map((i) => i.id)).toEqual(['nav_expense_standards']);
-    for (const app of servedApps().filter((a) => a.name !== 'hr_expenses')) {
+    for (const app of servedApps().filter((a) => a.name !== 'hr_hothr')) {
       const named = walk((app.navigation ?? []) as Rec[]).filter((i) => i.objectName === 'hr_expense_standard');
       expect(named, String(app.name)).toEqual([]);
     }

@@ -10,6 +10,13 @@ export const en: TranslationData = {
       description: 'HR for small and mid-size companies, starting with travel and expenses: record what you spent, send it for approval, get paid back.',
     },
   },
+  apps: {
+    hr_hothr: {
+      label: 'HR',
+      description: 'What you spent for the company, the trips you ask for beforehand, and the reports that pay you back',
+      navigation: { group_expenses: { label: 'Travel and Expenses' } },
+    },
+  },
   positions: {
     hr_employee: { label: 'Employee', description: 'Anyone who works for the company: records their own expenses and trips, and approves what is sent to them as a manager.' },
     hr_finance_manager: { label: 'Finance Manager', description: 'Signs off expense reports from 2,000 and those of people with no manager, and keeps the expense standards.' },

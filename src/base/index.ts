@@ -1,6 +1,7 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
 
 import { defineStack, type ObjectStackDefinition } from '@objectstack/spec';
+import { HotHrApp } from './apps';
 import {
   HrPositions, HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet,
 } from './security';
@@ -9,7 +10,7 @@ import { BaseTranslations } from './translations';
 /**
  * `app.objectstack.hothr`: the `type: 'app'` package of this artifact, which
  * every module depends on and nobody can switch off. It holds what the modules
- * share: every position and permission set, the locales, and the sources more
+ * share: the app, every position and permission set, the locales, and the sources more
  * than one package needs. The employee record comes here next.
  *
  * `artifactObjects` are the names the modules own: this package's permission
@@ -31,6 +32,7 @@ export const createHotHrAppStack = (artifactObjects: readonly string[]): ObjectS
     supportedLocales: ['en', 'zh-CN', 'ja-JP', 'es-ES'],
     fallbackLocale: 'en',
   },
+  apps: [HotHrApp],
   positions: HrPositions,
   permissions: [HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet],
   translations: [BaseTranslations],

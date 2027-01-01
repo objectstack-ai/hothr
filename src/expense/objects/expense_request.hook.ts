@@ -22,7 +22,7 @@ const expenseRequestDecisionGuard: Hook = {
   priority: 100,
   refusals: {
     FORBIDDEN: {
-      message: 'A travel request is approved or rejected by its approver, from their Inbox, once it is submitted.', status: 403,
+      message: 'A travel request is approved or rejected by its approver, under Approvals on the home page, once it is submitted.', status: 403,
       reasons: { submit: { message: 'A travel request is submitted by its traveler, and by nobody for them.' } },
     },
   },
@@ -64,7 +64,7 @@ const expenseRequestDecisionGuard: Hook = {
       const positions = (ctx.session?.positions ?? []) as string[];
       if (!positions.some((p) => ADMIN_IDENTITIES.includes(p))) {
         throw refuse(
-          'A travel request is approved or rejected by its approver, from their Inbox, once it is submitted.',
+          'A travel request is approved or rejected by its approver, under Approvals on the home page, once it is submitted.',
           'FORBIDDEN',
           403,
         );

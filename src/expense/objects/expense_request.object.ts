@@ -47,7 +47,7 @@ export const ExpenseRequest = ObjectSchema.create({
   label: 'Travel Request',
   pluralLabel: 'Travel Requests',
   icon: 'plane',
-  color: 'purple',
+  color: 'orange',
   // The record header draws one button (hotcrm#2720 item 3): Submit. Every other
   // action of the request is in the header's ⋯ menu.
   actionLayout: { record: { pinned: ['submit_expense_request'] } },
