@@ -44,8 +44,10 @@ own words, quoted on the card or the pull request with their date. ⛔ A session
 2. **Cards.** The agreed design is cut into issues that one session finishes in one PR. A card says who it helps, what is wanted and *Done when*,
    which can be checked. It names the shared files it changes, so that two such cards do not run at once. A card that is ready gets `pm:queue`.
 3. **Build.** The seat takes the next card, claims it and gives it a session of its own, which opens a draft PR and brings its checks to green.
-4. **Review** is the seat's, as the fleet's skill asks for it (`pm-dispatch`, below). Nobody else reads each PR.
-5. **Merge.** When the review has passed on the last commit and the checks are green, the seat marks the PR ready and lets it merge, squashed.
+4. **Review** is the seat's, as the fleet's skill asks for it (`pm-dispatch`, below), with two differences. A PR that
+   changes only documents or translations needs none: green checks are enough. A PR that changes who can see or do what, how an amount is computed,
+   deletes or renames an existing object or field, or crosses a platform major version gets a second one, by another fresh session.
+5. **Merge.** When the review it needs has passed on the last commit and the checks are green, the seat marks the PR ready and lets it merge, squashed.
 6. **Findings go back to the queue** as cards. ⛔ A fault that lets somebody see or do what they may not is reported through *Security* → *Report a
    vulnerability*, never in a public issue or PR.
 7. **Acceptance** of a phase, by a session that built nothing in it: from a clean checkout, on PostgreSQL, as each position, on a computer and a phone.
@@ -58,7 +60,7 @@ answers, one of them recommended, after Fable has analysed it. ⛔ Nothing else 
 **When to stop.** A card that needs a decision gets `needs-user-decision` with its question, and the seat goes on with the next one. So does a card
 whose PR fails its review twice for the same reason. When `main` is red, nothing else is merged before its repair.
 
-Seats, claims, card states and labels follow objectstack `.claude/skills/pm-dispatch`. ⛔ Not restated here. Where the two differ on
+Seats, claims, card states and labels follow objectstack `.claude/skills/pm-dispatch`. ⛔ Not restated here. Where the two differ on review or on
 what the owner is asked, this file holds for this repository.
 
 ### Rules for the work
