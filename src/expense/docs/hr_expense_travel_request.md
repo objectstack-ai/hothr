@@ -142,4 +142,5 @@ it.
 
 You see your own requests, and the ones you are asked to approve. Finance sees
 every request in the view **All Travel Requests** and can change none that is not
-theirs.
+theirs. Only finance can export the list: see
+[Recording and Reports](./hr_expense_recording.md).
