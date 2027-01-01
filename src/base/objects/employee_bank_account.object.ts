@@ -1,0 +1,63 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+
+import { ObjectSchema, Field } from '@objectstack/spec/data';
+import { F } from '@objectstack/spec';
+
+/**
+ * Bank Account: one per employee, the account that expenses are paid back to.
+ * HR alone writes it, and nobody writes their own, HR included
+ * (`./employee_bank_account.hook.ts`). Every change is told to the person and to
+ * the finance managers (`../flows/bank-account-notice.flow.ts`).
+ *
+ * `restrict`: an employee who has one is not deleted in one step, because a
+ * cascaded delete would send no notice.
+ */
+export const EmployeeBankAccount = ObjectSchema.create({
+  name: 'hr_employee_bank_account',
+  label: 'Bank Account',
+  pluralLabel: 'Bank Accounts',
+  icon: 'landmark',
+  color: 'blue',
+  description: 'The account that expenses are paid back to',
+
+  sharingModel: 'private',
+  access: { default: 'private' },
+  userActions: { transfer: false },
+  nameField: 'title',
+
+  fieldGroups: [
+    { key: 'account', label: 'Bank Account', icon: 'landmark' },
+  ],
+
+  fields: {
+    // The user named by the employee's Account, written by the hook.
+    owner_id: Field.lookup('sys_user', { label: 'Owner', system: true, readonly: false, required: false, hidden: true }),
+    title: Field.formula({ label: 'Title', returnType: 'text', expression: F`record.employee.?name.orValue('')` }),
+    employee: Field.lookup('hr_employee', { label: 'Employee', group: 'account', required: true, deleteBehavior: 'restrict' }),
+
+    account_holder: Field.text({ label: 'Account Holder', group: 'account', required: true, maxLength: 200 }),
+    bank_name: Field.text({ label: 'Bank and Branch', group: 'account', required: true, maxLength: 200 }),
+    account_number: Field.text({
+      label: 'Account Number',
+      group: 'account',
+      required: true,
+      maxLength: 50,
+      requiredPermissions: ['hr_view_bank_account'],
+      maskingRule: 'bank_account',
+    }),
+
+    // Who entered the number that is there now; Account is never filled with them.
+    number_entered_by: Field.lookup('sys_user', { label: 'Number Entered By', readonly: true, hidden: true }),
+  },
+
+  indexes: [{ fields: ['employee'], unique: 'organization' }],
+
+  // No comments and no files; no export, for anybody.
+  enable: {
+    trackHistory: true,
+    files: false,
+    feeds: false,
+    apiEnabled: true,
+    apiMethods: ['get', 'list', 'create', 'update', 'delete'],
+  },
+});

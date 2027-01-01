@@ -1,0 +1,161 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+
+import type { TranslationData } from '@objectstack/spec/system';
+
+/** The employee record, and the refusals of its rules. */
+export const employee = {
+  objects: {
+    hr_employee: {
+      label: '员工',
+      pluralLabel: '员工',
+      description: '为公司工作的人，有没有账号都可以',
+      fields: {
+        owner_id: { label: '所有者' },
+        employee_number: { label: '工号' },
+        name: { label: '姓名' },
+        user: { label: '账号', help: '这个人登录用的用户；没有账号的人留空。请先在用户上设好上级和部门：它们会替换这里填的内容。' },
+        department: { label: '部门', help: '有账号的人，由管理员在用户上设置。' },
+        manager: { label: '上级', help: '有账号的人，由管理员在用户上设置。' },
+        employment_type: {
+          label: '用工类型',
+          options: { full_time: '全职', part_time: '兼职', temporary: '临时工', intern: '实习生' },
+        },
+        job_title: { label: '职务' },
+        hire_date: { label: '入职日期' },
+        contract_end_date: { label: '合同到期日', help: '无固定期限的合同留空。只有本人、直接上级和人事可以看到。' },
+        status: {
+          label: '状态',
+          help: '改为“已离职”不会停用账号；由管理员在用户上停用。',
+          options: { active: '在职', left: '已离职' },
+        },
+        last_day: { label: '最后工作日' },
+      },
+      _validations: {
+        employee_last_day_after_joining: { message: '最后工作日不能早于入职日期。' },
+      },
+      _relatedLists: {
+        hr_employee_bank_account: { label: '银行账户' },
+        hr_employee_private: { label: '私密资料' },
+      },
+      _views: {
+        all_employees: { label: '全部员工' },
+        active_employees: { label: '在职员工' },
+        my_team: {
+          label: '我的下属',
+          emptyState: { title: '没有人向你汇报', message: '上级是你的人会显示在这里。' },
+        },
+        my_record: {
+          label: '我的档案',
+          emptyState: { title: '还没有你的档案', message: '由人事建立档案，并在上面填写你的账号。' },
+        },
+        contracts_ending: {
+          label: '合同快到期',
+          emptyState: { title: '近期没有合同到期', message: '合同在 90 天内到期或已经到期的在职员工会显示在这里。' },
+        },
+      },
+      _sections: {
+        basic: { label: '员工' },
+        place: { label: '部门和上级' },
+        work: { label: '任职信息' },
+      },
+    },
+    hr_employee_private: {
+      label: '私密资料',
+      pluralLabel: '私密资料',
+      description: '只有员工本人和人事能看的内容：证件、住址、紧急联系人',
+      fields: {
+        owner_id: { label: '所有者' },
+        title: { label: '标题' },
+        employee: { label: '员工' },
+        id_type: {
+          label: '证件类型',
+          options: { national_id: '身份证', passport: '护照', other: '其他' },
+        },
+        id_number: { label: '证件号码' },
+        birth_date: { label: '出生日期' },
+        home_address: { label: '住址' },
+        personal_phone: { label: '个人电话' },
+        emergency_contact: { label: '紧急联系人' },
+        emergency_phone: { label: '紧急联系电话' },
+        leave_reason: { label: '离职原因' },
+      },
+      _views: {
+        all_private_details: {
+          label: '私密资料',
+          emptyState: { title: '这里没有内容', message: '没有记录，或者没有你能看的记录。' },
+        },
+      },
+      _sections: {
+        identity: { label: '身份信息' },
+        contact: { label: '住址和紧急联系人' },
+        leaving: { label: '离职' },
+      },
+    },
+    hr_employee_bank_account: {
+      label: '银行账户',
+      pluralLabel: '银行账户',
+      description: '报销款付到的账户',
+      fields: {
+        owner_id: { label: '所有者' },
+        title: { label: '标题' },
+        employee: { label: '员工' },
+        account_holder: { label: '户名' },
+        bank_name: { label: '开户行及支行' },
+        account_number: { label: '账号' },
+        number_entered_by: { label: '账号录入人' },
+      },
+      _views: {
+        all_bank_accounts: {
+          label: '银行账户',
+          emptyState: { title: '这里没有内容', message: '没有记录，或者没有你能看的记录。' },
+        },
+      },
+      _sections: {
+        account: { label: '银行账户' },
+      },
+    },
+  },
+  hooks: {
+    employee_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: '任何人都不能把自己的用户填入“账号”或从中清除。请由另一位人事或管理员来做。',
+          reasons: {
+            self: { message: '任何人都不能把自己的用户填入“账号”或从中清除。请由另一位人事或管理员来做。' },
+          },
+        },
+        CONFLICT: {
+          message: '请先清空“账号”并保存，再填入另一个用户。',
+          reasons: {
+            replace: { message: '请先清空“账号”并保存，再填入另一个用户。' },
+            entered: { message: '这个用户录入过此档案的银行账号。请先删除银行账户，之后由别人重新录入。' },
+            on_user: { message: '这个人有账号。上级和部门由管理员在用户上设置。' },
+          },
+        },
+      },
+    },
+    employee_private_owner: {
+      refusals: {
+        CONFLICT: { message: '这条记录所属的员工不能更改。' },
+      },
+    },
+    employee_bank_account_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: '只有人事能填写银行账户。',
+          reasons: {
+            own: { message: '任何人都不能填写自己的银行账户。请由另一位人事来做。' },
+            hr_only: { message: '只有人事能填写银行账户。' },
+            restore_own: { message: '这个账号是档案本人录入的。请由另一位人事重新录入银行账户。' },
+          },
+        },
+        CONFLICT: {
+          message: '这条记录所属的员工不能更改。',
+          reasons: {
+            moved: { message: '这条记录所属的员工不能更改。' },
+          },
+        },
+      },
+    },
+  },
+} satisfies TranslationData;
