@@ -14,5 +14,4 @@ Not planned: payroll, social insurance and income tax, attendance devices, recru
 
 ## Open
 
-- Whether the one who approves may also mark a report paid. Today both finance positions may mark a report paid, as in HotCRM.
 - Moving the expenses of a customer from HotCRM. The platform cannot rename an object, and attachments and approval history are kept by object name.

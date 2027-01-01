@@ -1,7 +1,7 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
 
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { expectOk, startApp, type Answer, type RunningApp } from '../kit/app';
+import { expectOk, startApp, type Answer, type RunningApp, type User } from '../kit/app';
 import { people, type Person } from '../kit/people';
 
 /**
@@ -11,10 +11,12 @@ import { people, type Person } from '../kit/people';
 let app: RunningApp;
 let employee: Person;
 let finance: Person;
+let accountant: Person;
 beforeAll(async () => {
   app = await startApp('objectstack.config.ts');
   [employee] = (await people(app, 1, 'hr_employee')) as [Person];
   [finance] = (await people(app, 1, 'hr_finance_manager')) as [Person];
+  [accountant] = (await people(app, 1, 'hr_expense_accountant')) as [Person];
 });
 afterAll(() => app?.stop());
 
@@ -253,9 +255,61 @@ describe('deleted while it is sent', () => {
   });
 });
 
+/** A report of 5,000.00, waiting for the Finance Managers: its employee has no manager. */
+const large = async () => {
+  const expense = await employee.user.create('hr_expense', { name: `Large ${++made}`, expense_date: '2026-11-02', category: 'travel', amount: 5000 });
+  expectOk(await employee.user.action('hr_expense', 'submit_for_reimbursement', { _selectedIds: [expense.id] }), 'submit');
+  const [{ id }] = await app.database.query<{ id: string }>(`select hr_expense_report as id from hr_expense where id = '${expense.id}'`);
+  return id;
+};
+
+describe('a report of 5,000', () => {
+  const both = async (first: User, second: User) => {
+    const id = await large();
+    const open = await until('the approval', async () =>
+      (await app.database.query<{ id: string }>(`select id from sys_approval_request where record_id = '${id}' and status = 'pending'`))[0]);
+    const answers = await Promise.all([first, second].map((who) => who.call('POST', `/approvals/requests/${open.id}/approve`, { comment: 'ok' })));
+    expect(answers.filter((answer) => answer.ok), JSON.stringify(answers)).toHaveLength(1);
+    const decided = await app.database.query<{ actor_id: string }>(`select actor_id from sys_approval_action where record_id = '${id}' and action = 'approve'`);
+    expect(decided, 'one decision is on record').toHaveLength(1);
+    return { id, by: decided[0]!.actor_id, status: (await stored(id))!.status };
+  };
+
+  test('decided by two Finance Managers at the same moment, and by one who clicks twice: one approval, and nobody is asked again', async () => {
+    const [second] = (await people(app, 1, 'hr_finance_manager')) as [Person];
+    for (const [a, b] of [[finance, second], [second, finance], [finance, finance]] as const) {
+      const { id, by, status } = await both(a.user, b.user);
+      expect([a.id, b.id]).toContain(by);
+      expect(status).toBe('approved');
+      expect(await openApprovals(id)).toBe(0);
+    }
+  });
+
+  test('decided by a Finance Manager and an administrator at the same moment: the finance step follows only when the administrator was first', async () => {
+    for (const order of [[finance.user, app.owner], [app.owner, finance.user]] as const) {
+      const { id, by, status } = await both(...order);
+      expect([status, await openApprovals(id)]).toEqual(by === finance.id ? ['approved', 0] : ['submitted', 1]);
+    }
+  });
+});
+
+test('a large report approved by a Finance Manager whose position has ended still needs one whose position has not', async () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  for (const [days, status] of [[-1, 'submitted'], [1, 'approved']] as const) {
+    const [dated] = (await people(app, 1, 'hr_employee')) as [Person];
+    const valid_until = new Date(Date.now() + days * DAY).toISOString();
+    expectOk(await app.owner.call('POST', '/data/sys_user_position', { user_id: dated.id, position: 'hr_finance_manager', valid_until }), 'assign');
+    const id = await large();
+    await decide(dated, id, 'approve');
+    expect((await stored(id))!.status, `until ${valid_until}`).toBe(status);
+    if (status === 'submitted') await decide(finance, id, 'approve');
+    expect((await stored(id))!.status).toBe('approved');
+  }
+});
+
 describe('paid', () => {
   const pay = (id: string, reference: string) =>
-    finance.user.action('hr_expense_report', 'mark_expense_report_paid', { payment_date: '2026-12-01', payment_reference: reference }, id);
+    accountant.user.action('hr_expense_report', 'mark_expense_report_paid', { payment_date: '2026-12-01', payment_reference: reference }, id);
 
   test('twice: the first payment stays on record', async () => {
     const { id } = await report('approved');

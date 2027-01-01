@@ -33,8 +33,8 @@ export const expenseFlows = [ExpenseReportApprovalFlow, ExpenseRequestApprovalFl
  * that decided a rule.
  *
  * It depends on the base package only. Nothing in the product compares an
- * expense with a standard, and finance's Mark as Paid records a payment: no
- * money moves. An expense, a report and a travel request each name a person,
+ * expense with a standard, and the accountant's Mark as Paid records a payment:
+ * no money moves. An expense, a report and a travel request each name a person,
  * and a seed cannot, so only the sample standards are seeded.
  */
 export const expenseStack: ObjectStackDefinition = defineStack({

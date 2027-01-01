@@ -45,8 +45,8 @@ export const EXPENSE_SOURCE_OPTIONS = [
 
 /**
  * An expense report's lifecycle (REQ-0011, hotcrm#2559): written, sent,
- * decided, paid back. Paid is recorded by finance once the money has gone
- * out; nothing here moves money.
+ * decided, paid back. Paid is recorded by the expense accountant once the
+ * money has gone out; nothing here moves money.
  */
 export const EXPENSE_REPORT_STATUS_OPTIONS = [
   { label: 'Draft', value: 'draft', color: '#94A3B8', kind: 'open' as const },

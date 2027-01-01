@@ -136,7 +136,7 @@ describe('a report that was sent keeps its amount', () => {
     expect(deleted.status).toBe(200);
     expect((await resubmit(spender, id)).status).toBe(200);
     expect(await decide(manager, id, 'approve')).toBe(200);
-    if (state === 'paid') await payAs(finance, id);
+    if (state === 'paid') await payAs(accountant, id);
     const restored = await call(admin, 'POST', `/data/hr_expense/recycle-bin/${deleted.body.recycleBinEntryId}/restore`);
     expect(restored.status, restored.text).toBe(200);
     expect(await report(id)).toMatchObject({ status: state, total_amount: 1000 });

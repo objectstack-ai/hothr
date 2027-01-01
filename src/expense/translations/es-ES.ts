@@ -65,7 +65,7 @@ export const esES: TranslationData = {
           message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, en Aprobaciones de la página de inicio, una vez enviado.',
           reasons: {
             decide: { message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, en Aprobaciones de la página de inicio, una vez enviado.' },
-            pay: { message: 'Finanzas marca un informe de gastos como pagado, con Marcar como pagado, una vez aprobado.' },
+            pay: { message: 'Un contable de gastos marca un informe de gastos como pagado, con Marcar como pagado, una vez aprobado.' },
             submit: { message: 'Un informe de gastos lo envía la persona que hizo el gasto, y nadie en su lugar.' },
           },
         },
@@ -78,7 +78,7 @@ export const esES: TranslationData = {
         RECORD_LOCKED: {
           message: 'Este informe de gastos ya no se puede cambiar.',
           reasons: {
-            approved: { message: 'El informe de gastos {{name}} está aprobado, así que ya no se puede cambiar. Finanzas lo marca como pagado.' },
+            approved: { message: 'El informe de gastos {{name}} está aprobado, así que ya no se puede cambiar. Un contable de gastos lo marca como pagado.' },
             paid: { message: 'El informe de gastos {{name}} está pagado, así que ya no se puede cambiar.' },
             in_review: { message: 'El informe de gastos {{name}} ya se envió y espera aprobación. Recupéralo para cambiarlo.' },
             moved: { message: 'El informe de gastos {{name}} cambió entretanto, así que no se guardó nada. Ábrelo de nuevo para ver su estado.' },
@@ -282,7 +282,7 @@ export const esES: TranslationData = {
             payment_reference: { label: 'Referencia del pago' },
           },
           refusals: {
-            FORBIDDEN: { message: 'Solo finanzas marca un informe de gastos como pagado, una vez aprobado.' },
+            FORBIDDEN: { message: 'Solo un contable de gastos marca un informe de gastos como pagado, una vez aprobado.' },
             VALIDATION_FAILED: {
               message: 'Abre el informe de gastos para marcarlo como pagado.',
               reasons: {
