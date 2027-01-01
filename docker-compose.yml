@@ -2,8 +2,8 @@
 #
 # Create a .env file next to this compose file (never committed) with
 # POSTGRES_PASSWORD / OS_AUTH_SECRET / OS_SECRET_KEY (generate secrets with
-# `openssl rand -hex 32`), then `docker compose up -d`. People who open HotHR at
-# any other address than http://localhost:8080 need it there as OS_BASE_URL.
+# `openssl rand -hex 32`), then `docker compose up -d`. If people open HotHR at
+# another address than http://localhost:8080, set it in .env as OS_BASE_URL.
 #
 # Docs: https://objectstack.ai/docs/deployment/self-hosting
 
