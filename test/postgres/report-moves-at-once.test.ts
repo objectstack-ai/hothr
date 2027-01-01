@@ -98,7 +98,7 @@ const openApprovals = async (record: string) => {
 };
 
 const SENT = { status: 'submitted', total: '40.00', expenses: 1 };
-const TITLE = '2026-11-02'; // the day of its expense
+const TITLE = 'user1 · 2026-11-02'; // the employee, the first one made, and the day of the expense
 const reportSent = [409, 'RECORD_LOCKED', `Expense report ${TITLE} has already been submitted and is waiting for approval. Recall it to change it.`];
 const tripSent = (name: string) => [409, 'RECORD_LOCKED', `Travel request ${name} has already been submitted and is waiting for approval. Recall it to change it.`];
 const onSentReport = (name: string) =>

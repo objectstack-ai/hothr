@@ -130,7 +130,7 @@ describe.each([
     });
     expect(answers[0].ok, JSON.stringify(answers[0])).toBe(true);
     expect(refusal(answers[1])).toEqual([
-      409, 'RECORD_LOCKED', `Expense ${name} is on report 2026-11-02, which is waiting for approval. Recall the report to change it.`,
+      409, 'RECORD_LOCKED', `Expense ${name} is on report user1 · 2026-11-02, which is waiting for approval. Recall the report to change it.`,
     ]);
     expect(left).toEqual([{ status: 'submitted', total: '40.00', expenses: [id] }]);
   });

@@ -70,6 +70,10 @@ export const en: TranslationData = {
         all_expenses: { label: 'All Expenses' },
         my_expenses: {
           label: 'My Expenses',
+          emptyState: {
+            title: 'No expenses yet',
+            message: 'Choose New Expense, enter what you spent and attach the receipt. Then choose Submit for Reimbursement on it.',
+          },
           bulkActions: {
             delete: { label: 'Delete', confirmLabel: 'Delete', confirmText: 'Delete {{count}} expense(s)? They go to the recycle bin, where an administrator can restore them.' },
           },
@@ -134,7 +138,13 @@ export const en: TranslationData = {
       },
       _views: {
         all_expense_reports: { label: 'All Expense Reports' },
-        my_expense_reports: { label: 'My Reports' },
+        my_expense_reports: {
+          label: 'My Reports',
+          emptyState: {
+            title: 'No expense reports yet',
+            message: 'Open Expenses and choose Submit for Reimbursement on what you spent. The report is made for you and appears here.',
+          },
+        },
         expense_reports_to_approve: {
           label: 'Reports to Approve',
           emptyState: {
@@ -211,7 +221,13 @@ export const en: TranslationData = {
       },
       _views: {
         all_travel_requests: { label: 'All Travel Requests' },
-        my_travel_requests: { label: 'My Travel Requests' },
+        my_travel_requests: {
+          label: 'My Travel Requests',
+          emptyState: {
+            title: 'No travel requests yet',
+            message: 'To ask before a trip, choose New Travel Request, then Submit. You can send expenses without one.',
+          },
+        },
         travel_requests_to_approve: {
           label: 'Requests to Approve',
           emptyState: {

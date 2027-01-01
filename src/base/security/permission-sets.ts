@@ -100,11 +100,15 @@ export const HrEmployeeSet = {
   },
 };
 
-/** Finance reads every expense, report and request, edits only its own, and keeps the standards. */
+/**
+ * Finance reads every expense, report and request, edits only its own, and keeps the
+ * standards. It exports the first three, to check a month in Excel. Nobody exports
+ * what is not named with `allowExport` in this file.
+ */
 const FINANCE = {
-  hr_expense: { ...FULL, viewAllRecords: true },
-  hr_expense_report: noCreate({ ...FULL, viewAllRecords: true }),
-  hr_expense_request: { ...FULL, viewAllRecords: true },
+  hr_expense: { ...FULL, viewAllRecords: true, allowExport: true },
+  hr_expense_report: noCreate({ ...FULL, viewAllRecords: true, allowExport: true }),
+  hr_expense_request: { ...FULL, viewAllRecords: true, allowExport: true },
   hr_expense_request_line: FULL,
   hr_expense_standard: { ...FULL, viewAllRecords: true, modifyAllRecords: true },
   ...COLLABORATION,

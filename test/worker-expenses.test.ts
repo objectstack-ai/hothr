@@ -194,11 +194,11 @@ describe('sending', () => {
     expect(reports[1]).toBe(reports[2]);
     const name = async (id: string): Promise<string> => String((await stored('hr_employee', id)).name);
     const own = await stored('hr_expense_report', reports[0]!);
-    expect(own).toMatchObject({ name: '2026-11-02', pay_to: 'mark', approver: boss.id });
+    expect(own).toMatchObject({ name: 'mark · 2026-11-02', pay_to: 'mark', approver: boss.id });
     expect(own.filed_for ?? null).toBeNull();
     const sams = await stored('hr_expense_report', reports[1]!);
     expect(sams).toMatchObject({ filed_for: managed, owner_id: mark.id, pay_to: await name(managed), approver: nina.id, total_amount: 60.5 });
-    expect(sams.name).toBe(`${await name(managed)}, 2026-11-02 – 2026-11-03`);
+    expect(sams.name).toBe(`${await name(managed)} · 2026-11-02 – 2026-11-03`);
     expect((await waiting(reports[3]!))!.asked, 'the filer is the manager: the filer\'s manager').toEqual(ids(boss));
     expect((await waiting(reports[4]!))!.asked, 'no manager: finance').toEqual(ids(finance, finance2));
 

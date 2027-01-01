@@ -2,6 +2,9 @@
 
 import { defineView } from '@objectstack/spec/ui';
 
+/** Offered to who may export, which is finance (`../../base/security/permission-sets.ts`). */
+const EXPORT = { formats: ['xlsx' as const, 'csv' as const] };
+
 /**
  * Travel request views (hotcrm#2578), in the HR app only:
  *
@@ -19,6 +22,7 @@ export const ExpenseRequestViews = defineView({
     label: 'All Travel Requests',
     userActions: { editInline: true },
     data: { provider: 'object', object: 'hr_expense_request' },
+    exportOptions: EXPORT,
     columns: [
       { field: 'request_number', width: 120 },
       { field: 'name', width: 240, link: true, pinned: 'left' },
@@ -40,11 +44,16 @@ export const ExpenseRequestViews = defineView({
       label: 'My Travel Requests',
       userActions: { editInline: true },
       data: { provider: 'object', object: 'hr_expense_request' },
+      exportOptions: EXPORT,
       columns: ['request_number', 'name', 'destination', 'start_date', 'end_date', 'estimated_amount', 'status'],
       filter: [
         { field: 'owner_id', operator: 'equals', value: '{current_user_id}' },
       ],
       sort: [{ field: 'start_date', order: 'desc' }],
+      emptyState: {
+        title: 'No travel requests yet',
+        message: 'To ask before a trip, choose New Travel Request, then Submit. You can send expenses without one.',
+      },
     },
 
     travel_requests_to_approve: {
@@ -53,6 +62,7 @@ export const ExpenseRequestViews = defineView({
       label: 'Requests to Approve',
       userActions: { editInline: true },
       data: { provider: 'object', object: 'hr_expense_request' },
+      exportOptions: EXPORT,
       columns: ['request_number', 'name', 'owner_id', 'destination', 'start_date', 'end_date', 'estimated_amount', 'status'],
       filter: [
         { field: 'approver', operator: 'equals', value: '{current_user_id}' },

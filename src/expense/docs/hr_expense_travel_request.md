@@ -70,8 +70,7 @@ nobody sets **Approved** or **Rejected** by hand.
 administrator included, so a request needs a second user who can approve it:
 your manager, a Finance Manager or an administrator. Until that person
 has been added, a submitted request waits in **Submitted** and nobody can
-decide it: recall it from **Approvals** on your home page, in the tab **Submitted by me**,
-and submit it again once they have been added.
+decide it: **Recall** it on its page, and submit it again once they have been added.
 
 ```metadata
 type: state_machine
@@ -79,8 +78,8 @@ object: hr_expense_request
 name: expense_request_status_progression
 ```
 
-- While it waits, the request is locked. You can **recall** it from
-  **Approvals** on your home page, in the tab **Submitted by me**; it goes back
+- While it waits, the request is locked. You can **Recall** it on its
+  page, or from **Approvals** on your home page, in the tab **Submitted by me**; it goes back
   to **Draft**.
 - **Rejected** sends it back, with what the approver wrote under **Reason for
   Rejection** on the request. Choose **Back to Draft**, change the plan and submit
@@ -143,4 +142,5 @@ it.
 
 You see your own requests, and the ones you are asked to approve. Finance sees
 every request in the view **All Travel Requests** and can change none that is not
-theirs.
+theirs. Only finance can export the list: see
+[Recording and Reports](./hr_expense_recording.md).
