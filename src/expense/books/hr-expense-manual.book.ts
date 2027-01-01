@@ -5,8 +5,8 @@ import { defineBook } from '@objectstack/spec';
 /**
  * The Expenses Manual (hotcrm#2556) — the module's own pages, from
  * `src/expense/docs/`. Built as the Order to Cash Manual is: a book of this
- * package, opened from the question mark at the top of every page, so the book
- * and its pages leave together when a tenant disables the module.
+ * package, listed under All documentation (the question mark at the top of a
+ * list, on a computer) and in no menu, so the book and its pages leave together when a tenant disables the module.
  */
 export const HrExpenseManual = defineBook({
   name: 'hr_expense_manual',

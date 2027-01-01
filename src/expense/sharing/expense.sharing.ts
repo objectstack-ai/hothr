@@ -9,8 +9,8 @@ import { P } from '@objectstack/spec';
  * report's approval names one (hotcrm#2559, `../objects/expense_report.hook.ts`):
  * the submitter's manager, or whoever that step is reassigned to
  * (`../flows/expense-approver-reassign.flow.ts`, hotcrm#2972). It re-materialises when that write changes the column; an empty
- * column shares with nobody. **To read, not to edit**: the approver decides in
- * the Inbox, and what was spent is the spender's to write. The rules keep their
+ * column shares with nobody. **To read, not to edit**: the approver decides
+ * under Approvals on the home page, and what was spent is the spender's to write. The rules keep their
  * `_edit` names, which a deployment stores. The column is emptied when the
  * report goes back to Draft (`../objects/expense_report.hook.ts`), so an
  * approver reads only what is before them or was decided by them. An expense

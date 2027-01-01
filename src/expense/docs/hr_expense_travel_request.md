@@ -70,8 +70,8 @@ nobody sets **Approved** or **Rejected** by hand.
 administrator included, so a request needs a second user who can approve it:
 your manager, a Finance Manager or an administrator. Until that person
 has been added, a submitted request waits in **Submitted** and nobody can
-decide it: recall it from **Approvals** on your home page, and submit it again once they have been
-added.
+decide it: recall it from **Approvals** on your home page, in the tab **Submitted by me**,
+and submit it again once they have been added.
 
 ```metadata
 type: state_machine
@@ -79,8 +79,9 @@ object: hr_expense_request
 name: expense_request_status_progression
 ```
 
-- While it waits, the request is locked. You can **recall** it from your
-  Approvals; it goes back to **Draft**.
+- While it waits, the request is locked. You can **recall** it from
+  **Approvals** on your home page, in the tab **Submitted by me**; it goes back
+  to **Draft**.
 - **Rejected** sends it back: move it to **Draft**, change the plan and submit
   it again.
 

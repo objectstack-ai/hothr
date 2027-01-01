@@ -12,7 +12,8 @@ import { HOTHR_ICON } from '../icon';
  * - One entry per object. Its other lists are views, switched at the top of the
  *   list, and a child object is reached from its parent's page.
  * - No entry for approvals (the home page has them, for everybody) and none for
- *   the manual (the question mark at the top of every page).
+ *   the manual: on a computer, the question mark at the top of a list has it; a
+ *   phone shows no question mark, and opens the manual only at `/_console/docs`.
  * - The groups are declared here, in the order of the menu: the app opens on the
  *   first entry of its own navigation, and a group that a module brings along
  *   comes after all of these.

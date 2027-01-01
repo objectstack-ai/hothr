@@ -10,8 +10,8 @@ type FlowEdge = Flow['edges'][number];
  * Expense report approval (REQ-0011,
  * hotcrm#2559; it replaces the per-expense approval hotcrm#2556 shipped).
  * Submitting a report opens an approval request for the submitter's manager
- * (`sys_user.manager_id` of the report's owner), who decides from the
- * approvals Inbox. A report totalling EXPENSE_FINANCE_REVIEW_AMOUNT or more
+ * (`sys_user.manager_id` of the report's owner), who decides under
+ * Approvals on the home page. A report totalling EXPENSE_FINANCE_REVIEW_AMOUNT or more
  * then goes to a Finance Manager as well. Each expense on the report follows its status
  * (`../objects/expense_report.hook.ts`).
  *
