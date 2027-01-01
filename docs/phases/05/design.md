@@ -1,6 +1,6 @@
 # Phase 5: expense figures, and asking an AI for them
 
-State: **draft, waits for the product owner.** ⛔ Until they agree, no card of it goes into the queue.
+State: **agreed.** The product owner (Jack, 2027-01-01) was given the four decisions below with their recommendations and answered 「同意」.
 
 Somebody asks "各部门报销了多少钱？", in an AI client that is connected to HotHR, and gets one number that is right, says what it counts, and holds
 only what this person may see. The same definitions serve later reports and dashboards, so a screen and an AI never disagree.
@@ -8,9 +8,7 @@ only what this person may see. The same definitions serve later reports and dash
 This phase adds ten measures in two datasets, a fixed set of 20 questions with their answers, and the tests for both. It adds no object, no field, no
 right and no screen. It renames one option of the category.
 
-## What the product owner decides
-
-Each has a recommendation, and the rest of this document follows it.
+## What the product owner decided
 
 1. **报销金额 is what employees paid themselves**, and 费用总额 is everything that was spent, with what the company paid. Over all time 报销金额
    = 待付款金额 + 已付款金额, and a report shows the same amount as 应报销. Within one month they do not add up, because each goes by its own day. The other
@@ -355,7 +353,7 @@ cover only the amounts they name.
 - Comparing with a budget. HotHR has none.
 - Asking in Japanese and Spanish: labels and descriptions are translated, but no further words are listed and no question is tested.
 
-## The cards, once this is agreed
+## The cards
 
 1. **Measures and their tests.** The two datasets, their translations, the label Transport · 交通, tests 1 to 3, and a page of the manual in each language that the manual has: what each
    number counts, and how to connect an AI client. Shared files: `src/expense/index.ts`, `src/expense/datasets/index.ts` (new), `src/expense/objects/_expense-picklists.ts`, `src/expense/translations/*`, the manual,
