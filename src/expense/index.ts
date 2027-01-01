@@ -7,6 +7,7 @@ import {
   SubmitForReimbursementAction, SubmitTripForReimbursementAction, SubmitExpenseReportAction, ReopenExpenseReportAction, MarkExpenseReportPaidAction,
   SubmitExpenseRequestAction, CancelExpenseRequestAction, CloseExpenseRequestAction,
 } from './actions';
+import { ExpensePaymentDataset, ExpenseSpendDataset } from './datasets';
 import { expenseStandards, expenseStandardsZhCN } from './data';
 import { ExpenseReportApprovalFlow, ExpenseRequestApprovalFlow, ExpenseApproverReassignFlow } from './flows';
 import { Expense, ExpenseReport, ExpenseRequest, ExpenseRequestLine, ExpenseStandard } from './objects';
@@ -60,6 +61,7 @@ export const expenseStack: ObjectStackDefinition = defineStack({
   sharingRules: [ExpenseApproverEditSharingRule, ExpenseReportApproverEditSharingRule, ExpenseRequestApproverEditSharingRule],
   flows: expenseFlows,
   books: [HrExpenseManual],
+  datasets: [ExpenseSpendDataset, ExpensePaymentDataset],
   skills: [ExpenseFilingSkill, ExpenseCheckSkill],
   data: [expenseStandards, expenseStandardsZhCN],
   translations: [ExpenseTranslations, withFlowStepEnglish(ExpenseFlowStepTranslations, expenseFlows)],
