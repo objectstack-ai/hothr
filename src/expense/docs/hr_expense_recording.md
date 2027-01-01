@@ -159,6 +159,19 @@ The date can't be in the future. This records the payment; it moves no money and
 nothing. A paid report can no longer be changed, and its expenses stay
 **Approved**.
 
+## Taking a list to Excel
+
+**Finance Managers** and **Expense Accountants** can export **Expenses**, **Expense
+Reports** and **Travel Requests** as a file, to check a month in Excel: open the
+list, set its filters, and choose **Export as CSV** from the menu **Export** or
+**Import / Export** above it. Excel opens the file. It holds the records and the
+columns of the list, for finance the records of everybody.
+
+Nobody else can export these lists: not employees, not managers, not HR. An
+administrator sees **Export** greyed out, with a link to the permission sets; the
+simplest way to let somebody export is to give them one of the two positions. Take care
+where the file is kept: HotHR does not guard it.
+
 ## Expense standards
 
 **Expense Standards**, in the HR app, lists the company's standards for
