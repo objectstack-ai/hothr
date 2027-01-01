@@ -80,7 +80,7 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     }
   });
 
-  it('adds who paid, the merchant, the receipt number and where the entry came from, none of them required', () => {
+  it('adds who paid, the merchant, the receipt number and where the entry came from; only who paid is required', () => {
     const fields = stackOf(EXPENSE_ID).objects[0].fields as Rec;
     const values = (name: string): string[] => (fields[name].options as Rec[]).map((o) => o.value);
     const byDefault = (name: string): string[] => (fields[name].options as Rec[]).filter((o) => o.default).map((o) => o.value);
@@ -92,7 +92,9 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     expect(byDefault('source')).toEqual(['manual']);
     expect(fields.merchant).toMatchObject({ type: 'text' });
     expect(fields.receipt_number).toMatchObject({ type: 'text' });
-    for (const name of ['paid_by', 'source', 'merchant', 'receipt_number']) expect(fields[name].required, name).toBeFalsy();
+    // hothr#5: an expense that names nobody would drop out of To Pay Back.
+    expect(fields.paid_by.required).toBe(true);
+    for (const name of ['source', 'merchant', 'receipt_number']) expect(fields[name].required, name).toBeFalsy();
     for (const name of ['currency', 'currency_code']) expect(fields[name], 'no currency field (REQ-0012)').toBeUndefined();
   });
 

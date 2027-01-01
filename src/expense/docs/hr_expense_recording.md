@@ -21,12 +21,16 @@ their **Inbox**, and finance marks it paid once you have been paid back.
 ## Recording an expense
 
 Open **My Expenses** in the **Expenses** app and choose **New**: the
-**Description**, the **Date**, the **Category**, the **Amount**, and, if you
-like, the **Merchant**, the **Receipt Number** and who **Paid By** (you, the
-default, or the company). Attach the receipt in the **Files** tab.
+**Description**, the **Date**, the **Category**, the **Amount**, who it was
+**Paid By** and, if you like, the **Merchant** and the **Receipt Number**.
+Attach the receipt in the **Files** tab.
 
-Amounts are in your organization's currency. Convert a receipt in another
-currency before you enter it.
+- **Amount** has at most two decimals: 33.33 is saved, 10.999 is refused. It
+  is in your organization's currency. Convert a receipt in another currency
+  before you enter it.
+- **Paid By** is always filled: the employee, which is you and the default, or
+  the company. It can't be cleared, because **To Pay Back** counts only what
+  an employee paid.
 
 **Source** says how the record arrived: typed by a person, written by an
 agent, or imported. It decides nothing.
@@ -129,7 +133,7 @@ one expense on it.
 An approved report appears under **Reports to Pay** for the **Finance
 Managers** and **Expense Accountants**. Once the employee has been paid back,
 finance chooses **Mark as Paid** and enters the date and, if there is one, the
-payment's reference. This records the payment; it moves no money and posts
+payment's reference. The date can't be in the future. This records the payment; it moves no money and posts
 nothing. A paid report can no longer be changed, and its expenses stay
 **Approved**.
 

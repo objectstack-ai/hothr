@@ -192,6 +192,7 @@ export const esES: TranslationData = {
       },
       _validations: {
         expense_status_progression: { message: 'Este cambio de estado no está permitido. Un gasto sigue a su informe: Borrador → Enviado → Aprobado o Rechazado, y vuelve a Borrador cuando el informe se recupera o se corrige.' },
+        expense_amount_decimals: { message: 'El importe admite como máximo dos decimales.' },
       },
       _actions: {
         submit_for_reimbursement: { label: 'Enviar para reembolso', successMessage: 'Enviado para reembolso. Síguelo en Mis informes.', refusals: submitRefusals },
@@ -272,7 +273,12 @@ export const esES: TranslationData = {
           },
           refusals: {
             FORBIDDEN: { message: 'Solo finanzas marca un informe de gastos como pagado, una vez aprobado.' },
-            VALIDATION_FAILED: { message: 'Abre el informe de gastos para marcarlo como pagado.' },
+            VALIDATION_FAILED: {
+              message: 'Abre el informe de gastos para marcarlo como pagado.',
+              reasons: {
+                future_date: { message: 'La fecha de «Pagado el» no puede ser futura. Indica el día en que se hizo el pago.' },
+              },
+            },
             RECORD_NOT_FOUND: { message: 'Este informe de gastos ya no existe.' },
             CONFLICT: { message: 'Solo un informe de gastos aprobado se marca como pagado. El informe de gastos {{name}} no está aprobado.' },
           },

@@ -26,6 +26,9 @@ import { hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/v
  * caller's language), so the body's sentence is read only when the report is
  * deleted between that load and the body's read. The case below stages exactly
  * that on the real engine. On the shipped app booted by `@objectstack/verify`.
+ *
+ * A Paid On in the future (hothr#5) is a reason under `VALIDATION_FAILED`, with a
+ * sentence of its own. What it refuses is in `test/expense-entry-rules.test.ts`.
  */
 
 type Rec = Record<string, any>;
@@ -218,14 +221,17 @@ describe('the catalogue and the packs', () => {
     expect(Object.keys(refusals)).toEqual([...CODES]);
     expect(CODES.map((code) => refusals[code].status)).toEqual([403, 400, 404, 409]);
     expect(CODES.map((code) => refusals[code].params ?? [])).toEqual([[], [], [], ['name']]);
+    expect(CODES.map((code) => Object.keys(refusals[code].reasons ?? {}))).toEqual([[], ['future_date'], [], []]);
     expect(refusals.CONFLICT.message).toBe('Only an approved expense report is marked as paid. Expense report {{name}} is not approved.');
   });
 
   it('throws nothing the catalogue does not declare', () => {
     const source = String(action.body.source);
     const thrown = [...source.matchAll(/code:\s*'([A-Z_]+)'/g)].map((m) => m[1]);
-    expect(thrown).toEqual([...CODES]);
-    expect(source.match(/\bthrow\b/g), 'every throw carries a declared code — a bare one answers 500').toHaveLength(CODES.length);
+    // One throw per code, and the payment date's, the one that carries a reason.
+    expect(thrown).toEqual([...CODES, 'VALIDATION_FAILED']);
+    expect([...source.matchAll(/reason:\s*'(\w+)'/g)].map((m) => m[1])).toEqual(['future_date']);
+    expect(source.match(/\bthrow\b/g), 'every throw carries a declared code — a bare one answers 500').toHaveLength(thrown.length);
   });
 
   it('carries every refusal in every locale the app ships, the report name where the sentence names it', () => {
@@ -236,6 +242,7 @@ describe('the catalogue and the packs', () => {
         const holes = [...String(rows[code].message).matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)].map((m) => m[1]);
         expect(holes, `${locale} ${code}`).toEqual(code === 'CONFLICT' ? ['name'] : []);
       }
+      expect(Object.keys(rows.VALIDATION_FAILED.reasons), locale).toEqual(['future_date']);
     }
   });
 });

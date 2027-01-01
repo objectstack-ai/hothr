@@ -192,6 +192,7 @@ export const zhCN: TranslationData = {
       },
       _validations: {
         expense_status_progression: { message: '不允许这样更改状态。费用跟随它的报销单：草稿 → 已提交 → 已批准或已驳回；报销单撤回或退回修改时，费用回到草稿。' },
+        expense_amount_decimals: { message: '金额最多两位小数。' },
       },
       _actions: {
         submit_for_reimbursement: { label: '提交报销', successMessage: '已提交报销，可以在「我的报销单」中查看进度。', refusals: submitRefusals },
@@ -272,7 +273,12 @@ export const zhCN: TranslationData = {
           },
           refusals: {
             FORBIDDEN: { message: '报销单获批准后，只有财务可以把它标记为已付款。' },
-            VALIDATION_FAILED: { message: '请打开报销单，再标记为已付款。' },
+            VALIDATION_FAILED: {
+              message: '请打开报销单，再标记为已付款。',
+              reasons: {
+                future_date: { message: '付款日期不能晚于今天。请填写实际付款的日期。' },
+              },
+            },
             RECORD_NOT_FOUND: { message: '这张报销单已不存在。' },
             CONFLICT: { message: '只有已批准的报销单可以标记为已付款。报销单{{name}}不是已批准状态。' },
           },
