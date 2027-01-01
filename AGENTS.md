@@ -46,7 +46,8 @@ own words, quoted on the card or the pull request with their date. ⛔ A session
 3. **Build.** The seat takes the next card, claims it and gives it a session of its own, which opens a draft PR and brings its checks to green.
 4. **Review** is the seat's, as the fleet's skill asks for it (`pm-dispatch`, below), with two differences. A PR that
    changes only documents or translations needs none: green checks are enough. A PR that changes who can see or do what, how an amount is computed,
-   deletes or renames an existing object or field, or crosses a platform major version gets a second one, by another fresh session.
+   deletes or renames an existing object or field, or crosses a platform major version gets a second one, by Fable in another fresh session. So does
+   any card that asks for it because the work is complex.
 5. **Merge.** When the review it needs has passed on the last commit and the checks are green, the seat marks the PR ready and lets it merge, squashed.
 6. **Findings go back to the queue** as cards. ⛔ A fault that lets somebody see or do what they may not is reported through *Security* → *Report a
    vulnerability*, never in a public issue or PR.
