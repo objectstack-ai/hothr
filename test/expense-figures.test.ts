@@ -13,9 +13,8 @@ type Rec = Record<string, any>;
  * the people of its demo company. ⛔ The numbers are written by hand from the
  * design's "Expected numbers", never read from the app.
  *
- * The reports are moved through their states by system writes, which leaves an
- * open approval behind. The design wants them submitted, approved and paid as
- * the people do, and the dates moved back afterwards (hothr#30).
+ * Each report goes through the app as the people do, and the system moves only
+ * its dates of submission and approval back afterwards.
  */
 const SPEND = 'hr_expense_spend';
 const PAYMENT = 'hr_expense_payment';
@@ -28,6 +27,7 @@ const DECEMBER = ['2026-12-01', '2026-12-31'];
 
 let stack: VerifyStack;
 const people: Record<string, Person> = {};
+const reportIds: Record<string, string> = {};
 
 const PEOPLE: [key: string, name: string, department: string | null, position: string | null][] = [
   ['zheng', '郑敏', 'finance', 'hr_finance_manager'],
@@ -59,6 +59,44 @@ const REPORTS: Record<string, Report> = {
   R12: { owner: 'sun', status: 'paid', submitted: '2026-10-30', approved: '2026-11-05', paid: '2026-11-12', lines: [['other', 120, 'employee', '2026-10-28']] },
 };
 
+const as = async (who: string, method: string, path: string, body?: Rec): Promise<Rec> => {
+  const response = await stack.apiAs(people[who].token, method, path, body);
+  const answer = (await response.json()) as Rec;
+  if (!response.ok) throw new Error(`${method} ${path} as ${who}: ${response.status} ${JSON.stringify(answer)}`);
+  return answer;
+};
+
+const spend = async (who: string, name: string, [category, amount, paid_by, expense_date]: Line) =>
+  String((await as(who, 'POST', '/data/hr_expense', { name, category, amount, paid_by, expense_date })).id);
+
+/** Takes a report through the app as the people of the table do, and only then moves its dates back as the system. */
+async function fileReport(name: string, r: Report) {
+  const ids: string[] = [];
+  for (const line of r.lines) ids.push(await spend(r.owner, `${name} ${line[0]}`, line));
+  const submitted = (await stack.actions.run('hr_expense', 'submit_for_reimbursement', { as: people[r.owner].token, params: { _selectedIds: ids } })) as Rec;
+  const id = String(submitted.id);
+  const decide = async (who: string, what: 'approve' | 'reject' | 'recall') => {
+    const open = await stack.rows('sys_approval_request', { record_id: id, status: 'pending' });
+    await as(who, 'POST', `/approvals/requests/${open[0]?.id}/${what}`, { comment: name });
+  };
+  if (r.status === 'draft') await decide(r.owner, 'recall');
+  if (r.status === 'rejected') await decide(r.approver!, 'reject');
+  if (r.approved) {
+    await decide(r.approver ?? 'zheng', 'approve');
+    // From 2,000 on finance decides as well.
+    if (r.approver && r.lines.reduce((sum, line) => sum + line[1], 0) >= 2000) await decide('zheng', 'approve');
+  }
+  if (r.paid) {
+    await stack.actions.run('hr_expense_report', 'mark_expense_report_paid', { as: people.he.token, recordId: id, params: { payment_date: r.paid } });
+  }
+  if (r.submitted) {
+    await systemUpdate(stack, 'hr_expense_report', {
+      id, submitted_date: `${r.submitted}T09:00:00.000Z`, ...(r.approved ? { approved_date: `${r.approved}T09:00:00.000Z` } : {}),
+    });
+  }
+  reportIds[name] = id;
+}
+
 async function setUpCompany() {
   for (const [key, name, , position] of PEOPLE) {
     people[key] = await signUpPerson(stack, `${key}@demo.test`, { name, ...(position ? { positions: [position] } : {}) });
@@ -86,25 +124,8 @@ async function setUpCompany() {
   await systemUpdate(stack, 'sys_user', { id: people.lin.id, manager_id: people.zhou.id });
   await systemUpdate(stack, 'sys_user', { id: people.chen.id, manager_id: people.wu.id });
 
-  for (const [name, r] of Object.entries(REPORTS)) {
-    const owner_id = people[r.owner].id;
-    const [report] = await stack.seed('hr_expense_report', [{ name, owner_id, organization_id, status: 'draft' }]);
-    for (const [category, amount, paid_by, expense_date] of r.lines) {
-      await stack.seed('hr_expense', [{ name: `${name} ${category}`, category, amount, paid_by, expense_date, owner_id, organization_id, hr_expense_report: report.id, status: 'draft' }]);
-    }
-    if (r.status === 'draft') continue;
-    const move = (doc: Rec) => systemUpdate(stack, 'hr_expense_report', { id: report.id, ...doc });
-    await move({ status: 'submitted' });
-    if (r.status === 'rejected') await move({ status: 'rejected' });
-    if (r.approved) await move({ status: 'approved' });
-    if (r.paid) await move({ status: 'paid', payment_date: r.paid });
-    await move({
-      approver: r.approver ? people[r.approver].id : null,
-      submitted_date: `${r.submitted}T09:00:00.000Z`,
-      ...(r.approved ? { approved_date: `${r.approved}T09:00:00.000Z` } : {}),
-    });
-  }
-  await stack.seed('hr_expense', [{ name: 'On no report', category: 'meals', amount: 99, paid_by: 'employee', expense_date: '2026-12-30', owner_id: people.lin.id, organization_id, status: 'draft' }]);
+  for (const [name, report] of Object.entries(REPORTS)) await fileReport(name, report);
+  await spend('lin', 'On no report', ['meals', 99, 'employee', '2026-12-30']);
 
   // 马力 moves to Sales after R11 was approved, and only then has 周宁 as the manager.
   await systemUpdate(stack, 'sys_user', { id: people.ma.id, manager_id: people.zhou.id });
@@ -140,6 +161,22 @@ beforeAll(async () => {
   await setUpCompany();
 }, 120_000);
 
+it('the demo company is the one of the design, and only the report that waits has an open approval', async () => {
+  const rows = await stack.rows('hr_expense_report', {});
+  expect(rows).toHaveLength(Object.keys(REPORTS).length);
+  const day = (value: unknown) => (value ? new Date(value as string).toISOString().slice(0, 10) : undefined);
+  for (const [name, r] of Object.entries(REPORTS)) {
+    const row = rows.find((one) => one.id === reportIds[name])!;
+    const stored = { owner: row.owner_id, status: row.status, approver: row.approver ?? undefined, approved: day(row.approved_date), paid: day(row.payment_date) };
+    expect(stored, name).toEqual({
+      owner: people[r.owner].id, status: r.status, approver: r.approver && people[r.approver].id, approved: r.approved, paid: r.paid,
+    });
+    if (r.submitted) expect(day(row.submitted_date), name).toBe(r.submitted);
+  }
+  const open = await stack.rows('sys_approval_request', { status: 'pending' });
+  expect(open.map((request) => request.record_id)).toEqual([reportIds.R4]);
+});
+
 const COMPANY = {
   expense_amount: 8446, travel_amount: 5585.5, pending_amount: 2400, reimbursement_amount: 5496, unpaid_amount: 2725.5, paid_amount: 2770.5,
   unpaid_report_count: 5, pending_report_count: 1, my_reimbursement_amount: 0, my_unpaid_amount: 0,
@@ -165,6 +202,19 @@ const TOTALS: Record<string, Record<string, number>> = {
     unpaid_report_count: 1, pending_report_count: 0, my_reimbursement_amount: 75.5, my_unpaid_amount: 75.5,
   },
   xu: Object.fromEntries(Object.keys(MEASURES).map((measure) => [measure, 0])),
+  // The design's table leaves out these three. They see their own only, so the numbers follow from their rows in its table of reports.
+  ma: {
+    expense_amount: 200, travel_amount: 0, pending_amount: 0, reimbursement_amount: 200, unpaid_amount: 200, paid_amount: 0,
+    unpaid_report_count: 1, pending_report_count: 0, my_reimbursement_amount: 200, my_unpaid_amount: 200,
+  },
+  chen: {
+    expense_amount: 2044, travel_amount: 0, pending_amount: 0, reimbursement_amount: 2044, unpaid_amount: 2044, paid_amount: 0,
+    unpaid_report_count: 1, pending_report_count: 0, my_reimbursement_amount: 2044, my_unpaid_amount: 2044,
+  },
+  sun: {
+    expense_amount: 380, travel_amount: 0, pending_amount: 0, reimbursement_amount: 380, unpaid_amount: 0, paid_amount: 380,
+    unpaid_report_count: 0, pending_report_count: 0, my_reimbursement_amount: 380, my_unpaid_amount: 0,
+  },
 };
 
 describe('the sum of each measure', () => {
@@ -234,6 +284,16 @@ describe('the words of a question', () => {
       })));
     }
     expect(wrong).toEqual([]);
+  });
+
+  it.each(['ja-JP', 'es-ES'])('each label in %s finds exactly its own measure', async (language) => {
+    const headers = { 'Accept-Language': language };
+    const measures = await catalogue(headers);
+    const answers = await Promise.all(measures.map((m) => ask('zheng', 'list_datasets', { terms: [m.label] }, headers)));
+    expect(answers.map((answer, n) => [measures[n].label, found(answer)])).toEqual(measures.map((m) => [m.label, [m.name]]));
+    // Each label is a translation, and not the English one that stands in for a missing one.
+    const english = new Set((await catalogue({})).map((m) => m.label));
+    expect(measures.filter((m) => english.has(m.label))).toEqual([]);
   });
 
   it.each([

@@ -232,8 +232,8 @@ Finance Managers, and the finance step (from 2,000) does not change it.
 
 **Setting it up.** A report that is written directly in its final state leaves an open approval behind, which no real company has; the scratch copy did that, and
 it does not touch these numbers. The setup of card 1 takes each report through the app as the people in the table (submit, approve or reject, mark paid) and only then
-moves the dates back as the system. 马力 gets a manager and moves after that. This order was not tried. If the app does not let the system move a date, the
-card comes back with what it found.
+moves the dates of submission and approval back as the system; finance enters the payment date. 马力 gets a manager and moves after that. Tried for card 1 (#30): the app
+allows it, every number stays, and the one approval left open is that of R4, which waits.
 
 ### Expected numbers
 

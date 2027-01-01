@@ -375,7 +375,7 @@ export const en: TranslationData = {
   books: {
     hr_expense_manual: {
       label: 'HotHR Expenses Manual',
-      description: 'Recording an expense with its receipt, asking before a trip, sending expenses on a report, who approves them, their payment back, and what an assistant does for you.',
+      description: 'Recording an expense with its receipt, asking before a trip, sending expenses on a report, who approves them, their payment back, what each figure counts, and what an assistant does for you.',
       groups: { expense: { label: 'Expenses' } },
     },
   },

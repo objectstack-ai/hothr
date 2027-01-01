@@ -164,7 +164,8 @@ with are samples: replace them with your own, or retire them.
 ## With an assistant
 
 Where your deployment runs the platform's assistant, or you connect your own
-agent over MCP, two skills teach it this module:
+agent over MCP, two skills teach it this module. How to connect one, and what it
+answers about amounts, is in [Figures and Asking an AI](./hr_expense_figures.md).
 
 - **Expense Filing**, for you as the person who spent: show it a receipt and
   it records the expense with **Source** Agent, checks for the same receipt

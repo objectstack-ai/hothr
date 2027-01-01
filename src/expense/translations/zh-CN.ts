@@ -501,7 +501,7 @@ export const zhCN: TranslationData = {
   books: {
     hr_expense_manual: {
       label: 'HotHR 费用报销手册',
-      description: '带票据录入费用、出差前申请、用报销单提交、由谁审批、如何报销给员工，以及助手能替你做什么。',
+      description: '带票据录入费用、出差前申请、用报销单提交、由谁审批、如何报销给员工、每个数字统计什么，以及助手能替你做什么。',
       groups: { expense: { label: '费用报销' } },
     },
   },
