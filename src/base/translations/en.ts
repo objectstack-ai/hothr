@@ -36,4 +36,24 @@ export const en: TranslationData = {
     hr_expense_accountant: { label: 'Expense Accountant', description: 'Reads every expense report and travel request, and keeps the expense standards.' },
     hr_specialist: { label: 'HR', description: 'Keeps the employee records, private details and bank accounts, and reads all of them in full.' },
   },
+  datasets: {
+    hr_headcount: {
+      label: 'Headcount that you can see',
+      description: 'Employees who work for the company now, with or without an account, as far as the person who asks may see them. HR, finance and administrators see everybody. A manager sees themselves and their direct reports, and anybody else only themselves: say that it is not the whole company then.',
+      dimensions: {
+        department: { label: 'Department', description: 'The department the employee belongs to today, without the departments below it.' },
+        employment_type: { label: 'Employment Type', description: 'Full-time, part-time, temporary or intern.' },
+      },
+      measures: {
+        headcount: { label: 'Headcount that you can see', description: 'The number of active employees that the person who asks may see. People who have left are not in it.' },
+      },
+    },
+  },
+  books: {
+    hr_employee_manual: {
+      label: 'HotHR Employee Records Manual',
+      description: 'The employee record, private details and bank account: who sees and changes what, somebody who joins or leaves, a first list from Excel, and how many people work here.',
+      groups: { employee: { label: 'Employee Records' } },
+    },
+  },
 };

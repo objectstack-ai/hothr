@@ -16,6 +16,21 @@ export const BaseFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
+      employee_copy_nightly: {
+        label: '夜间核对上级和部门',
+        nodes: {
+          start: { label: '开始（每天夜里）' },
+          get_employees: { label: '查找有账号的在职员工' },
+          each: { label: '逐个员工' },
+          one: { label: '一个员工' },
+          get_user: { label: '查找对应的用户' },
+          compare: { label: '有差别？' },
+          correct: { label: '更正员工' },
+          same: { label: '完成' },
+          refused: { label: '留到下一夜' },
+          end: { label: '结束' },
+        },
+      },
       bank_account_notice: {
         label: '通知：银行账户有改动',
         nodes: {
@@ -60,6 +75,21 @@ export const BaseFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
+      employee_copy_nightly: {
+        label: '上司と部門の夜間確認',
+        nodes: {
+          start: { label: '開始（毎晩）' },
+          get_employees: { label: 'アカウントのある在籍中の従業員を検索' },
+          each: { label: '従業員ごと' },
+          one: { label: '従業員一人' },
+          get_user: { label: 'そのユーザーを検索' },
+          compare: { label: '違いがあるか？' },
+          correct: { label: '従業員を修正' },
+          same: { label: '完了' },
+          refused: { label: '翌日の夜に再実行' },
+          end: { label: '終了' },
+        },
+      },
       bank_account_notice: {
         label: '通知：銀行口座の変更',
         nodes: {
@@ -101,6 +131,21 @@ export const BaseFlowStepTranslations: TranslationBundle = {
           get_employee: { label: 'Buscar el empleado' },
           check_employee: { label: '¿Es un empleado?' },
           write_employee: { label: 'Actualizar el empleado' },
+          end: { label: 'Fin' },
+        },
+      },
+      employee_copy_nightly: {
+        label: 'Revisión nocturna de responsable y departamento',
+        nodes: {
+          start: { label: 'Inicio (cada noche)' },
+          get_employees: { label: 'Buscar a los empleados activos con cuenta' },
+          each: { label: 'Cada empleado' },
+          one: { label: 'Un empleado' },
+          get_user: { label: 'Buscar su usuario' },
+          compare: { label: '¿Hay diferencias?' },
+          correct: { label: 'Corregir el empleado' },
+          same: { label: 'Listo' },
+          refused: { label: 'Queda para la noche siguiente' },
           end: { label: 'Fin' },
         },
       },

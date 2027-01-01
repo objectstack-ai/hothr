@@ -1,0 +1,101 @@
+---
+title: Employee Records — For HR and Administrators
+description: Giving the HR position, the first list from Excel, accounts, bank accounts, somebody who leaves, deleting and restoring, and what an AI assistant is handed.
+order: 2
+sources:
+  - object:hr_employee
+  - object:hr_employee_private
+  - object:hr_employee_bank_account
+---
+
+# Employee Records — For HR and Administrators
+
+## Who keeps the records
+
+An administrator gives the position **HR** to the people who keep the records. They read and
+change everybody's record, private details and bank account. Give it to somebody who
+does not also approve or pay expenses: together, the two let one person change an
+account and pay to it.
+
+Nobody in HR writes their own bank account or fills in their own user as **Account**. Another
+person in HR does, or for **Account** an administrator. With one person in HR, give the
+position to somebody else for that moment; they can read everybody's private details
+meanwhile.
+
+Whoever no longer holds the position reads only their own record from then on.
+
+## The first list, from Excel
+
+1. Create the departments first, under **Setup** → **Business Units**.
+2. Make an Excel file with one row for each person and the names of the fields in the first
+   row: **Employee Number**, **Name** and **Joined On** are required. **Department**, **Manager**, **Employment
+   Type**, **Job Title**, **Contract Ends On** and **Account** are optional. Write a department by its
+   name, and a manager or an account by the email address of the user.
+3. In **Employee Records**, choose **Import / Export** → **Import** (on a phone, **More actions** → **Import**), pick the file, and check which column goes
+   into which field.
+4. Choose **Validate data** before you import. Each row with a mistake is named, by its number in
+   the Excel file and with the reason, such as a number that another employee has. Correct it
+   there, or in the file.
+5. Import. The rows without a mistake are saved. **Download failed rows** gives you the others.
+
+Validating does not find everything: a row is judged again when it is saved. It is refused then
+when it has your own user as **Account**.
+
+For somebody with an account, the department and manager in the file are replaced by
+those of the user. Private details are created empty for each row; bank accounts are
+entered one by one.
+
+## Somebody with an account
+
+**Account** names the user a person signs in as. Filling it lets that person read the record.
+
+- **Set the manager and the department on the user first**: an administrator does so under **Setup** →
+  **Users**, with **Set Manager** and under **Business Units**. They replace what HR entered, and HR
+  cannot change them on the record while there is an account.
+- When an administrator changes them later, the record follows at once. Each night, at 20:00 UTC,
+  HotHR compares every active employee with their user and corrects what differs.
+- To put another user there, empty **Account** and save, then fill it. The former user
+  reads nothing of the record any more, and both get a notice.
+- Whoever entered the bank account's number on a record cannot become its **Account**. Delete the
+  bank account first, and let somebody else enter it again afterwards.
+
+## Bank accounts
+
+Only HR creates and changes them. An administrator is offered **New** and **Edit** and is refused
+on saving; they can delete one.
+
+Every change, deletion and restore is told to the employee and to all Finance Managers, without the
+number.
+
+## Somebody leaves
+
+Set **Status** to **Left** on the day, with the **Last Day**. The employee, their manager and finance
+see it at once, so don't set it ahead. The record stays. If they come back, set it to
+**Active** again.
+
+**Left does not switch off the account.** An administrator does that on the user.
+
+When an administrator hands the work of somebody who left to another person, the result names their
+employee record as failed. That is right: the record stays with the person it is
+about.
+
+## Deleting and restoring
+
+Delete a record only when it was created by mistake. Its private details go with it. A record
+with a bank account cannot be deleted: delete the bank account first.
+
+HotHR deletes nothing by itself. How long you have to keep the data of somebody who
+left, and when you must delete it, differs by country: ask your legal adviser. You can
+delete the private details or the bank account alone.
+
+What is deleted stays in the recycle bin for a time, 30 days unless your server is set otherwise.
+Right after deleting, choose **Undo**. Later, HR opens the recycle bin by its address, because
+it is in no menu: `/_console/apps/app.objectstack.hothr/component/data/recycle-bin`. A bank account is listed there by the
+name of the bank, not of the employee.
+
+## An AI assistant reads what you read
+
+An assistant that HR connects to HotHR reads document numbers and account numbers in full, as HR
+does, and **passes them to the AI service behind it**. Connect one only if your company
+allows that service to hold such data. For anybody else the numbers stay masked, except account
+numbers for an Expense Accountant.
