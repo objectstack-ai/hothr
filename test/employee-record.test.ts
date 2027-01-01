@@ -192,6 +192,15 @@ describe('who reads what', () => {
     }
   });
 
+  it('nor to somebody without any position, who reads their own bank account', async () => {
+    const nobody = await signUpPerson(verify, 'nobody@employee-record.test', { name: 'No Position' });
+    const made = (await call(hr, 'POST', EMPLOYEE, { employee_number: 'NP1', name: 'No Position', hire_date: '2026-01-05', user: nobody.id })).body;
+    expect((await call(hr, 'POST', BANK, { employee: made.id, account_holder: 'No Position', bank_name: 'Example Bank', account_number: '0000111122224567' })).status).toBe(201);
+    const shown = (await call(nobody, 'GET', BANK)).body.records as Rec[];
+    expect(shown.map((row) => String(row.account_number).slice(-4))).toEqual(['4567']);
+    for (const field of ['number_entered_by', 'restored_at', 'owner_id']) expect(shown[0]).not.toHaveProperty(field);
+  });
+
   it('no finance manager reads account numbers in full, and HR alone document numbers', () => {
     const sets = verify.metadata.items<Rec>('permission').filter((s) => String(s.name).startsWith('hr_'));
     const holders = (capability: string): string[] => sets.filter((s) => (s.systemPermissions ?? []).includes(capability)).map((s) => s.name).sort();

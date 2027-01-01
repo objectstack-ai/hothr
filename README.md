@@ -13,6 +13,9 @@ no CRM or ERP needed.
 - **Payment back**: the expense accountant marks an approved report as paid, with the date and reference. This records the payment and moves no money.
 - **Travel requests**: ask before a trip, with the itinerary and an estimate. Reports for the trip are read against the estimate.
 - **Expense standards**: the company's limits, kept by finance. They are advice and block nothing.
+- **Employee records**: one for everybody who works for the company, with or without an account, with private details and a bank account that only
+  the person, HR and, for the bank account, the expense accountant see; an administrator sees both with the numbers masked. The first list comes from Excel.
+- **Figures with one definition each**: what was spent, what is owed, and how many people work here, as far as the reader may see.
 - **For an AI assistant**: two skills, to file expenses from receipts and to check a report. Neither approves anything.
 - English, Simplified Chinese, Japanese and Spanish.
 
@@ -21,12 +24,13 @@ no CRM or ERP needed.
 | Employee | record and submit their own expenses and trips, and decide what is sent to them as a manager |
 | Finance Manager | read every report and request, sign off large reports, keep the standards |
 | Expense Accountant | read every report and request, mark reports paid, their own too, keep the standards |
+| HR | keep the employee records, private details and bank accounts, and read all of them |
 
 Every other member can record and submit their own, but not delete them or attach a receipt.
 
 ## Not here yet
 
-The employee record, filing for someone who has no account, leave, and checklists for joining and leaving: see the
+Filing for someone who has no account, leave, and checklists for joining and leaving: see the
 [roadmap](docs/ROADMAP.md). A customer on a report or a trip is text, with no link to HotCRM.
 
 ## Run it
