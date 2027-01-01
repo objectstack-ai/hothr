@@ -9,7 +9,7 @@ type Flow = Automation.Flow;
  *
  * Setting a travel request to Submitted opens an approval request for the
  * traveler's manager (`sys_user.manager_id` of the request's owner), who
- * decides from the approvals Inbox. Shaped as the expense's manager path
+ * decides under Approvals on the home page. Shaped as the expense's manager path
  * (`./expense-report-approval.flow.ts`, the report's) is, which carries the notes: the manager
  * stamped into `approver` first, the approval node with `lockRecord` and
  * `first_response`, `runAs: 'system'`, a recall told apart from a rejection

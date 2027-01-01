@@ -87,8 +87,8 @@ administrator included, so a report needs a second user who can approve it:
 your manager, a Finance Manager or an administrator. A total of
 **2,000** or more also needs a Finance Manager or an administrator. Until
 that person has been added, a submitted report waits in **Submitted** and
-nobody can decide it: recall it from **Approvals** on your home page, and submit
-it again once they have been added.
+nobody can decide it: recall it from **Approvals** on your home page, in the tab
+**Submitted by me**, and submit it again once they have been added.
 
 The approver is written into the report's **Approver**, and the report
 appears under **Approvals** on their home page; they can open each expense on
@@ -104,7 +104,8 @@ not submit it for them. The approver reads the report and its expenses and
 cannot change them. Once the report is back in **Draft**, they no longer open
 it, until it is sent to them again.
 
-- **Recall** the report from your Approvals while it waits: it goes back to
+- **Recall** the report while it waits, from **Approvals** on your home page,
+  in the tab **Submitted by me**: it goes back to
   **Draft** with its expenses, which you can change again. **Submit** sends
   it again.
 - **Rejected** sends it back. **Back to Draft** reopens it, its expenses with

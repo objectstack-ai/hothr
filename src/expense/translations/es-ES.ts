@@ -51,6 +51,7 @@ export const esES: TranslationData = {
         RECORD_LOCKED: {
           message: 'Este gasto está en un informe ya enviado, así que no se puede cambiar.',
           reasons: {
+            on_report: { message: 'El gasto {{name}} ya está en un informe de gastos.' },
             in_review: { message: 'El gasto {{name}} está en el informe {{report}}, que espera aprobación. Recupera el informe para cambiarlo.' },
             rejected: { message: 'El gasto {{name}} está en el informe {{report}}, que fue rechazado. Devuelve el informe a Borrador para corregirlo.' },
             decided: { message: 'El gasto {{name}} está en el informe {{report}}, que ya fue aprobado, así que no se puede cambiar.' },

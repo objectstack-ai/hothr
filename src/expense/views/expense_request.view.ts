@@ -3,13 +3,13 @@
 import { defineView } from '@objectstack/spec/ui';
 
 /**
- * Travel request views (hotcrm#2578), in the Expenses app only:
+ * Travel request views (hotcrm#2578), in the HR app only:
  *
  *   • All Travel Requests — every request the reader may see, newest trip
  *     first (finance, and the sets that read every expense, read them all).
  *   • My Travel Requests — the reader's own.
  *   • Requests to Approve — submitted ones stamped with the reader as approver.
- *     In no menu since hotcrm#3024 (option G): approvers work from the
+ *     In no menu since hotcrm#3024 (option G): approvers work from
  *     Approvals; the view stays and still opens from its address.
  */
 export const ExpenseRequestViews = defineView({

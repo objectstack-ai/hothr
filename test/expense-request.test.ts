@@ -289,19 +289,25 @@ describe('the travel request and the module switches (hotcrm#2578)', () => {
   // stack cases.
   it('leaves with the expense module, and the rest of the app keeps working', async () => {
     const id = await fileAndApprove();
-    expect((await verify.apiAs(admin, 'PATCH', `${pkg(EXPENSE_ID)}/disable`)).status).toBe(200);
-    try {
-      expect((await verify.apiAs(admin, 'GET', '/meta/object/hr_expense_request')).status).toBe(404);
+    /** The objects the entries of the HR app open, as the server answers them. */
+    const entries = async (): Promise<unknown[]> => {
       const app = await verify.apiAs(admin, 'GET', '/meta/app/hr_hothr');
       expect(app.status, 'the app stays').toBe(200);
       const served = (await app.json()) as Rec;
-      const left = walk(((served.item ?? served.data ?? served).navigation ?? []) as Rec[]).map((i) => i.objectName);
-      expect(left.filter((name) => String(name).startsWith('hr_expense')), 'its entries go with the module').toEqual([]);
+      return walk(((served.item ?? served.data ?? served).navigation ?? []) as Rec[]).map((i) => i.objectName);
+    };
+    const all = ['hr_expense', 'hr_expense_report', 'hr_expense_report', 'hr_expense_request', 'hr_expense_standard'];
+    expect(await entries(), 'switched on').toEqual(all);
+    expect((await verify.apiAs(admin, 'PATCH', `${pkg(EXPENSE_ID)}/disable`)).status).toBe(200);
+    try {
+      expect((await verify.apiAs(admin, 'GET', '/meta/object/hr_expense_request')).status).toBe(404);
+      expect(await entries(), 'its entries go with the module').toEqual([]);
       expect((await verify.apiAs(admin, 'GET', '/meta/position/hr_employee')).status, 'the base package stays').toBe(200);
       expect((await verify.apiAs(admin, 'GET', `/data/sys_user/${traveler.id}`)).status).toBe(200);
     } finally {
       expect((await verify.apiAs(admin, 'PATCH', `${pkg(EXPENSE_ID)}/enable`)).status).toBe(200);
     }
+    expect(await entries(), 'switched on again').toEqual(all);
     expect((await verify.rows('hr_expense_request', { id }))[0]!.status, 'the request is kept').toBe('approved');
   }, 60_000);
 });
