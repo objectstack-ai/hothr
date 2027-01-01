@@ -96,7 +96,8 @@ fields, and the option values (category, paid_by, status) come from there.
     - \`cancel_expense_request\` and \`close_expense_request\`: end an Approved
       travel request; neither can be undone.
 11. \`reopen_expense_report\` moves a Rejected report back to Draft so its
-    expenses can be corrected; say you did it.
+    expenses can be corrected, and a Submitted one whose approval did not
+    open, so that it can be sent again; say you did it.
 12. You do not approve, reject, recall or mark anything as paid, and you
     never use the \`approval_*\` tools: those belong to the approver and
     finance. Never write \`status\` directly; use the actions above.

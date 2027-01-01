@@ -93,6 +93,7 @@ const expenseRequestDecisionGuard: Hook = {
       }
     }
     if (ctx.event === 'beforeUpdate' && status !== previous.status && (status === 'draft' || status === 'submitted')) input.approver = null;
+    if (ctx.event === 'beforeUpdate' && status !== previous.status && status === 'submitted') input.rejection_reason = null;
     if (person && status === 'submitted' && status !== previous.status) {
       const owner = previous.owner_id ?? input.owner_id;
       const ownerId = String((owner && typeof owner === 'object' ? (owner as { id?: unknown }).id : owner) ?? '');

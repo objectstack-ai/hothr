@@ -91,9 +91,13 @@ const NOT_RECALLED = {
 };
 
 const rejectEdges = (node: keyof typeof RECALLED, prefix: string): FlowEdge[] => [
-  { id: `${prefix}_reject`, source: node, target: 'mark_rejected', type: 'conditional', label: 'reject', condition: NOT_RECALLED[node] },
+  { id: `${prefix}_reject`, source: node, target: 'get_rejection', type: 'conditional', label: 'reject', condition: NOT_RECALLED[node] },
   { id: `${prefix}_recall`, source: node, target: 'back_to_draft', type: 'conditional', label: 'reject', condition: RECALLED[node] },
 ];
+
+/** The step that rejected, and what was written there, for the submitter to read on the report. */
+const REJECTED_STEP = cel`has(vars.finance_review) && has(vars.finance_review.requestId) ? vars.finance_review.requestId : vars.approver_review.requestId`;
+const REASON = cel`has(vars.rejection) && vars.rejection != null && has(vars.rejection.comment) ? vars.rejection.comment : null`;
 
 /** Whether the submitter has a manager on their user record. */
 const HAS_MANAGER = P`has(vars.ownerRecord) && vars.ownerRecord != null
@@ -249,8 +253,17 @@ export const ExpenseReportApprovalFlow: Flow = {
       config: { objectName: 'hr_expense_report', filter: { id: cel`record.id` }, fields: { status: 'approved' } },
     },
     {
+      id: 'get_rejection', type: 'get_record', label: 'Get the Reason',
+      config: {
+        objectName: 'sys_approval_action',
+        filter: { request_id: REJECTED_STEP, action: 'reject' },
+        fields: ['comment'],
+        outputVariable: 'rejection',
+      },
+    },
+    {
       id: 'mark_rejected', type: 'update_record', label: 'Mark Rejected',
-      config: { objectName: 'hr_expense_report', filter: { id: cel`record.id` }, fields: { status: 'rejected' } },
+      config: { objectName: 'hr_expense_report', filter: { id: cel`record.id` }, fields: { status: 'rejected', rejection_reason: REASON } },
     },
     {
       id: 'back_to_draft', type: 'update_record', label: 'Back to Draft (recalled)',
@@ -292,6 +305,7 @@ export const ExpenseReportApprovalFlow: Flow = {
     { id: 'e_finance_approve', source: 'finance_review', target: 'mark_approved', type: 'default', label: 'approve' },
     ...rejectEdges('finance_review', 'e_finance'),
     { id: 'e_approved_end', source: 'mark_approved', target: 'end', type: 'default' },
+    { id: 'e_rejection', source: 'get_rejection', target: 'mark_rejected', type: 'default' },
     { id: 'e_rejected_end', source: 'mark_rejected', target: 'end', type: 'default' },
     { id: 'e_draft_end', source: 'back_to_draft', target: 'end', type: 'default' },
   ],
