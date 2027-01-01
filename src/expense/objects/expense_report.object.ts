@@ -215,8 +215,9 @@ export const ExpenseReport = ObjectSchema.create({
       description: 'What a check found, for the approver to read.',
     }),
 
-    payment_date: Field.date({ label: 'Paid On', group: 'payment' }),
-    payment_reference: Field.text({ label: 'Payment Reference', group: 'payment', maxLength: 100 }),
+    // Written by Mark as Paid, never by hand.
+    payment_date: Field.date({ label: 'Paid On', group: 'payment', readonly: true }),
+    payment_reference: Field.text({ label: 'Payment Reference', group: 'payment', maxLength: 100, readonly: true }),
   },
 
   validations: [

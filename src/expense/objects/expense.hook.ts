@@ -28,6 +28,16 @@ import type { HookApi } from '../../base/objects/_hook-api';
  * would change what the approver decides or what was paid back, and could
  * leave a report waiting for approval with nothing on it.
  *
+ * **The report's status decides, never the expense's own** (that follows the
+ * report a moment later), and the report is read as the system, whoever writes.
+ *
+ * An expense deleted from a draft report leaves the report first, so the recycle
+ * bin keeps it on no report: a restore runs no hook, and the report may have
+ * been sent or paid since.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#47668: the expense's attachments follow
+ * the platform's own rule until an object can hold them with its record.
+ *
  * Judged on a person's write; the report's approval, Submit for
  * Reimbursement, the report's return to Draft on its delete and an import
  * write as the platform, and pass. The reference clear on a report's delete
@@ -38,6 +48,7 @@ const expenseLineLock: Hook = {
   object: 'hr_expense',
   events: ['beforeUpdate', 'beforeDelete'],
   priority: 100,
+  runAs: 'system',
   refusals: {
     RECORD_LOCKED: {
       message: 'This expense is on a report that has been sent, so it can no longer be changed.',
@@ -50,7 +61,7 @@ const expenseLineLock: Hook = {
       },
     },
   },
-  description: 'Keep an expense on a sent report as the report sent it: a person cannot change or delete it until the report is back to Draft.',
+  description: 'Keep an expense on a sent report as the report sent it: a person cannot change or delete it until the report is back to Draft. One deleted from a draft report leaves the report first.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope (hotcrm#1075), repeated in every handler that refuses: a
     // lowered body has no module scope and `extractHookBody` THROWS on an import.
@@ -81,16 +92,21 @@ const expenseLineLock: Hook = {
     if (!person) return;
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     const reportId = refId(previous.hr_expense_report);
-    const status = String(previous.status ?? 'draft');
-    if (!reportId || status === 'draft') return;
+    if (!reportId) return;
     const api = ctx.api as HookApi | undefined;
     const report = api
       ? await api.object('hr_expense_report').findOne({ where: { id: reportId }, fields: ['name', 'status'] })
       : null;
-    const reportStatus = String(report?.status ?? status);
+    const reportStatus = String(report?.status ?? 'draft');
     const name = String(previous.name ?? '');
     const reportName = String(report?.name ?? '');
-    if (reportStatus === 'draft') return;
+    if (reportStatus === 'draft') {
+      if (ctx.event === 'beforeDelete' && api && previous.id) {
+        const id = String(previous.id);
+        await api.object('hr_expense').update({ id, hr_expense_report: null }, { where: { id } });
+      }
+      return;
+    }
     if (reportStatus === 'submitted') {
       throw Object.assign(refuse(
         `Expense ${name} is on report ${reportName}, which is waiting for approval. Recall the report to change it.`,

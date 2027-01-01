@@ -14,6 +14,7 @@ type Doc = Record<string, unknown>;
 export interface HookQuery {
   where?: Doc;
   fields?: string[];
+  orderBy?: Array<{ field: string; order: 'asc' | 'desc' }>;
   top?: number;
 }
 

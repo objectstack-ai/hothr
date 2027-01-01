@@ -9,6 +9,8 @@ import type { Hook, HookContext } from '@objectstack/spec/data';
  * status is refused, so nobody approves a trip by editing the record; an
  * administrator may, to repair a request whose approval cannot run.
  *
+ * Only the traveler submits it, and a draft has no approver, as on the report.
+ *
  * Cancelled and Closed are the traveler's own, one click each
  * (`../actions/expense-request.actions.ts`); the state machine on the object
  * allows them from Approved only.
@@ -19,9 +21,12 @@ const expenseRequestDecisionGuard: Hook = {
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 100,
   refusals: {
-    FORBIDDEN: { message: 'A travel request is approved or rejected by its approver, from their Inbox, once it is submitted.', status: 403 },
+    FORBIDDEN: {
+      message: 'A travel request is approved or rejected by its approver, from their Inbox, once it is submitted.', status: 403,
+      reasons: { submit: { message: 'A travel request is submitted by its traveler, and by nobody for them.' } },
+    },
   },
-  description: 'Leave the decision on a travel request to its approval: a person cannot set Approved or Rejected by hand.',
+  description: 'Leave the decision on a travel request to its approval: a person cannot set Approved or Rejected by hand. Only the traveler submits, and a draft has no approver.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope (hotcrm#1075), repeated in every handler that refuses: a
     // lowered body has no module scope and `extractHookBody` THROWS on an import.
@@ -46,6 +51,14 @@ const expenseRequestDecisionGuard: Hook = {
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
     const status = input.status;
+    if (ctx.event === 'beforeUpdate' && status !== previous.status && (status === 'draft' || status === 'submitted')) input.approver = null;
+    if (person && status === 'submitted' && status !== previous.status) {
+      const owner = previous.owner_id ?? input.owner_id;
+      const ownerId = String((owner && typeof owner === 'object' ? (owner as { id?: unknown }).id : owner) ?? '');
+      if (ownerId && ownerId !== String(ctx.user?.id)) {
+        throw Object.assign(refuse('A travel request is submitted by its traveler, and by nobody for them.', 'FORBIDDEN', 403), { reason: 'submit' });
+      }
+    }
     if (person && (status === 'approved' || status === 'rejected') && status !== previous.status) {
       const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
       const positions = (ctx.session?.positions ?? []) as string[];

@@ -94,6 +94,11 @@ hands it on, the person it goes to becomes the **Approver** of the report and
 of each expense on it, and can open them whether or not they manage you.
 While the report waits, it and its expenses are locked.
 
+Only the person who spent the money submits the report; an administrator does
+not submit it for them. The approver reads the report and its expenses and
+cannot change them. Once the report is back in **Draft**, they no longer open
+it, until it is sent to them again.
+
 - **Recall** the report from your Inbox while it waits: it goes back to
   **Draft** with its expenses, which you can change again. **Submit** sends
   it again.
@@ -103,7 +108,8 @@ While the report waits, it and its expenses are locked.
   can, to repair a report whose approval cannot run.
 
 Only a draft report can be deleted. Its expenses stay, free to be submitted
-again.
+again. An expense deleted from a draft report leaves the report: restored from
+the recycle bin, it is a draft on no report.
 
 An administrator can also delete a report that is waiting for approval or was
 rejected, to repair. It goes back to **Draft** before it is deleted, and its
