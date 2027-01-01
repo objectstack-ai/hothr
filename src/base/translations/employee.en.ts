@@ -19,13 +19,14 @@ export const employee = {
         },
         department: { label: 'Department', help: 'Of somebody with an account, an administrator sets it on the user.' },
         manager: { label: 'Manager', help: 'Of somebody with an account, an administrator sets it on the user.' },
+        expense_filer: { label: 'Filer', help: 'Who enters this person\'s expenses, as they have no account. Not somebody in HR.' },
         employment_type: {
           label: 'Employment Type',
           options: { full_time: 'Full-time', part_time: 'Part-time', temporary: 'Temporary', intern: 'Intern' },
         },
         job_title: { label: 'Job Title' },
         hire_date: { label: 'Joined On' },
-        contract_end_date: { label: 'Contract Ends On', help: 'Empty for a contract without an end. The person, their manager and HR can read it.' },
+        contract_end_date: { label: 'Contract Ends On', help: 'Empty for a contract without an end. The person, their manager, their filer and HR can read it.' },
         status: {
           label: 'Status',
           help: 'Left does not switch off the account; an administrator does that on the user.',
@@ -39,6 +40,8 @@ export const employee = {
       _relatedLists: {
         hr_employee_bank_account: { label: 'Bank Account' },
         hr_employee_private: { label: 'Private Details' },
+        hr_expense: { label: 'Filed Expenses' },
+        hr_expense_report: { label: 'Filed Reports' },
       },
       _views: {
         all_employees: { label: 'All Employees' },
@@ -46,6 +49,10 @@ export const employee = {
         my_team: {
           label: 'My Team',
           emptyState: { title: 'Nobody reports to you', message: 'People whose manager you are appear here.' },
+        },
+        i_file_for: {
+          label: 'Workers I File For',
+          emptyState: { title: 'You file for nobody', message: 'HR names who files the expenses of a worker without an account.' },
         },
         my_record: {
           label: 'My Record',

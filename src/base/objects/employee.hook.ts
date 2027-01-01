@@ -16,6 +16,10 @@ import type { HookApi } from './_hook-api';
  *   record, for the same reason.
  * - While it is filled, every write takes manager and department from the user.
  *   `../flows/employee-follows-user.flow.ts` makes such a write when they change.
+ * - The filer (docs/phases/03/design.md) is for a record without an account, has an
+ *   employee record of their own, and does not hold the HR position: HR enters the
+ *   worker, their manager and bank account, so one person could invent a worker and
+ *   be paid. Filling Account empties the field.
  */
 const employeeRules: Hook = {
   name: 'employee_rules',
@@ -24,18 +28,20 @@ const employeeRules: Hook = {
   priority: 100,
   runAs: 'system',
   refusals: {
-    FORBIDDEN: { message: 'Nobody fills or empties Account with their own user. Another HR person or an administrator does it.', status: 403, reasons: { self: { message: 'Nobody fills or empties Account with their own user. Another HR person or an administrator does it.' } } },
+    FORBIDDEN: { message: 'Nobody fills or empties Account with their own user. Another HR person or an administrator does it.', status: 403, reasons: { self: { message: 'Nobody fills or empties Account with their own user. Another HR person or an administrator does it.' }, filer_hr: { message: 'Somebody with the HR position cannot be the filer. Choose somebody else.' } } },
     CONFLICT: {
       message: 'Empty Account and save first. Then fill it with the other user.',
       status: 409,
       reasons: {
         replace: { message: 'Empty Account and save first. Then fill it with the other user.' },
         entered: { message: 'This user entered the bank account number on this record. Delete the bank account first, and let somebody else enter it afterwards.' },
+        filer_account: { message: 'This person has an account and files their own expenses. A filer is only for somebody without an account.' },
+        filer_record: { message: 'The filer needs an employee record of their own, with their account on it.' },
         on_user: { message: 'This person has an account. An administrator sets the manager and department on the user.' },
       },
     },
   },
-  description: 'Guard who links a user to an employee record, and copy that user\'s manager and department.',
+  description: 'Guard who links a user to an employee record and who files for somebody without one, and copy that user\'s manager and department.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope, repeated in every handler that refuses: a lowered body
     // has no module scope.
@@ -71,8 +77,20 @@ const employeeRules: Hook = {
       if (touched) throw refuse('This person has an account. An administrator sets the manager and department on the user.', 'CONFLICT', 409, 'on_user');
     }
 
+    const filer = 'expense_filer' in input ? idOf(input.expense_filer) : null;
+    if (person && filer && filer !== idOf(previous.expense_filer)) {
+      if (user) throw refuse('This person has an account and files their own expenses. A filer is only for somebody without an account.', 'CONFLICT', 409, 'filer_account');
+      if (await api.object('sys_user_position').findOne({ where: { user_id: filer, position: 'hr_specialist' }, fields: ['id'] })) {
+        throw refuse('Somebody with the HR position cannot be the filer. Choose somebody else.', 'FORBIDDEN', 403, 'filer_hr');
+      }
+      if (!(await api.object('hr_employee').findOne({ where: { user: filer }, fields: ['id'] }))) {
+        throw refuse('The filer needs an employee record of their own, with their account on it.', 'CONFLICT', 409, 'filer_record');
+      }
+    }
+
     input.owner_id = user;
     if (user) {
+      input.expense_filer = null;
       const account = await api.object('sys_user').findOne({ where: { id: user }, fields: ['manager_id', 'primary_business_unit_id'] });
       input.manager = account?.manager_id ?? null;
       input.department = account?.primary_business_unit_id ?? null;

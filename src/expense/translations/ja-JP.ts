@@ -18,6 +18,9 @@ const submitRefusals = {
       nothing_selected: { message: '精算を申請する経費を選択してください。' },
       expense_on_report: { message: '経費 {{name}} はすでに経費精算書に含まれています。' },
       expense_approved: { message: '経費 {{name}} はすでに承認済みです。' },
+      not_filer: { message: '経費 {{name}} は {{worker}} のものです。あなたは {{worker}} の代行者ではなくなったため、削除だけができます。' },
+      hr_position: { message: '人事の役職を持つ人は、ほかの人の経費を提出できません。' },
+      trip_for_worker: { message: '経費 {{name}} は {{worker}} のものです。出張の精算に含められるのは自分の経費だけです。' },
       request_unavailable: { message: '選択した出張申請はあなたのものではないか、すでに存在しません。' },
       request_cancelled: { message: '出張申請 {{request}} は取り消されているため、新しい経費精算書は受け付けません。' },
       request_closed: { message: '出張申請 {{request}} は完了しているため、新しい経費精算書は受け付けません。' },
@@ -59,6 +62,18 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    expense_filed_for: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'あなたはこの従業員の経費の代行者ではありません。代行者は人事が従業員レコードで指定します。',
+          reasons: {
+            not_filer: { message: 'あなたはこの従業員の経費の代行者ではありません。代行者は人事が従業員レコードで指定します。' },
+            hr_position: { message: '人事の役職を持つ人は、ほかの人の経費を登録できません。' },
+          },
+        },
+        CONFLICT: { message: '「対象の従業員」は登録時に決まり、変更できません。経費を削除して登録し直してください。' },
+      },
+    },
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
@@ -67,6 +82,8 @@ export const jaJP: TranslationData = {
             decide: { message: '経費精算書は提出後、承認者がホームの「承認」から承認または却下します。' },
             pay: { message: '経費精算書は承認後、財務が「支払済みにする」で支払済みにします。' },
             submit: { message: '経費精算書を提出できるのは支出した本人だけです。代わりに提出することはできません。' },
+            not_filer: { message: 'あなたは {{worker}} の経費の代行者ではなくなったため、この精算書は提出できません。削除だけができます。' },
+            hr_position: { message: '人事の役職を持つ人は、ほかの人の経費を提出できません。' },
           },
         },
         VALIDATION_FAILED: {
@@ -128,8 +145,9 @@ export const jaJP: TranslationData = {
       pluralLabel: '経費',
       description: '従業員が会社のために支払った費用（領収書付き）',
       fields: {
-        owner_id: { label: '支出者' },
+        owner_id: { label: '登録者' },
         name: { label: '説明' },
+        filed_for: { label: '対象の従業員', help: 'ほかの人が代行する場合に、実際に支出した従業員。' },
         expense_date: { label: '日付' },
         category: {
           label: 'カテゴリ',
@@ -215,6 +233,9 @@ export const jaJP: TranslationData = {
       description: 'まとめて承認され、従業員に払い戻される経費',
       fields: {
         owner_id: { label: '提出者' },
+        filed_for: { label: '対象の従業員', help: 'ほかの人が代行する場合に、実際に支出した従業員。' },
+        pay_to: { label: '支払先' },
+        filed_for_user: { label: '従業員のアカウント' },
         report_number: { label: '精算書番号' },
         name: { label: 'タイトル' },
         customer: { label: '顧客', help: '支出の対象となった顧客（ある場合）。' },
@@ -438,6 +459,7 @@ export const jaJP: TranslationData = {
       approvals: {
         approver_review: { label: '上長レビュー' },
         finance_review: { label: '財務管理者レビュー' },
+        finance_again: { label: '財務マネージャーの再審査' },
       },
     },
     expense_request_approval: {

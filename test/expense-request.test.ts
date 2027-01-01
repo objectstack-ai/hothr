@@ -70,7 +70,7 @@ describe('the travel request is the expense module\'s, travel only (hotcrm#2578)
       const approvals = (flowNamed(name).nodes as Rec[]).filter((n) => n.type === 'approval');
       expect(approvals.map((n) => n.id), name).toEqual(['approver_review']);
       expect(approvals[0]!.config).toMatchObject({
-        approvers: [{ type: 'manager', value: 'owner_id' }],
+        approvers: [{ type: 'field', value: 'approver' }],
         onEmptyApprovers: 'fallback',
         fallbackApprovers: [{ type: 'position', value: 'hr_finance_manager' }],
         lockRecord: true,

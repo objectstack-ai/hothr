@@ -74,7 +74,7 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     // The travel request (hotcrm#2578) is pinned in `test/expense-request.test.ts`.
     expect(((stack.objects ?? []) as Rec[]).map((o) => o.name)).toEqual(['hr_expense', 'hr_expense_report', 'hr_expense_request', 'hr_expense_request_line', 'hr_expense_standard']);
     expect(((stack.hooks ?? []) as Rec[]).map((h) => h.name)).toEqual([
-      'expense_line_lock', 'expense_report_rules', 'expense_report_lines_follow', 'expense_report_request_totals',
+      'expense_line_lock', 'expense_filed_for', 'expense_report_rules', 'expense_report_lines_follow', 'expense_report_request_totals',
       'expense_request_decision_guard', 'expense_request_delete_guard', 'expense_request_line_lock', 'expense_request_line_number',
     ]);
     expect(((stack.sharingRules ?? []) as Rec[]).map((r) => r.name)).toEqual([

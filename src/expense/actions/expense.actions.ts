@@ -23,11 +23,14 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
       const refOf = (v) => (v && typeof v === 'object' ? String(v.id || '') : String(v || ''));
       const E = ctx.api.object('hr_expense');
       const R = ctx.api.object('hr_expense_report');
-      // All or nothing: the expenses are held and judged, put on a new report and
-      // the report submitted in one transaction, so a refused or interrupted call
-      // leaves no report.
-      let why = null;
-      const make = (submit) => ctx.api.transaction(async () => {
+      // All or nothing: the expenses are held and judged, put on new reports, one
+      // per person whose money it was, and the reports submitted in one
+      // transaction, so a refused or interrupted call leaves no report.
+      // \`drafts\` names the people whose report stays a draft, each with the
+      // reason its own rules gave.
+      const drafts = new Map();
+      let refusedFor = null;
+      const make = () => ctx.api.transaction(async () => {
         const taken = [];
         const problems = [];
         let unseen = 0;
@@ -52,11 +55,29 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
             taken.push(row);
           }
         }
+        // An expense for a worker without an account is sent by the worker's filer
+        // alone, and by nobody who holds the HR position (docs/phases/03/design.md).
+        // The report's own rules judge the same again, for a report sent by hand.
+        const requestId = refOf(input.hr_expense_request);
+        const workers = new Map();
+        for (const workerId of [...new Set(taken.map((r) => refOf(r.filed_for)))].filter(Boolean)) {
+          workers.set(workerId, await ctx.api.object('hr_employee').findOne({ where: { id: workerId }, fields: ['id', 'name', 'user', 'expense_filer'] }));
+        }
+        for (const row of taken) {
+          const workerId = refOf(row.filed_for);
+          if (!workerId) continue;
+          const worker = workers.get(workerId);
+          const params = { name: String(row.name || ''), worker: String((worker && worker.name) || '') };
+          if (requestId) problems.push({ reason: 'trip_for_worker', params: params });
+          else if (!worker || refOf(worker.user) || refOf(worker.expense_filer) !== userId) problems.push({ reason: 'not_filer', params: params });
+        }
+        if (workers.size && await ctx.api.object('sys_user_position').findOne({ where: { user_id: userId, position: 'hr_specialist' }, fields: ['id'] })) {
+          problems.push({ reason: 'hr_position' });
+        }
         // The travel request these expenses were spent on (F3c, hotcrm#2580):
         // only Submit for a Trip sends one. It must be the caller's own and
         // Approved: a cancelled or closed request takes no new report. Judged
         // here because the bulk bar's picker is the only filter in front of it.
-        const requestId = refOf(input.hr_expense_request);
         let request = null;
         if (requestId) {
           try {
@@ -84,16 +105,27 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         if (problems.length) {
           throw Object.assign(new Error('submit_for_reimbursement: the selection was refused'), { code: 'VALIDATION_FAILED', reasons: problems });
         }
-        // One report for the whole selection (hotcrm#3214: there is no
-        // longer a project to split it by).
-        const days = taken.map((r) => String(r.expense_date || '').slice(0, 10)).filter(Boolean).sort();
+        const groups = new Map();
+        for (const row of taken) {
+          const workerId = refOf(row.filed_for);
+          if (!groups.has(workerId)) groups.set(workerId, []);
+          groups.get(workerId).push(row);
+        }
+        const made = [];
+        for (const [workerId, rows] of groups) made.push(await report(workerId, rows, workers.get(workerId), request));
+        return made;
+      }, { require: true });
+      // One report of one person, sent unless its own rules refused it before.
+      const report = async (workerId, rows, worker, request) => {
+        const days = rows.map((r) => String(r.expense_date || '').slice(0, 10)).filter(Boolean).sort();
         const title = days.length
           ? (days[0] === days[days.length - 1] ? days[0] : days[0] + ' – ' + days[days.length - 1])
           : new Date().toISOString().slice(0, 10);
-        const doc = { name: title, owner_id: userId, status: 'draft' };
+        const doc = { name: worker ? String(worker.name).slice(0, 170) + ', ' + title : title, owner_id: userId, status: 'draft' };
+        if (workerId) doc.filed_for = workerId;
         if (request) doc.hr_expense_request = String(request.id);
         const made = await R.insert(doc);
-        for (const row of taken) {
+        for (const row of rows) {
           const patch = { id: String(row.id), hr_expense_report: String(made.id) };
           if (row.status !== 'draft') patch.status = 'draft';
           // A row written before Paid By was required may read empty: it is
@@ -101,28 +133,35 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           if (!row.paid_by) patch.paid_by = 'employee';
           await E.update(patch, { where: { id: String(row.id) } });
         }
-        if (submit) {
+        if (!drafts.has(workerId)) {
           try {
             await R.update({ id: String(made.id), status: 'submitted' }, { where: { id: String(made.id) } });
           } catch (e) {
-            if (e && e.code === 'VALIDATION_FAILED') why = String(e.message || '');
+            if (e && e.code === 'VALIDATION_FAILED') refusedFor = { workerId: workerId, why: String(e.message || '') };
             throw e;
           }
         }
-        return made;
-      }, { require: true });
+        return { workerId: workerId, report: made };
+      };
       const reports = [];
       const refused = [];
       // A rule on the report may refuse its submission (hotcrm#2764). The
-      // report is then made again and stays a Draft with its expenses, and the click ends as an
-      // error naming it, so it never reads as a plain success. The reason is the rule's own text,
+      // reports are then made again, that one stays a Draft with its expenses, and the click ends
+      // as an error naming it, so it never reads as a plain success. The reason is the rule's own text,
       // which arrives in the caller's language, and fills the line's hole.
-      try {
-        reports.push(String((await make(true)).id));
-      } catch (e) {
-        if (why === null) throw e;
-        const report = await make(false);
-        refused.push({ reason: 'report_refused', params: { report: String(report.report_number || report.name || ''), why: why } });
+      let made = null;
+      while (!made) {
+        refusedFor = null;
+        try {
+          made = await make();
+        } catch (e) {
+          if (!refusedFor || drafts.has(refusedFor.workerId)) throw e;
+          drafts.set(refusedFor.workerId, refusedFor.why);
+        }
+      }
+      for (const one of made) {
+        if (!drafts.has(one.workerId)) reports.push(String(one.report.id));
+        else refused.push({ reason: 'report_refused', params: { report: String(one.report.report_number || one.report.name || ''), why: drafts.get(one.workerId) } });
       }
       if (refused.length) {
         refused.push(reports.length === 0
@@ -159,11 +198,14 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
   VALIDATION_FAILED: {
     message: 'Nothing was submitted.',
     status: 400,
-    params: ['name', 'request', 'count'],
+    params: ['name', 'request', 'count', 'worker'],
     reasons: {
       nothing_selected: { message: 'Select the expenses to submit for reimbursement.' },
       expense_on_report: { message: 'Expense {{name}} is already on an expense report.' },
       expense_approved: { message: 'Expense {{name}} is already approved.' },
+      not_filer: { message: 'Expense {{name}} is for {{worker}}, and you do not file for {{worker}} any more. You can only delete it.' },
+      hr_position: { message: 'Somebody with the HR position sends no expenses for somebody else.' },
+      trip_for_worker: { message: 'Expense {{name}} is for {{worker}}. A trip takes only your own expenses.' },
       request_unavailable: { message: 'The travel request chosen is not yours, or no longer exists.' },
       request_cancelled: { message: 'Travel request {{request}} is cancelled, so it takes no new expense report.' },
       request_closed: { message: 'Travel request {{request}} is closed, so it takes no new expense report.' },
@@ -190,9 +232,9 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
  * expenses go on an expense report, which is submitted in the same click.
  * Reporting a single expense is the same click from its record page.
  *
- * **One report.** The whole selection goes on one report. Until hotcrm#3214
- * the expenses of each project went on a report of their own; Project
- * Delivery left the package with that card, and the split with it.
+ * **One report per person whose money it was** (docs/phases/03/design.md): the
+ * caller's own expenses go on one, and those of each worker without an account on
+ * one of their own, whose title begins with the worker's name.
  *
  * **What it takes.** Each selected expense must be the caller's own, on no
  * report yet, and not approved. A Draft one is the usual case. A Submitted or
@@ -263,7 +305,7 @@ export const SubmitForReimbursementAction: Action = {
   ai: {
     exposed: true,
     requiresConfirmation: true,
-    description: 'Submits the selected expenses (params._selectedIds, or the recordId of one) for reimbursement: puts them on one expense report and sends it for approval. Only the caller\'s own expenses that are on no report and not approved. Ask the person before running it.',
+    description: 'Submits the selected expenses (params._selectedIds, or the recordId of one) for reimbursement: puts them on one expense report per person whose money it was (the caller, and each worker in filed_for) and sends each for approval. Only expenses the caller recorded that are on no report and not approved. Ask the person before running it.',
   },
 };
 

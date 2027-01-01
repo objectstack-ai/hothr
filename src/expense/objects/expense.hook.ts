@@ -153,4 +153,76 @@ const expenseLineLock: Hook = {
   },
 };
 
-export default [expenseLineLock];
+/**
+ * An expense for a worker without an account (docs/phases/03/design.md) is entered
+ * and changed by the worker's filer alone: the user whom HR names on the employee
+ * record now. For is set when the expense is entered and never changed.
+ *
+ * - Who holds the HR position files for nobody, also when they got it after they
+ *   were named: HR enters the worker, their manager and their bank account.
+ * - A former filer may still delete what they have. Deleting a report makes the
+ *   platform clear the report on each of its expenses as the deleting person, so
+ *   a write of nothing else passes.
+ * - Sending is judged again, in Submit for Reimbursement and in
+ *   `./expense_report.hook.ts`.
+ *
+ * `runAs: 'system'`, because a person without the right is to read a refusal, not
+ * an employee that does not exist. The reads are keyed to one id.
+ */
+const expenseFiledFor: Hook = {
+  name: 'expense_filed_for',
+  object: 'hr_expense',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 90,
+  runAs: 'system',
+  refusals: {
+    FORBIDDEN: {
+      message: 'You do not file expenses for this worker. HR names who does, on the employee record.',
+      status: 403,
+      reasons: {
+        not_filer: { message: 'You do not file expenses for this worker. HR names who does, on the employee record.' },
+        hr_position: { message: 'Somebody with the HR position files expenses for nobody else.' },
+      },
+    },
+    CONFLICT: {
+      message: 'For is set when the expense is entered and cannot be changed. Delete the expense and enter it again.',
+      status: 409,
+    },
+  },
+  description: 'Let only the worker\'s filer enter and change an expense for a worker without an account, and keep whom it is for.',
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope, repeated in every handler that refuses: a lowered body
+    // has no module scope.
+    function refuse(message: string, code: string, status: number, reason?: string): Error {
+      return Object.assign(new Error(message), { code, status, userMessage: message, ...(reason ? { reason } : {}) });
+    }
+    const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
+    if (!ctx.user?.id || ctx.session?.isSystem) return;
+    const me = String(ctx.user.id);
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const inserted = ctx.event === 'beforeInsert';
+    const was = idOf(previous.filed_for);
+    const worker = 'filed_for' in input ? idOf(input.filed_for) : was;
+    if (!inserted && worker !== was) {
+      throw refuse('For is set when the expense is entered and cannot be changed. Delete the expense and enter it again.', 'CONFLICT', 409);
+    }
+    if (!worker) return;
+    if (!inserted && 'hr_expense_report' in input && !idOf(input.hr_expense_report)) {
+      const STAMPS = ['id', 'hr_expense_report', 'updated_at', 'updated_by'];
+      const same = (f: string): boolean => JSON.stringify(input[f] ?? null) === JSON.stringify(previous[f] ?? null);
+      if (Object.keys(input).every((f) => STAMPS.includes(f) || same(f))) return;
+    }
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const employee = await api.object('hr_employee').findOne({ where: { id: worker }, fields: ['user', 'expense_filer'] });
+    if (!employee || idOf(employee.user) || idOf(employee.expense_filer) !== me) {
+      throw refuse('You do not file expenses for this worker. HR names who does, on the employee record.', 'FORBIDDEN', 403, 'not_filer');
+    }
+    if (await api.object('sys_user_position').findOne({ where: { user_id: me, position: 'hr_specialist' }, fields: ['id'] })) {
+      throw refuse('Somebody with the HR position files expenses for nobody else.', 'FORBIDDEN', 403, 'hr_position');
+    }
+  },
+};
+
+export default [expenseLineLock, expenseFiledFor];

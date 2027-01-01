@@ -19,13 +19,14 @@ export const employee = {
         },
         department: { label: 'Departamento', help: 'Si la persona tiene cuenta, un administrador lo define en el usuario.' },
         manager: { label: 'Responsable', help: 'Si la persona tiene cuenta, un administrador lo define en el usuario.' },
+        expense_filer: { label: 'Quien presenta sus gastos', help: 'Quien registra los gastos de esta persona, que no tiene cuenta. No puede ser alguien de Recursos Humanos.' },
         employment_type: {
           label: 'Tipo de empleo',
           options: { full_time: 'Jornada completa', part_time: 'Jornada parcial', temporary: 'Temporal', intern: 'En prácticas' },
         },
         job_title: { label: 'Puesto' },
         hire_date: { label: 'Fecha de incorporación' },
-        contract_end_date: { label: 'Fin del contrato', help: 'Vacío si el contrato no tiene fin. Solo lo leen la persona, su responsable directo y Recursos Humanos.' },
+        contract_end_date: { label: 'Fin del contrato', help: 'Vacío si el contrato no tiene fin. Lo leen la persona, su responsable directo, quien presenta sus gastos y Recursos Humanos.' },
         status: {
           label: 'Estado',
           help: '«Baja» no desactiva la cuenta; lo hace un administrador en el usuario.',
@@ -39,6 +40,8 @@ export const employee = {
       _relatedLists: {
         hr_employee_bank_account: { label: 'Cuenta bancaria' },
         hr_employee_private: { label: 'Datos privados' },
+        hr_expense: { label: 'Gastos presentados' },
+        hr_expense_report: { label: 'Informes presentados' },
       },
       _views: {
         all_employees: { label: 'Todos los empleados' },
@@ -46,6 +49,10 @@ export const employee = {
         my_team: {
           label: 'Mi equipo',
           emptyState: { title: 'Nadie depende de usted', message: 'Aquí aparecen las personas de las que usted es responsable.' },
+        },
+        i_file_for: {
+          label: 'Trabajadores cuyos gastos presento',
+          emptyState: { title: 'No presentas gastos de nadie', message: 'Recursos Humanos indica quién presenta los gastos de un trabajador sin cuenta.' },
         },
         my_record: {
           label: 'Mi ficha',
@@ -125,6 +132,7 @@ export const employee = {
           message: 'Nadie asigna ni quita su propio usuario en «Cuenta». Lo hace otra persona de Recursos Humanos o un administrador.',
           reasons: {
             self: { message: 'Nadie asigna ni quita su propio usuario en «Cuenta». Lo hace otra persona de Recursos Humanos o un administrador.' },
+            filer_hr: { message: 'Alguien con el puesto de Recursos Humanos no puede presentar los gastos de otra persona. Elige a otra.' },
           },
         },
         CONFLICT: {
@@ -134,6 +142,8 @@ export const employee = {
             entered: {
               message: 'Este usuario introdujo el número de cuenta bancaria de esta ficha. Elimine antes la cuenta bancaria y que otra persona la introduzca después.',
             },
+            filer_account: { message: 'Esta persona tiene cuenta y presenta sus propios gastos. Solo se indica a otra para quien no tiene cuenta.' },
+            filer_record: { message: 'Quien presenta los gastos necesita su propia ficha de empleado, con su cuenta en ella.' },
             on_user: { message: 'Esta persona tiene cuenta. Un administrador define el responsable y el departamento en el usuario.' },
           },
         },
