@@ -23,7 +23,7 @@ export const employee = {
         },
         job_title: { label: '职务' },
         hire_date: { label: '入职日期' },
-        contract_end_date: { label: '合同到期日', help: '无固定期限的合同留空。本人、直接上级、费用代交人和人事可以看到。' },
+        contract_end_date: { label: '合同到期日', help: '无固定期限的合同留空。本人、直接上级、费用代交人和人事可以看到，财务看不到。' },
         status: {
           label: '状态',
           help: '改为“已离职”不会停用账号；由管理员在用户上停用。',
@@ -33,6 +33,7 @@ export const employee = {
       },
       _validations: {
         employee_last_day_after_joining: { message: '最后工作日不能早于入职日期。' },
+        employee_contract_end_after_joining: { message: '合同到期日不能早于入职日期。' },
       },
       _relatedLists: {
         hr_employee_bank_account: { label: '银行账户' },
@@ -69,7 +70,7 @@ export const employee = {
     hr_employee_private: {
       label: '私密资料',
       pluralLabel: '私密资料',
-      description: '只有员工本人和人事能看的内容：证件、住址、紧急联系人',
+      description: '员工的私密信息：证件、住址、紧急联系人',
       fields: {
         owner_id: { label: '所有者' },
         title: { label: '标题' },
@@ -110,6 +111,7 @@ export const employee = {
         bank_name: { label: '开户行及支行' },
         account_number: { label: '账号' },
         number_entered_by: { label: '账号录入人' },
+        restored_at: { label: '恢复时间' },
       },
       _views: {
         all_bank_accounts: {
@@ -146,6 +148,7 @@ export const employee = {
     },
     employee_private_owner: {
       refusals: {
+        FORBIDDEN: { message: '只有人事或管理员能填写离职原因。' },
         CONFLICT: { message: '这条记录所属的员工不能更改。' },
       },
     },

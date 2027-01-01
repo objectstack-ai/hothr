@@ -10,7 +10,7 @@ const CITES_A_REQUEST = P`has(record.hr_expense_request) && record.hr_expense_re
 /**
  * Expense Report — the expenses a person sends to be paid back, decided and
  * paid as one (REQ-0011, hotcrm#2559). An approver judges a trip as a whole
- * and finance pays per report, so submission, approval and payment live
+ * and the expense accountant pays per report, so submission, approval and payment live
  * here, and each expense on it follows it (`expense_report.hook.ts`).
  *
  * A report is made by **Submit for Reimbursement** on one or several of the
@@ -20,15 +20,15 @@ const CITES_A_REQUEST = P`has(record.hr_expense_request) && record.hr_expense_re
  * Every report goes to the submitter's manager, or to the manager of the worker
  * it is filed for (`../flows/expense-report-approval.flow.ts`), and from
  * EXPENSE_FINANCE_REVIEW_AMOUNT (on the report's total) to a Finance
- * Manager as well. The project path left with Project Delivery
+ * Manager as well, unless one of them decided already. The project path left with Project Delivery
  * (hotcrm#3214).
  *
  * **Mark as Paid** records that the employee was paid back: a date and a
  * reference. It moves no money and posts nothing.
  *
  * `private` to its submitter (the owner). The approver reaches it through
- * `expense_report_approver_edit`; finance reads every report and marks it
- * paid through its permission sets.
+ * `expense_report_approver_edit`; finance reads every report through its
+ * permission sets, and the Expense Accountant marks it paid.
  *
  * Amounts are in the organization's currency, as every amount here is
  * (REQ-0012: multi-currency is not started).
@@ -116,7 +116,7 @@ export const ExpenseReport = ObjectSchema.create({
     }),
 
     // Every expense on the report, and the part the employee paid out of
-    // their own pocket, which is what finance pays back. A company-paid
+    // their own pocket, which is what is paid back. A company-paid
     // expense (a ticket bought on the company's account) is on the report so
     // the approver sees the whole trip, and is not paid back.
     // The approved travel request this report is the spending of (F3c,

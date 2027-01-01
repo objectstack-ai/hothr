@@ -80,7 +80,7 @@ export const esES: TranslationData = {
           message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, en Aprobaciones de la página de inicio, una vez enviado.',
           reasons: {
             decide: { message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, en Aprobaciones de la página de inicio, una vez enviado.' },
-            pay: { message: 'Finanzas marca un informe de gastos como pagado, con Marcar como pagado, una vez aprobado.' },
+            pay: { message: 'Un contable de gastos marca un informe de gastos como pagado, con Marcar como pagado, una vez aprobado.' },
             submit: { message: 'Un informe de gastos lo envía la persona que hizo el gasto, y nadie en su lugar.' },
             not_filer: { message: 'Ya no presentas los gastos de {{worker}}, así que este informe no se puede enviar. Solo puedes eliminarlo.' },
             hr_position: { message: 'Alguien con el puesto de Recursos Humanos no envía gastos de otra persona.' },
@@ -95,8 +95,10 @@ export const esES: TranslationData = {
         RECORD_LOCKED: {
           message: 'Este informe de gastos ya no se puede cambiar.',
           reasons: {
-            approved: { message: 'El informe de gastos {{name}} está aprobado, así que ya no se puede cambiar. Finanzas lo marca como pagado.' },
+            approved: { message: 'El informe de gastos {{name}} está aprobado, así que ya no se puede cambiar. Un contable de gastos lo marca como pagado.' },
             paid: { message: 'El informe de gastos {{name}} está pagado, así que ya no se puede cambiar.' },
+            in_review: { message: 'El informe de gastos {{name}} ya se envió y espera aprobación. Recupéralo para cambiarlo.' },
+            moved: { message: 'El informe de gastos {{name}} cambió entretanto, así que no se guardó nada. Ábrelo de nuevo para ver su estado.' },
             delete: { message: 'Solo se puede eliminar un informe de gastos en Borrador. El informe {{name}} ya se envió.' },
             delete_approved: { message: 'El informe de gastos {{name}} está aprobado, así que no se puede eliminar: un informe aprobado o pagado se conserva en el registro.' },
             delete_paid: { message: 'El informe de gastos {{name}} está pagado, así que no se puede eliminar: un informe aprobado o pagado se conserva en el registro.' },
@@ -109,6 +111,13 @@ export const esES: TranslationData = {
         FORBIDDEN: {
           message: 'Una solicitud de viaje la aprueba o rechaza su aprobador, en Aprobaciones de la página de inicio, una vez enviada.',
           reasons: { submit: { message: 'Una solicitud de viaje la envía su viajero, y nadie en su lugar.' } },
+        },
+        RECORD_LOCKED: {
+          message: 'Esta solicitud de viaje cambió entretanto, así que no se guardó nada. Ábrela de nuevo para ver su estado.',
+          reasons: {
+            in_review: { message: 'La solicitud de viaje {{name}} ya se envió y espera aprobación. Recupérala para cambiarla.' },
+            moved: { message: 'La solicitud de viaje {{name}} cambió entretanto, así que no se guardó nada. Ábrela de nuevo para ver su estado.' },
+          },
         },
       },
     },
@@ -152,7 +161,7 @@ export const esES: TranslationData = {
         category: {
           label: 'Categoría',
           options: {
-            travel: 'Viajes',
+            travel: 'Transporte',
             lodging: 'Alojamiento',
             meals: 'Comidas',
             equipment: 'Equipos',
@@ -294,7 +303,7 @@ export const esES: TranslationData = {
             payment_reference: { label: 'Referencia del pago' },
           },
           refusals: {
-            FORBIDDEN: { message: 'Solo finanzas marca un informe de gastos como pagado, una vez aprobado.' },
+            FORBIDDEN: { message: 'Solo un contable de gastos marca un informe de gastos como pagado, una vez aprobado.' },
             VALIDATION_FAILED: {
               message: 'Abre el informe de gastos para marcarlo como pagado.',
               reasons: {
@@ -422,7 +431,7 @@ export const esES: TranslationData = {
           label: 'Categoría',
           help: 'La categoría de gasto a la que se refiere esta norma. Vacía significa cualquier categoría.',
           options: {
-            travel: 'Viajes',
+            travel: 'Transporte',
             lodging: 'Alojamiento',
             meals: 'Comidas',
             equipment: 'Equipos',
@@ -482,10 +491,48 @@ export const esES: TranslationData = {
       },
     },
   },
+  datasets: {
+    hr_expense_spend: {
+      label: 'Gastos',
+      description: 'Lo que se gastó para la empresa, según el día en que se gastó. Finanzas ve a todos. Los demás ven lo suyo y los informes que esperan o esperaron su aprobación, así que para ellos un departamento puede estar incompleto.',
+      dimensions: {
+        department: { label: 'Departamento', description: 'El departamento al que pertenece hoy la persona, sin los que dependen de él. Quien cambió de departamento se lleva sus gastos anteriores. Salvo para finanzas, si falta un departamento puede ser porque quien pregunta no puede verlo.' },
+        person: { label: 'Persona', description: 'Quien gastó el dinero y envió el informe. Quien aprueba ve también a las personas cuyos informes aprueba; lo suyo es solo la fila con su nombre.' },
+        category: { label: 'Categoría', description: 'Transporte (billetes y desplazamientos locales), alojamiento, comidas, equipos u otros.' },
+        paid_by: { label: 'Pagado por', description: 'El empleado, a quien se le devuelve, o la empresa.' },
+        expense_date: { label: 'Fecha', description: 'El día en que se gastó el dinero.' },
+      },
+      measures: {
+        expense_amount: { label: 'Gastos totales', description: 'Gastos aprobados, según el día en que se gastó el dinero, los pagara el empleado o la empresa. No incluye borradores, gastos pendientes de aprobación ni rechazados.' },
+        travel_amount: { label: 'Gastos de viaje', description: 'Transporte y alojamiento aprobados, según el día en que se gastó el dinero, pagara quien pagara. No incluye las comidas de un viaje, porque un informe no tiene que indicar a qué viaje pertenece.' },
+        pending_amount: { label: 'Gastos pendientes de aprobación', description: 'Gastos de informes enviados y aún sin decidir, pagara quien pagara.' },
+      },
+    },
+    hr_expense_payment: {
+      label: 'Reembolsos',
+      description: 'Lo que los empleados pagaron de su bolsillo y recuperan: aprobado, pendiente de pago y pagado. Finanzas ve a todos. Los demás ven lo suyo y los informes que esperan o esperaron su aprobación, así que para ellos un departamento puede estar incompleto.',
+      dimensions: {
+        department: { label: 'Departamento', description: 'El departamento al que pertenece hoy la persona, sin los que dependen de él. Quien cambió de departamento se lleva sus gastos anteriores. Salvo para finanzas, si falta un departamento puede ser porque quien pregunta no puede verlo.' },
+        person: { label: 'Persona', description: 'Quien gastó el dinero y envió el informe. Quien aprueba ve también a las personas cuyos informes aprueba; lo suyo es solo la fila con su nombre.' },
+        submitted_date: { label: 'Enviado el', description: 'Cuándo se envió el informe por última vez.' },
+        approved_date: { label: 'Aprobado el', description: 'Cuándo se dio la última aprobación.' },
+        payment_date: { label: 'Pagado el', description: 'La fecha de pago que registró finanzas.' },
+      },
+      measures: {
+        reimbursement_amount: { label: 'Importe de reembolso', description: 'Lo que los empleados pagaron de su bolsillo en informes aprobados, según el día de aprobación, se haya devuelto o no. Sin límite de fechas es lo que se debe más lo devuelto; en un solo mes no, porque esos importes siguen otras fechas. No incluye lo que pagó la empresa. Incluye a todas las personas cuyos informes puede ver quien pregunta; solo lo suyo es Mis reembolsos.' },
+        unpaid_amount: { label: 'Importe que se debe a los empleados', description: 'Lo que la empresa debe ahora a los empleados: lo que pagaron de su bolsillo en informes aprobados que no están marcados como pagados. Incluye a todas las personas cuyos informes puede ver quien pregunta; solo lo suyo es Importe que se me debe.' },
+        paid_amount: { label: 'Importe devuelto', description: 'Lo que se devolvió a los empleados, según la fecha de pago que registró finanzas.' },
+        unpaid_report_count: { label: 'Informes por pagar', description: 'Informes aprobados que no están marcados como pagados, como en la lista Informes por pagar. Incluye también un informe en el que la empresa lo pagó todo.' },
+        pending_report_count: { label: 'Informes pendientes de aprobación', description: 'Informes enviados y aún sin decidir.' },
+        my_reimbursement_amount: { label: 'Mis reembolsos', description: 'El importe de reembolso de quien pregunta y de nadie más: lo que pagó de su bolsillo en sus propios informes aprobados, según el día de aprobación, se haya devuelto o no.' },
+        my_unpaid_amount: { label: 'Importe que se me debe', description: 'Lo que la empresa debe ahora a quien pregunta, y a nadie más: lo que pagó de su bolsillo en sus propios informes aprobados que no están marcados como pagados.' },
+      },
+    },
+  },
   books: {
     hr_expense_manual: {
       label: 'Manual de gastos de HotHR',
-      description: 'Registrar un gasto con su recibo, pedir antes de un viaje, enviar los gastos en un informe, quién los aprueba, su reembolso y qué hace por ti un asistente.',
+      description: 'Registrar un gasto con su recibo, pedir antes de un viaje, enviar los gastos en un informe, quién los aprueba, su reembolso, qué cuenta cada cifra y qué hace por ti un asistente.',
       groups: { expense: { label: 'Gastos' } },
     },
   },

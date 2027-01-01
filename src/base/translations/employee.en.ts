@@ -36,6 +36,7 @@ export const employee = {
       },
       _validations: {
         employee_last_day_after_joining: { message: 'Last Day must be on or after Joined On.' },
+        employee_contract_end_after_joining: { message: 'Contract Ends On must be on or after Joined On.' },
       },
       _relatedLists: {
         hr_employee_bank_account: { label: 'Bank Account' },
@@ -72,7 +73,7 @@ export const employee = {
     hr_employee_private: {
       label: 'Private Details',
       pluralLabel: 'Private Details',
-      description: 'What only the employee and HR read: identity, home, emergency contact',
+      description: 'What the company keeps private about an employee: identity, home, emergency contact',
       fields: {
         owner_id: { label: 'Owner' },
         title: { label: 'Title' },
@@ -113,6 +114,7 @@ export const employee = {
         bank_name: { label: 'Bank and Branch' },
         account_number: { label: 'Account Number' },
         number_entered_by: { label: 'Number Entered By' },
+        restored_at: { label: 'Restored At' },
       },
       _views: {
         all_bank_accounts: {

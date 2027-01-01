@@ -105,7 +105,7 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     expect(((stack.data ?? []) as Rec[]).map((d) => d.object), 'an expense, a report and a request name a person, so the module seeds none')
       .toEqual(['hr_expense_standard', 'hr_expense_standard']);
     // Each person is shown one of the two Expense Reports, never none and never both.
-    const pays = '"hr_finance_manager" in current_user.positions || "hr_expense_accountant" in current_user.positions';
+    const pays = '"hr_expense_accountant" in current_user.positions';
     const visible = (contributions[0]!.items as Rec[]).filter((i) => i.objectName === 'hr_expense_report').map((i) => (i.visible as Rec).source);
     expect(visible).toEqual([`!(${pays})`, pays]);
     for (const object of stack.objects as Rec[]) {
@@ -197,6 +197,24 @@ describe('every submitted report starts the manager path (hotcrm#2559, hotcrm#32
     verify = await hothrStack();
   }, 120_000);
 
+  it.each([
+    ['a Finance Manager', ['hr_finance_manager'], 'my_expense_reports', false],
+    ['an Expense Accountant', ['hr_expense_accountant'], 'expense_reports_to_pay', true],
+    ['somebody with both positions', ['hr_finance_manager', 'hr_expense_accountant'], 'expense_reports_to_pay', true],
+    ['an employee', ['hr_employee'], 'my_expense_reports', false],
+    ['an administrator', ['platform_admin', 'org_owner'], 'my_expense_reports', false],
+  ])('%s: where Expense Reports opens, and whether an approved report has Mark as Paid (#23)', (_, positions, opensOn, button) => {
+    // The flow engine has no `current_user`, which the Console fills in: the reader is a variable here.
+    const shown = (visible: Rec, status: string): boolean => conditionHolds(
+      verify, String(visible.source).replaceAll('current_user', 'vars.reader'), { reader: { positions: ['everyone', ...positions] }, record: { status } },
+    );
+    const items = ((stackOf(EXPENSE_ID).manifest as Rec).navigationContributions[0].items as Rec[]).filter((i) => i.objectName === 'hr_expense_report');
+    expect(items.filter((i) => shown(i.visible, 'approved')).map((i) => i.viewName)).toEqual([opensOn]);
+    const markPaid = (stackOf(EXPENSE_ID).actions as Rec[]).find((a) => a.name === 'mark_expense_report_paid')!;
+    expect(shown(markPaid.visible, 'approved')).toBe(button);
+    for (const status of ['draft', 'submitted', 'paid', 'rejected']) expect(shown(markPaid.visible, status), status).toBe(false);
+  });
+
   it('a report moved to Submitted starts expense_report_approval; one staying a draft does not', () => {
     const submitted = { record: { status: 'submitted' }, previous: { status: 'draft' } };
     const draft = { record: { status: 'draft' }, previous: { status: 'draft' } };
@@ -224,6 +242,7 @@ describe('a report goes to the submitter\'s manager (expense_report_approval)', 
   let loner: Person;
   let manager: Person;
   let finance: Person;
+  let accountant: Person;
   let k = 0;
 
   const insert = (doc: Rec, as: string): Promise<Rec> => verify.hooks.run('hr_expense', 'insert', doc, { as });
@@ -259,6 +278,9 @@ describe('a report goes to the submitter\'s manager (expense_report_approval)', 
     });
     finance = await signUpPerson(verify, 'finance@expense-module.test', {
       name: 'Expense Finance', positions: ['hr_finance_manager'],
+    });
+    accountant = await signUpPerson(verify, 'accountant@expense-module.test', {
+      name: 'Expense Accountant', positions: ['hr_expense_accountant'],
     });
     await systemUpdate(verify, 'sys_user', { id: spender.id, manager_id: manager.id });
   }, 120_000);
@@ -350,19 +372,19 @@ describe('a report goes to the submitter\'s manager (expense_report_approval)', 
     expect((await row(exp.id)).status).toBe('draft');
   });
 
-  it('finance marks an approved report paid, with the date and reference; nobody else can, and a paid report stays as it is', async () => {
+  it('the expense accountant marks an approved report paid, with the date and reference; nobody else can, and a paid report stays as it is', async () => {
     const exp = await insert(taxi(60), spender.token);
     const [reportId] = await submit([exp.id], spender.token);
     expect(await act(reportId!, manager.token, 'approve')).toBe(200);
     await expect(verify.actions.run('hr_expense_report', 'mark_expense_report_paid', {
       as: spender.token, recordId: reportId!, params: { payment_date: '2026-11-20' },
-    })).rejects.toThrow(/Only finance/);
+    })).rejects.toThrow(/Only an expense accountant/);
     await expect(verify.hooks.run('hr_expense_report', 'update', { id: reportId!, status: 'paid' }, { as: spender.token }))
-      .rejects.toThrow(/marked as paid by finance/);
+      .rejects.toThrow(/marked as paid by an expense accountant/);
     await expect(verify.hooks.run('hr_expense_report', 'update', { id: reportId!, name: 'Renamed' }, { as: spender.token }))
       .rejects.toThrow(/is approved, so it can no longer be changed/);
     await verify.actions.run('hr_expense_report', 'mark_expense_report_paid', {
-      as: finance.token, recordId: reportId!, params: { payment_date: '2026-11-20', payment_reference: 'TRF-0042' },
+      as: accountant.token, recordId: reportId!, params: { payment_date: '2026-11-20', payment_reference: 'TRF-0042' },
     });
     expect(await report(reportId!)).toMatchObject({ status: 'paid', payment_date: '2026-11-20', payment_reference: 'TRF-0042' });
     expect((await row(exp.id)).status, 'a paid report leaves its expenses Approved').toBe('approved');
@@ -462,7 +484,7 @@ describe('a report goes to the submitter\'s manager (expense_report_approval)', 
     const [paidId] = await submit([settled.id], spender.token);
     expect(await act(paidId!, manager.token, 'approve')).toBe(200);
     await verify.actions.run('hr_expense_report', 'mark_expense_report_paid', {
-      as: finance.token, recordId: paidId!, params: { payment_date: '2026-11-20' },
+      as: accountant.token, recordId: paidId!, params: { payment_date: '2026-11-20' },
     });
     const paidName = (await report(paidId!)).name as string;
     const paidByAdmin = await remove(paidId!, admin);
@@ -553,7 +575,7 @@ describe('a report goes to the submitter\'s manager (expense_report_approval)', 
     expect(await act(approvedId!, manager.token, 'approve')).toBe(200);
     await locked(decided.id, approvedId!, 'decided');
     await verify.actions.run('hr_expense_report', 'mark_expense_report_paid', {
-      as: finance.token, recordId: approvedId!, params: { payment_date: '2026-11-20' },
+      as: accountant.token, recordId: approvedId!, params: { payment_date: '2026-11-20' },
     });
     expect((await report(approvedId!)).status).toBe('paid');
     await locked(decided.id, approvedId!, 'decided');

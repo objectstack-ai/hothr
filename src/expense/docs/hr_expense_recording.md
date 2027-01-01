@@ -16,7 +16,7 @@ sources:
 For everyone who spends money for the company, their managers, and finance.
 An expense is one cost with its receipt. You record your expenses, send them
 together on an **expense report**, the right people approve the report
-under **Approvals** on their home page, and finance marks it paid once you have been paid back.
+under **Approvals** on their home page, and an expense accountant marks it paid once you have been paid back.
 
 ## Recording an expense
 
@@ -79,13 +79,20 @@ the view at the top of a list opens the other views.
 
 - Your **manager** decides, the manager on your user
   record. With no manager there, the **Finance Managers** decide instead.
-- **A total of 2,000 or more**: the **Finance Managers** decide too, after
-  the first approver, and the report counts only once they approve.
+- **A total of 2,000 or more**: a **Finance Manager** decides too, after
+  the first approver, and the report counts only once they approve. With no
+  Finance Manager, an administrator does.
+- **A Finance Manager is not asked twice about one report.** If a Finance Manager took the first
+  decision, one approval is enough, also for 2,000 or more: when you have no
+  manager, or when your manager is a Finance Manager. The same goes for an
+  administrator's first decision when nobody but you is a Finance Manager. What counts is who
+  decided, and the position they held then: once the first step was handed to
+  somebody who is not a Finance Manager, a large report still goes to finance.
 
 **A one-person organization.** Nobody approves a report they submitted, an
 administrator included, so a report needs a second user who can approve it:
-your manager, a Finance Manager or an administrator. A total of
-**2,000** or more also needs a Finance Manager or an administrator. Until
+your manager, a Finance Manager or an administrator. When your manager is
+neither of the other two, a total of **2,000** or more also needs one of them. Until
 that person has been added, a submitted report waits in **Submitted** and
 nobody can decide it: recall it from **Approvals** on your home page, in the tab
 **Submitted by me**, and submit it again once they have been added.
@@ -137,10 +144,18 @@ locked with the expense once the platform supports it.
 
 ## Paying it back
 
-An approved report appears in **Expense Reports**, which opens on the view
-**Reports to Pay** for the **Finance Managers** and **Expense Accountants**. Once the employee has been paid back,
-finance chooses **Mark as Paid** and enters the date and, if there is one, the
-payment's reference. The date can't be in the future. This records the payment; it moves no money and posts
+An approved report appears in **Expense Reports**, in the view **Reports to
+Pay**, on which the menu opens for an **Expense Accountant**. Once the employee
+has been paid back, the accountant opens the report, chooses **Mark as Paid** and enters
+the date and, if there is one, the payment's reference. An accountant does this for
+their own report too, once somebody else has approved it.
+
+Only an Expense Accountant has the button, so your company needs somebody in
+that position. For a **Finance Manager**, who approves, **Expense Reports** opens on
+**My Reports**; they can switch to **Reports to Pay** and mark nothing paid there.
+Somebody who holds both positions can do both, also on the same report.
+
+The date can't be in the future. This records the payment; it moves no money and posts
 nothing. A paid report can no longer be changed, and its expenses stay
 **Approved**.
 
@@ -164,15 +179,16 @@ with are samples: replace them with your own, or retire them.
 ## With an assistant
 
 Where your deployment runs the platform's assistant, or you connect your own
-agent over MCP, two skills teach it this module:
+agent over MCP, two skills teach it this module. How to connect one, and what it
+answers about amounts, is in [Figures and Asking an AI](./hr_expense_figures.md).
 
 - **Expense Filing**, for you as the person who spent: show it a receipt and
   it records the expense with **Source** Agent, checks for the same receipt
   number or the same date, amount and merchant, gives you a one-time link to
   attach the receipt, reads the standards and writes what it found into the
-  expense's **Review Notes**. It can draft a travel request too. It runs
-  **Submit for Reimbursement**, **Submit for a Trip** and the other sending
-  steps only after you say yes.
+  expense's **Review Notes**. It can draft a travel request too. You
+  submit yourself: HotHR refuses **Submit for Reimbursement**, **Submit for a
+  Trip** and the other sending buttons to an assistant connected over MCP.
 - **Expense Check**, for the approver and finance: it lists what in a report
   deserves a look (over a standard, a possible duplicate, a missing receipt, a
   trip over its estimate) and changes nothing. It offers a short text you may

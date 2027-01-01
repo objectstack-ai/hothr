@@ -422,15 +422,17 @@ export const ReopenExpenseReportAction: Action = {
 };
 
 /**
- * Mark as Paid (hotcrm#2559): finance records that the employee was paid back
- * for an approved report, with the date and the payment's reference. It
- * records only: no money moves and nothing is posted from here.
+ * Mark as Paid (hotcrm#2559): the expense accountant records that the employee
+ * was paid back for an approved report, with the date and the payment's
+ * reference. It records only: no money moves and nothing is posted from here.
  *
- * A script, so finance needs no edit right on other people's reports: the
+ * A script, so the accountant needs no edit right on other people's reports: the
  * grants on the report follow the expense's (finance reads every one). The
- * body judges the caller itself — a Finance Manager or Expense Accountant (or
- * an administrator), on an approved report — and writes as the system;
- * `expense_report_rules` refuses Paid from anyone else.
+ * body judges the caller itself — an Expense Accountant (or an administrator),
+ * on an approved report, their own too — and writes as the system;
+ * `expense_report_rules` refuses Paid from anyone else. A Finance Manager
+ * approves and does not pay (#23): the work is divided by position, so somebody
+ * who holds both does both.
  *
  * Each refusal is a code declared under `refusals` (hotcrm#2763), so the
  * person reads it in their own language: the catalogue holds the sentence and
@@ -442,6 +444,11 @@ export const ReopenExpenseReportAction: Action = {
  * guard: the platform loads the report under the caller's access before the
  * body runs and answers a missing one itself, so the body's own sentence is
  * read only when the report is deleted in between.
+ *
+ * **Paid once** (#16). The report is judged again and paid while it is held, so a
+ * second click of the same moment finds it Paid and does not write its own date
+ * and reference over the first. Its travel request is held first, the order of
+ * every write (`../objects/expense.hook.ts`).
  *
  * **Paid On is never in the future.** The server has no calendar day of the
  * caller, only the UTC clock, so the latest day taken is the one it is now in
@@ -458,33 +465,42 @@ export const MarkExpenseReportPaidAction: Action = {
     language: 'js',
     source: `
       const positions = (ctx.session && Array.isArray(ctx.session.positions)) ? ctx.session.positions : [];
-      const ALLOWED = ['hr_finance_manager', 'hr_expense_accountant', 'platform_admin', 'org_owner', 'org_admin'];
+      const ALLOWED = ['hr_expense_accountant', 'platform_admin', 'org_owner', 'org_admin'];
       if (!positions.some((p) => ALLOWED.includes(p))) {
-        throw Object.assign(new Error('mark_expense_report_paid: the caller is not finance'), { code: 'FORBIDDEN' });
+        throw Object.assign(new Error('mark_expense_report_paid: the caller is no expense accountant'), { code: 'FORBIDDEN' });
       }
       const id = ctx.recordId ? String(ctx.recordId) : '';
       if (!id) throw Object.assign(new Error('mark_expense_report_paid: no report was given'), { code: 'VALIDATION_FAILED' });
       const R = ctx.api.object('hr_expense_report');
-      const report = await R.findOne({ where: { id: id }, fields: ['id', 'name', 'status'] });
-      if (!report) throw Object.assign(new Error('mark_expense_report_paid: the report is gone'), { code: 'RECORD_NOT_FOUND' });
-      if (report.status !== 'approved') {
-        throw Object.assign(new Error('mark_expense_report_paid: the report is not approved'), { code: 'CONFLICT', params: { name: String(report.name || '') } });
-      }
+      const judge = (report) => {
+        if (!report) throw Object.assign(new Error('mark_expense_report_paid: the report is gone'), { code: 'RECORD_NOT_FOUND' });
+        if (report.status !== 'approved') {
+          throw Object.assign(new Error('mark_expense_report_paid: the report is not approved'), { code: 'CONFLICT', params: { name: String(report.name || '') } });
+        }
+      };
+      judge(await R.findOne({ where: { id: id }, fields: ['id', 'name', 'status'] }));
       const day = input.payment_date ? String(input.payment_date).slice(0, 10) : new Date().toISOString().slice(0, 10);
       const latest = new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
       if (day > latest) {
         throw Object.assign(new Error('mark_expense_report_paid: the payment date is in the future'), { code: 'VALIDATION_FAILED', reason: 'future_date' });
       }
       const reference = input.payment_reference ? String(input.payment_reference) : null;
-      await R.update({ id: id, status: 'paid', payment_date: day, payment_reference: reference }, { where: { id: id } });
+      await ctx.api.transaction(async () => {
+        const seen = await R.findOne({ where: { id: id }, fields: ['hr_expense_request'] });
+        const trip = seen && seen.hr_expense_request;
+        const tripId = trip && typeof trip === 'object' ? trip.id : trip;
+        if (tripId) await ctx.api.object('hr_expense_request').findOne({ where: { id: String(tripId) }, fields: ['id'], lockRows: true });
+        judge(await R.findOne({ where: { id: id }, fields: ['id', 'name', 'status'], lockRows: true }));
+        await R.update({ id: id, status: 'paid', payment_date: day, payment_reference: reference }, { where: { id: id } });
+      }, { require: true });
       return { id: id, payment_date: day };
     `,
-    capabilities: ['api.read', 'api.write'],
+    capabilities: ['api.read', 'api.write', 'api.transaction'],
     timeoutMs: 10000,
   },
   refusals: {
     FORBIDDEN: {
-      message: 'Only finance marks an expense report as paid, once it is approved.',
+      message: 'Only an expense accountant marks an expense report as paid, once it is approved.',
       status: 403,
     },
     VALIDATION_FAILED: {
@@ -511,7 +527,7 @@ export const MarkExpenseReportPaidAction: Action = {
   locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && record.status == "approved"
-    && ("hr_finance_manager" in current_user.positions || "hr_expense_accountant" in current_user.positions)`,
+    && "hr_expense_accountant" in current_user.positions`,
   successMessage: 'Expense report {{ record.name }} marked as paid.',
   refreshAfter: true,
 };

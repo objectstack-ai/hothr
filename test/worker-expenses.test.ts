@@ -297,6 +297,27 @@ describe('deciding', () => {
     }
   });
 
+  it('a large report whose first step finance or the last administrator took is not asked about twice', async () => {
+    const approvedOnce = async (report: string): Promise<void> => {
+      expect((await stored('hr_expense_report', report)).status).toBe('approved');
+      expect(await verify.rows('sys_approval_action', { record_id: report, action: 'approve' })).toHaveLength(1);
+    };
+    const byFinance = await filed(await worker({ manager: finance.id }), { amount: LARGE });
+    expect(await decide(finance, byFinance)).toBe(200);
+    await approvedOnce(byFinance);
+
+    // The worker becomes the only Finance Manager: kept out of the step, so it would come back to the administrator.
+    const id = await worker();
+    const byAdmin = await filed(id, { amount: LARGE });
+    expect((await edit(id, { user: finance2.id })).status).toBe(200);
+    const [position] = await verify.rows('sys_user_position', { user_id: finance.id, position: 'hr_finance_manager' });
+    expect((await call(admin, 'DELETE', `/data/sys_user_position/${position!.id}`)).status).toBe(200);
+    expect(await decide(admin, byAdmin)).toBe(200);
+    await approvedOnce(byAdmin);
+    expect((await call(admin, 'POST', '/data/sys_user_position', { user_id: finance.id, position: 'hr_finance_manager' })).status).toBe(201);
+    expect((await edit(id, { user: null })).status).toBe(200);
+  });
+
   it('a manager who is switched off is passed over: for a worker, on one\'s own report, on a travel request', async () => {
     const off = await signUpPerson(verify, 'off@worker-expenses.test', { name: 'off', positions: ['hr_employee'] });
     const under = await signUpPerson(verify, 'under@worker-expenses.test', { name: 'under', positions: ['hr_employee'] });

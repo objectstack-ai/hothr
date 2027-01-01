@@ -3,14 +3,22 @@
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from './_hook-api';
 
-/** The private details belong to the user that the employee's Account names, and stay with their employee. */
+/**
+ * The private details belong to the user that the employee's Account names, and stay
+ * with their employee, who is held until the write is saved (`./employee.hook.ts`).
+ * The reason for leaving is written by HR and an administrator: the person neither
+ * reads nor writes it, which a permission set cannot say for their own record alone.
+ */
 const employeePrivateOwner: Hook = {
   name: 'employee_private_owner',
   object: 'hr_employee_private',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 100,
   runAs: 'system',
-  refusals: { CONFLICT: { message: 'The employee of this record cannot be changed.', status: 409 } },
+  refusals: {
+    FORBIDDEN: { message: 'Only HR or an administrator writes the reason for leaving.', status: 403 },
+    CONFLICT: { message: 'The employee of this record cannot be changed.', status: 409 },
+  },
   description: 'Hand the private details to the employee\'s user, and keep them with their employee.',
   handler: async (ctx: HookContext) => {
     const input = (ctx.input ?? {}) as Record<string, unknown>;
@@ -21,12 +29,20 @@ const employeePrivateOwner: Hook = {
       const id = ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref;
       return id ? String(id) : null;
     };
+    if (ctx.user?.id && !ctx.session?.isSystem && 'leave_reason' in input) {
+      const positions = (ctx.session?.positions ?? []) as string[];
+      if (!['hr_specialist', 'platform_admin', 'org_owner', 'org_admin'].some((p) => positions.includes(p))) {
+        const message = 'Only HR or an administrator writes the reason for leaving.';
+        throw Object.assign(new Error(message), { code: 'FORBIDDEN', status: 403, userMessage: message });
+      }
+    }
     const employee = idOf(previous.employee) ?? idOf(input.employee);
     if (previous.employee && 'employee' in input && idOf(input.employee) !== employee) {
       const message = 'The employee of this record cannot be changed.';
       throw Object.assign(new Error(message), { code: 'CONFLICT', status: 409, userMessage: message });
     }
-    const person = employee ? await api.object('hr_employee').findOne({ where: { id: employee }, fields: ['user'] }) : null;
+    const held = { where: { id: employee ?? '' }, fields: ['user'], lockRows: true };
+    const [person] = employee ? await api.object('hr_employee').find(held) : [];
     input.owner_id = idOf(person?.user);
   },
 };

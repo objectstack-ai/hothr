@@ -1,0 +1,327 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { VerifyStack } from '@objectstack/verify';
+import { hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+
+/**
+ * One decision per person on a report of 2,000 or more (#23). The finance step
+ * is left out when a Finance Manager took the first step, and when an
+ * administrator did and nobody else is a Finance Manager. It goes by who
+ * decided, and by the position they hold at that moment.
+ *
+ * On the shipped app, over REST: an administrator gives and takes the positions,
+ * and each person decides what waits on them.
+ */
+
+type Rec = Record<string, any>;
+type Who = Person | string;
+const DAY = 24 * 60 * 60 * 1000;
+const inDays = (days: number): string => new Date(Date.now() + days * DAY).toISOString();
+
+let verify: VerifyStack;
+let admin: string;
+let adminPerson: Person;
+let spender: Person;
+let manager: Person;
+let finance: Person;
+let other: Person;
+let k = 0;
+
+beforeAll(async () => {
+  verify = await hothrStack();
+  const person = (name: string): Promise<Person> =>
+    signUpPerson(verify, `${name}@expense-one-decision.test`, { name: `Decision ${name}`, positions: ['hr_employee'] });
+  spender = await person('spender');
+  manager = await person('manager');
+  finance = await person('finance');
+  other = await person('other');
+  admin = await verify.signIn();
+  adminPerson = { token: admin, id: String((await verify.contextFor(admin)).userId) };
+}, 180_000);
+
+const call = async (who: Who, method: string, path: string, body?: Rec): Promise<{ status: number; body: Rec; text: string }> => {
+  const res = await verify.apiAs(typeof who === 'string' ? who : who.token, method, path, body);
+  const text = await res.text();
+  return { status: res.status, body: (text ? JSON.parse(text) : {}) as Rec, text };
+};
+const ok = async (answer: Promise<{ status: number; body: Rec; text: string }>): Promise<Rec> => {
+  const { status, body, text } = await answer;
+  expect(status, text).toBeLessThan(300);
+  return body;
+};
+
+const give = (who: Person, dates: Rec = {}): Promise<Rec> =>
+  ok(call(admin, 'POST', '/data/sys_user_position', { user_id: who.id, position: 'hr_finance_manager', ...dates }));
+const takeAll = async (): Promise<void> => {
+  for (const row of await verify.rows('sys_user_position', { position: 'hr_finance_manager' })) {
+    await ok(call(admin, 'DELETE', `/data/sys_user_position/${row.id}`));
+  }
+};
+/** The Finance Managers of the company are these people, and nobody else. */
+const financeManagers = async (...holders: Person[]): Promise<void> => {
+  await takeAll();
+  for (const who of holders) await give(who);
+};
+const setManager = (who: Person, to: Person | null): Promise<Rec> => systemUpdate(verify, 'sys_user', { id: who.id, manager_id: to?.id ?? null });
+
+const report = async (id: string): Promise<Rec> => (await verify.rows('hr_expense_report', { id }))[0]!;
+const submit = async (who: Person, amount = 5000): Promise<string> => {
+  const expense = (await verify.hooks.run('hr_expense', 'insert', {
+    name: `Decision expense ${++k}`, expense_date: '2026-11-02', category: 'travel', amount,
+  }, { as: who.token })) as Rec;
+  const made = (await verify.actions.run('hr_expense', 'submit_for_reimbursement', { as: who.token, recordId: expense.id })) as Rec;
+  return String(made.reports[0]);
+};
+const pending = async (id: string): Promise<Rec> => {
+  const open = await verify.rows('sys_approval_request', { record_id: id, status: 'pending' });
+  expect(open, `one open approval on ${id}`).toHaveLength(1);
+  return open[0]!;
+};
+const act = async (who: Who, id: string, action: 'approve' | 'reject' | 'recall' | 'reassign', body: Rec = {}): Promise<Rec> =>
+  ok(call(who, 'POST', `/approvals/requests/${(await pending(id)).id}/${action}`, { comment: `${action} in test.`, ...body }));
+const approvals = async (id: string): Promise<string[]> =>
+  (await verify.rows('sys_approval_action', { record_id: id, action: 'approve' })).map((a) => String(a.actor_id));
+
+/** The report is approved by this one person, and waits on nobody. */
+const approvedBy = async (id: string, who: Person): Promise<void> => {
+  expect((await report(id)).status).toBe('approved');
+  expect(await approvals(id)).toEqual([who.id]);
+  expect(await verify.rows('sys_approval_request', { record_id: id, status: 'pending' })).toEqual([]);
+};
+/** The report waits on the finance step, which these people are asked for and the second of them decides. */
+const financeFollows = async (id: string, first: Person, second: Person): Promise<void> => {
+  expect((await report(id)).status, 'the first approval does not close it').toBe('submitted');
+  const open = await pending(id);
+  expect(open.current_step ?? open.flow_node_id).toBe('finance_review');
+  expect(JSON.stringify(open.pending_approvers)).toContain(second.id);
+  await act(second, id, 'approve');
+  expect((await report(id)).status).toBe('approved');
+  expect((await approvals(id)).sort()).toEqual([first.id, second.id].sort());
+};
+
+describe('one approval is enough', () => {
+  it('no manager: the Finance Manager who decides the first step is not asked again', async () => {
+    await financeManagers(finance, other);
+    await setManager(spender, null);
+    const id = await submit(spender);
+    await act(finance, id, 'approve');
+    await approvedBy(id, finance);
+  });
+
+  it('the manager is a Finance Manager', async () => {
+    await financeManagers(finance, other);
+    await setManager(spender, finance);
+    const id = await submit(spender);
+    await act(finance, id, 'approve');
+    await approvedBy(id, finance);
+  });
+
+  it('the manager is a Finance Manager by one of two assignments, the other one ended', async () => {
+    await takeAll();
+    // Two assignments of one position differ in their business unit.
+    const unit = await ok(call(admin, 'POST', '/data/sys_business_unit', { name: 'Decision Unit', kind: 'department' }));
+    await give(finance, { valid_until: inDays(-1) });
+    await give(finance, { valid_from: inDays(-1), valid_until: inDays(1), business_unit_id: (unit.record ?? unit).id });
+    await give(other);
+    await setManager(spender, finance);
+    const id = await submit(spender);
+    await act(finance, id, 'approve');
+    await approvedBy(id, finance);
+  });
+
+  it('no manager and no Finance Manager: one administrator', async () => {
+    await financeManagers();
+    await setManager(spender, null);
+    const id = await submit(spender);
+    await act(admin, id, 'approve');
+    await approvedBy(id, adminPerson);
+  });
+
+  it('the owner is the only Finance Manager: one administrator, and never the owner', async () => {
+    await financeManagers(spender);
+    await setManager(spender, null);
+    const id = await submit(spender);
+    const own = await call(spender, 'POST', `/approvals/requests/${(await pending(id)).id}/approve`, { comment: 'My own.' });
+    expect(own.status, own.text).toBe(403);
+    await act(admin, id, 'approve');
+    await approvedBy(id, adminPerson);
+  });
+
+  it('an administrator decides in place of the manager, and there is no Finance Manager', async () => {
+    await financeManagers();
+    await setManager(spender, manager);
+    const id = await submit(spender);
+    await act(admin, id, 'approve');
+    await approvedBy(id, adminPerson);
+  });
+
+  it('the manager is an administrator, and there is no Finance Manager', async () => {
+    await financeManagers();
+    await setManager(spender, adminPerson);
+    const id = await submit(spender);
+    await act(admin, id, 'approve');
+    await approvedBy(id, adminPerson);
+  });
+
+  it('an administrator whose own Finance Manager position has ended, and nobody else holds it', async () => {
+    await takeAll();
+    await give(adminPerson, { valid_until: inDays(-1) });
+    await setManager(spender, manager);
+    const id = await submit(spender);
+    await act(admin, id, 'approve');
+    await approvedBy(id, adminPerson);
+  });
+
+  it('a manager who became a Finance Manager while the report waited', async () => {
+    await financeManagers(other);
+    await setManager(spender, manager);
+    const id = await submit(spender);
+    await give(manager);
+    await act(manager, id, 'approve');
+    await approvedBy(id, manager);
+  });
+});
+
+describe('the finance step follows', () => {
+  it('after an ordinary manager: a Finance Manager', async () => {
+    await financeManagers(finance);
+    await setManager(spender, manager);
+    const id = await submit(spender);
+    await act(manager, id, 'approve');
+    await financeFollows(id, manager, finance);
+  });
+
+  it('after an ordinary manager, with no Finance Manager: an administrator', async () => {
+    await financeManagers();
+    await setManager(spender, manager);
+    const id = await submit(spender);
+    await act(manager, id, 'approve');
+    await financeFollows(id, manager, adminPerson);
+  });
+
+  it.each([
+    ['ended yesterday', { valid_until: inDays(-1) }],
+    ['begins tomorrow', { valid_from: inDays(1) }],
+  ])('after a manager whose Finance Manager position %s', async (_, dates) => {
+    await takeAll();
+    await give(manager, dates);
+    await give(finance);
+    await setManager(spender, manager);
+    const id = await submit(spender);
+    await act(manager, id, 'approve');
+    await financeFollows(id, manager, finance);
+  });
+
+  it('after a manager who is a Finance Manager of another organization', async () => {
+    await financeManagers(finance);
+    const [elsewhere] = (await verify.seed('sys_organization', [{ name: 'Elsewhere', slug: 'elsewhere' }])) as unknown as Rec[];
+    await verify.seed('sys_user_position', [{ user_id: manager.id, position: 'hr_finance_manager', organization_id: String(elsewhere!.id ?? elsewhere) }]);
+    await setManager(spender, manager);
+    const id = await submit(spender);
+    await act(manager, id, 'approve');
+    await financeFollows(id, manager, finance);
+  });
+
+  it('after a manager who is no longer an administrator, with no Finance Manager', async () => {
+    await financeManagers();
+    const { tenantId } = await verify.contextFor(admin);
+    await verify.seed('sys_user_permission_set', [{
+      user_id: manager.id, permission_set: 'organization_admin', organization_id: tenantId, reason: 'For one week', valid_until: inDays(-1),
+    }]);
+    await setManager(spender, manager);
+    const id = await submit(spender);
+    await act(manager, id, 'approve');
+    await financeFollows(id, manager, adminPerson);
+  });
+
+  it('after somebody the first step was handed to, who is not a Finance Manager', async () => {
+    await financeManagers(finance);
+    await setManager(spender, null);
+    const id = await submit(spender);
+    await act(admin, id, 'reassign', { to: other.id });
+    await act(other, id, 'approve');
+    await financeFollows(id, other, finance);
+  });
+
+  it('after somebody the first step was handed to, with no Finance Manager in the company', async () => {
+    await financeManagers();
+    await setManager(spender, null);
+    const id = await submit(spender);
+    await act(admin, id, 'reassign', { to: other.id });
+    await act(other, id, 'approve');
+    await financeFollows(id, other, adminPerson);
+  });
+
+  it('after the out-of-office delegate of the manager, with no Finance Manager in the company', async () => {
+    await financeManagers();
+    await setManager(spender, manager);
+    const delegation = await ok(call(manager, 'POST', '/data/sys_approval_delegation', {
+      delegator_id: manager.id, delegate_id: other.id, valid_from: inDays(-1), valid_until: inDays(1), reason: 'Away in test',
+    }));
+    const id = await submit(spender);
+    await act(other, id, 'approve');
+    expect((await report(id)).approver, 'the decider is not the approver on the report').toBe(manager.id);
+    await financeFollows(id, other, adminPerson);
+    await systemUpdate(verify, 'sys_approval_delegation', { id: (delegation.record ?? delegation).id, valid_until: inDays(-0.5) });
+  });
+
+  it('after an administrator, when there is a Finance Manager', async () => {
+    await financeManagers(finance);
+    await setManager(spender, manager);
+    const id = await submit(spender);
+    await act(admin, id, 'approve');
+    await financeFollows(id, adminPerson, finance);
+  });
+
+  it('after an administrator, when the platform still sends the step to a Finance Manager whose dates have passed', async () => {
+    await takeAll();
+    await give(finance, { valid_until: inDays(-1) });
+    await setManager(spender, manager);
+    const id = await submit(spender);
+    await act(admin, id, 'approve');
+    await financeFollows(id, adminPerson, finance);
+  });
+
+  it('after a Finance Manager who lost the position while the report waited', async () => {
+    await financeManagers(finance, other);
+    await setManager(spender, null);
+    const id = await submit(spender);
+    await financeManagers(other);
+    await act(finance, id, 'approve');
+    await financeFollows(id, finance, other);
+  });
+
+  it('on a Finance Manager\'s own report, and is never theirs', async () => {
+    await financeManagers(finance, other);
+    await setManager(finance, manager);
+    const id = await submit(finance);
+    await act(manager, id, 'approve');
+    const own = await call(finance, 'POST', `/approvals/requests/${(await pending(id)).id}/approve`, { comment: 'My own.' });
+    expect(own.status, own.text).toBe(403);
+    await financeFollows(id, manager, other);
+  });
+});
+
+it('a report that was recalled at the finance step is judged by its new first decision, not by the old one', async () => {
+  await financeManagers(finance);
+  await setManager(spender, manager);
+  const id = await submit(spender);
+  await act(manager, id, 'approve');
+  await act(spender, id, 'recall');
+  expect((await report(id)).status).toBe('draft');
+  await setManager(spender, finance);
+  await ok(call(spender, 'PATCH', `/data/hr_expense_report/${id}`, { status: 'submitted' }));
+  await act(finance, id, 'approve');
+  expect((await report(id)).status).toBe('approved');
+  expect(await approvals(id)).toHaveLength(2);
+});
+
+it('a first step that is rejected asks nobody else', async () => {
+  await financeManagers(finance);
+  await setManager(spender, finance);
+  const id = await submit(spender);
+  await act(finance, id, 'reject');
+  expect((await report(id)).status).toBe('rejected');
+  expect(await verify.rows('sys_approval_request', { record_id: id, status: 'pending' })).toEqual([]);
+});

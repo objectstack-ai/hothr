@@ -6,8 +6,8 @@ import { F } from '@objectstack/spec';
 /**
  * Private Details: one per employee, made empty together with the employee
  * (`./employee.hook.ts`), so that the person has something to fill in. They edit
- * their address, phone and emergency contact; HR edits everything. Nobody else
- * reads any of it.
+ * their address, phone and emergency contact; HR edits everything, and an
+ * administrator everything but the document number. Nobody else reads any of it.
  */
 export const EmployeePrivate = ObjectSchema.create({
   name: 'hr_employee_private',
@@ -15,7 +15,7 @@ export const EmployeePrivate = ObjectSchema.create({
   pluralLabel: 'Private Details',
   icon: 'lock',
   color: 'blue',
-  description: 'What only the employee and HR read: identity, home, emergency contact',
+  description: 'What the company keeps private about an employee: identity, home, emergency contact',
 
   sharingModel: 'private',
   access: { default: 'private' },
@@ -30,8 +30,10 @@ export const EmployeePrivate = ObjectSchema.create({
 
   fields: {
     // The user named by the employee's Account, written by the hook.
+    // PLATFORM-GAP objectstack-ai/objectstack#48021: the edit form draws it although it is hidden.
     owner_id: Field.lookup('sys_user', { label: 'Owner', system: true, readonly: false, required: false, hidden: true }),
-    title: Field.formula({ label: 'Title', returnType: 'text', expression: F`record.employee.?name.orValue('')` }),
+    // Names the record where it is mentioned; a form would repeat Employee in a section of its own.
+    title: Field.formula({ label: 'Title', hidden: true, returnType: 'text', expression: F`record.employee.?name.orValue('')` }),
     employee: Field.lookup('hr_employee', { label: 'Employee', group: 'identity', required: true, deleteBehavior: 'cascade' }),
 
     id_type: Field.select({
@@ -63,7 +65,8 @@ export const EmployeePrivate = ObjectSchema.create({
 
   indexes: [{ fields: ['employee'], unique: 'organization' }],
 
-  // No comments and no files; no export, for anybody.
+  // No comments and no files. Export is refused because no permission set grants `allowExport`
+  // (`../security/permission-sets.ts`); leaving it out of `apiMethods` refuses nothing.
   enable: {
     trackHistory: true,
     files: false,

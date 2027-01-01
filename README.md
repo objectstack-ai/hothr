@@ -9,8 +9,8 @@ no CRM or ERP needed.
 
 - **Expenses**: record what you spent, with the receipt, who paid and the merchant.
 - **Expense reports**: select expenses and submit them together. Your manager decides; with no manager, a Finance Manager does. A report of 2,000 or
-  more goes to a Finance Manager as well. Nobody approves their own.
-- **Payment back**: finance marks an approved report as paid, with the date and reference. This records the payment and moves no money.
+  more goes to a Finance Manager as well, unless one of them approved it already. Nobody approves their own.
+- **Payment back**: the expense accountant marks an approved report as paid, with the date and reference. This records the payment and moves no money.
 - **Travel requests**: ask before a trip, with the itinerary and an estimate. Reports for the trip are read against the estimate.
 - **Expense standards**: the company's limits, kept by finance. They are advice and block nothing.
 - **For an AI assistant**: two skills, to file expenses from receipts and to check a report. Neither approves anything.
@@ -19,8 +19,8 @@ no CRM or ERP needed.
 | Position | Can |
 | --- | --- |
 | Employee | record and submit their own expenses and trips, and decide what is sent to them as a manager |
-| Finance Manager | read every report and request, sign off large reports, mark reports paid, keep the standards |
-| Expense Accountant | read every report and request, mark reports paid, keep the standards |
+| Finance Manager | read every report and request, sign off large reports, keep the standards |
+| Expense Accountant | read every report and request, mark reports paid, their own too, keep the standards |
 
 Every other member can record and submit their own, but not delete them or attach a receipt.
 
