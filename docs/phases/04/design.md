@@ -128,7 +128,7 @@ One step, and no second one for a long leave. A step that is handed to another p
 - After somebody gets another manager, the former one keeps what they decided themselves and what was over by then, and reads nothing new.
 - The manager sees the type, so also that it is sick leave; they could not decide otherwise. So does a substitute while it waits for them, and the manager picks the substitute alone. Other colleagues see nothing. There is no calendar of everybody, except for HR.
 - When a worker gets an account, their requests and balances become theirs to read.
-- A calendar view offers *Subscribe to calendar*, a private link for Google or Outlook. An entry shows the name and not the type of leave; the name is kept as text in the request for that, because the link shows a lookup as an id. An administrator can switch such links off for the company.
+- A calendar view offers *Subscribe to calendar*, a private link for Google or Outlook. An entry shows the name and not the type of leave; the name is kept as text in the request for that, because the link shows a lookup as an id ([objectstack#47981](https://github.com/objectstack-ai/objectstack/issues/47981)). An administrator can switch such links off for the company.
 - An employee with leave or balances cannot be deleted.
 
 ## Screens
