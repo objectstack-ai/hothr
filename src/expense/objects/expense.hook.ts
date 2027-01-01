@@ -117,7 +117,8 @@ const expenseLineLock: Hook = {
     const seenId = person ? refId(previous.hr_expense_report) : '';
     let report: Record<string, unknown> | null | undefined;
     if (api && seenId) {
-      // A report never changes its travel request, so this first read needs no hold.
+      // This first read needs no hold: a report's travel request never changes to another one. It is
+      // only cleared, when an administrator deletes the request, and then there is none to hold.
       const seen = await api.object('hr_expense_report').findOne({ where: { id: seenId }, fields: reportFields });
       await hold('hr_expense_request', refId(seen?.hr_expense_request), ['id']);
       report = await hold('hr_expense_report', seenId, reportFields);
