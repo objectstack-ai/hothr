@@ -96,4 +96,15 @@ describe('who exports what (hothr#57)', () => {
       }
     }
   });
+
+  it('the CSV that the menu offers names people and not their ids', async () => {
+    const csv = async (object: string, fields: string): Promise<string[]> => {
+      const res = await verify.apiAs(person.hr_expense_accountant!.token, 'GET', `/data/${object}/export?format=csv&fields=${fields}`);
+      expect(res.status).toBe(200);
+      return (await res.text()).replace(/^\uFEFF/, '').trim().split(/\r?\n/).slice(1).sort();
+    };
+    expect(await csv('hr_expense', 'name,owner_id,amount')).toEqual(['Export hotel,Export Manager,300', 'Export taxi,hr_employee,41.25']);
+    expect(await csv('hr_expense_report', 'owner_id,total_amount')).toEqual(['hr_employee,41.25']);
+    expect(await csv('hr_expense_request', 'name,owner_id,estimated_amount')).toEqual(['Export trip,hr_employee,1234.5']);
+  });
 });
