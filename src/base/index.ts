@@ -1,0 +1,37 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+
+import { defineStack, type ObjectStackDefinition } from '@objectstack/spec';
+import {
+  HrPositions, HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet,
+} from './security';
+import { BaseTranslations } from './translations';
+
+/**
+ * `app.objectstack.hothr`: the `type: 'app'` package of this artifact, which
+ * every module depends on and nobody can switch off. It holds what the modules
+ * share: every position and permission set, the locales, and the sources more
+ * than one package needs. The employee record comes here next.
+ *
+ * `artifactObjects` are the names the modules own: this package's permission
+ * sets grant on them, and `composeStacks` refuses a name no package defines.
+ */
+export const createHotHrAppStack = (artifactObjects: readonly string[]): ObjectStackDefinition => defineStack({
+  manifest: {
+    id: 'app.objectstack.hothr',
+    namespace: 'hr',
+    version: '0.1.0',
+    type: 'app',
+    name: 'HotHR',
+    description: 'HR for small and mid-size companies, starting with travel and expenses: record what you spent, send it for approval, get paid back.',
+    engines: { protocol: '^19.0.0' },
+  },
+  requires: ['automation', 'triggers', 'auth', 'ui', 'approvals', 'sharing'],
+  i18n: {
+    defaultLocale: 'en',
+    supportedLocales: ['en', 'zh-CN', 'ja-JP', 'es-ES'],
+    fallbackLocale: 'en',
+  },
+  positions: HrPositions,
+  permissions: [HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet],
+  translations: [BaseTranslations],
+}, { artifactObjects });

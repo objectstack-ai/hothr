@@ -1,0 +1,8 @@
+{
+  "$schema": "https://schemas.objectstack.dev/template-manifest.json",
+  "namespace": "hr",
+  "displayName": "HotHR",
+  "readmePath": "README.md",
+  "description": "HR for small and mid-size companies: travel and expenses, with approval and payment back.",
+  "license": "AGPL-3.0-only"
+}

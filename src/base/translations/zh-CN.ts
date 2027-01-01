@@ -1,0 +1,24 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+
+import type { TranslationData } from '@objectstack/spec/system';
+
+/** 简体中文: the base package's own names. A module's rows are in the module. */
+export const zhCN: TranslationData = {
+  packages: {
+    'app.objectstack.hothr': {
+      name: 'HotHR',
+      description: '面向中小企业的人事应用，先从出差和报销开始：记录花费，送审，拿到报销款。',
+    },
+  },
+  positions: {
+    hr_employee: { label: '员工', description: '公司的任何员工：记录自己的费用和出差，并以上级身份审批送来的单据。' },
+    hr_finance_manager: { label: '财务主管', description: '审核合计 2,000 及以上的报销单和没有上级的人的单据，并维护费用标准。' },
+    hr_expense_accountant: { label: '报销会计', description: '向员工支付已批准的报销单，并维护费用标准。' },
+  },
+  permissions: {
+    hr_user: { label: '人事应用用户', description: '每位成员：记录自己的费用和出差申请，查看费用标准。' },
+    hr_employee: { label: '员工', description: '记录、修改和删除自己的费用和出差申请，并附上票据。' },
+    hr_finance_manager: { label: '财务主管', description: '查看全部报销单和出差申请，并维护费用标准。' },
+    hr_expense_accountant: { label: '报销会计', description: '查看全部报销单和出差申请，并维护费用标准。' },
+  },
+};
