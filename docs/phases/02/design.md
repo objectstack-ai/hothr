@@ -63,7 +63,7 @@ bank account were a field beside the address, an accountant who may read their o
 
 ### `hr_employee`: Employee
 
-Harmless enough for finance and for the person's manager.
+Harmless enough for finance and for the person's manager, except one field that finance does not read.
 
 | Field | Type | Rule |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ Harmless enough for finance and for the person's manager.
 | Job Title | text, 100 | optional |
 | Joined On | date | required |
 | Status | Active, Left | required, starts as Active |
-| Contract Ends On | date | optional. The person, their manager and finance read it; a manager decides early whether to renew |
+| Contract Ends On | date | optional. **[owner]** The person, their manager and HR read it, finance does not; a manager decides early whether to renew |
 | Last Day | date | required when Left, empty while Active; not before Joined On |
 
 ### `hr_employee_private`: Private Details
@@ -110,7 +110,7 @@ administrator without the HR position may delete a bank account and do nothing e
 HR position for the moment it takes to enter that person's account, and can read everybody's private details during it. An administrator cannot enter it without the position.
 
 **[owner]** A notice goes to the employee, when they have a user, and to every finance manager, whenever a bank account is created or deleted, and whenever its holder, bank or number
-changes. It names the employee and never the number. In a company with no finance manager, only the employee is told.
+changes, in the language of its reader. It names the employee, never the number, and opens the employee's record, which both may read. In a company with no finance manager, only the employee is told.
 
 Whenever **Account** changes, the former and the new user are told, bank account or not, because the new one reads the private details from then on. The finance managers are told too
 when the record has a bank account.
@@ -137,19 +137,21 @@ A person's rights are those of all the positions they hold together. Everybody a
 | **Employee**, own | read | read, without the reason for leaving; number masked; edit address, phone, emergency contact | read, number masked | as today |
 | **Manager**, of direct reports **[owner]** | read | nothing | nothing | as today: what was sent to them |
 | **HR** (new position `hr_specialist`) | read, create, edit, delete: all | the same: all, in full | the same: all, in full, except writing their own | only their own, like any employee |
-| **Finance manager** | read all | nothing | nothing | as today |
-| **Expense accountant** | read all | nothing | read all, in full | as today |
+| **Finance manager** | read all, without the end of the contract | nothing | nothing | as today |
+| **Expense accountant** | read all, without the end of the contract | nothing | read all, in full | as today |
 | **System administrator** | read, create, edit, delete: all | the same, but the number is masked and cannot be written | read and delete, number masked | as today |
 | **Somebody from outside** | nothing | nothing | nothing | nothing |
 
 - *Nothing* means that the record does not appear in lists, search or totals, and its address answers "not found".
+- The platform gives a field to a person, not to a person on certain records. So whoever holds a finance position does not read the end of the contract on their own record or on those of
+  their reports either, and asks HR. For them *Contracts Ending* answers "You don't have access".
 - Rights add up when one person holds several positions. Somebody who holds HR and also finance manager or expense accountant can change a worker's account and also approve or pay to it. The
   description of the HR position advises against it; a very small company may have no choice.
 - There is no company directory **[owner]**. Every member can already read the name, email, manager and department of every *user* on the platform; that is the
   platform's, and this design neither widens nor narrows it.
 - A manager sees their direct reports only, not the reports of their reports.
 - Who stops holding the HR position reads nothing of other people from that moment, the records they created included.
-- HR deletes a record only when it was created by mistake. Its private details go with it. A record with a bank account cannot be deleted: the bank account is deleted first, which
+- HR deletes a record only when it was created by mistake, and never their own. Its private details go with it. A record with a bank account cannot be deleted: the bank account is deleted first, which
   sends the notice.
 - HR may delete the private details or the bank account alone, as one does some time after somebody left. They stay in the recycle bin for the platform's retention time. HotHR deletes
   nothing by itself: how long to keep what differs by country, and the manual says so.
@@ -163,9 +165,9 @@ A person's rights are those of all the positions they hold together. Everybody a
 
 ## Screens
 
-Pictures of a throwaway prototype on the real console, with invented people. They show the arrangement; a label may change. *Filer*, *Filed Expenses* and *Filed Reports* belong to phase 3.
+Pictures of the code handed over with this design, on the real console, with invented people. They show the arrangement; a label may change.
 
-**[owner]** One app, HotHR, and one menu entry per object; its lists are views, which a person switches at the top of the list ([#35](https://github.com/objectstack-ai/hothr/issues/35) does this for what is there already). The menu has five entries, the same for everybody:
+**[owner]** One app, labelled *HR* (人事), and one menu entry per object; its lists are views, which a person switches at the top of the list ([#35](https://github.com/objectstack-ai/hothr/issues/35) does this for what is there already). The menu has five entries, the same for everybody:
 
 | Group | Entry | Opens on |
 | --- | --- | --- |
@@ -183,7 +185,7 @@ This phase adds *Employee Records*, with the views All Employees, Active Employe
 
 ![HR's list of employees](screens/1-hr-employees.png)
 
-**The views of one entry.** *Workers I File For* belongs to phase 3.
+**The views of one entry.**
 
 ![The switcher with the views of Employees](screens/8-views-of-employees.png)
 
@@ -252,7 +254,7 @@ ends after 166 days. Ana is set to Left: 1, Li.
 4. Dana fills **Account** of Ana's record with Li's user: refused, because Li's record names it. She replaces Sam's user on Sam's record by another one: refused, she must empty it first.
 5. Dana changes Li's account number. Li and Omar each get one notice. Ruth gets none and reads the new number.
 6. Dana enters her own bank account: refused. She empties **Account** of her own record: refused.
-7. Li changes the home address: saved. Li changes the document number, the contract end or the bank: refused.
+7. Li changes the home address: saved. Li changes the document number, the contract end or the bank: refused. Ruth opens Li's record: it shows no contract end.
 8. Dana no longer holds the HR position. She reads 1 employee record and 1 private details, her own.
 
 ## Numbers people ask for
@@ -287,13 +289,14 @@ On 2027-01-01, with a throwaway prototype in the shipped app on 19.1.0, as each 
 | A change of bank account notifies the employee and the finance managers | yes, on create, change and delete |
 | A change of **Account** notifies the former and the new user, and finance when there is a bank account | yes |
 | Deleting an employee who has a bank account | refused by the platform (`deleteBehavior: 'restrict'`) |
+| Finance asks for the end of a contract: on a record, by a filter, in the change history | the field is absent, the filter is refused (403), the history does not show it |
 | A formula follows two references | refused at `validate` |
 
 **Not tried:** PostgreSQL, import from Excel, a phone, the nightly run, the dataset, MCP. Each is in *Done when* below.
 
 ## Cards
 
-Cut when the product owner has agreed. They come after [#35](https://github.com/objectstack-ai/hothr/issues/35), which makes the one app. **One after the other**: all change `src/base/index.ts` and `src/base/translations/*`.
+Cut when the product owner has agreed. They come after [#35](https://github.com/objectstack-ai/hothr/issues/35), which makes the one app. Most of the code of 2.1 and 2.2 is written and tested on SQLite, on the branch of [#40](https://github.com/objectstack-ai/hothr/pull/40); its description lists what is missing. The cards complete it, they do not start again. **One after the other**: all change `src/base/index.ts` and `src/base/translations/*`.
 
 | | Card | Done when, besides the rows of the worked example it covers |
 | --- | --- | --- |
