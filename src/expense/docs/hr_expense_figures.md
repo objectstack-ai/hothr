@@ -65,9 +65,12 @@ approval and payment.
 
 ### Months and time zones
 
-The months of approval and submission go by UTC, unless the assistant asks with
-your time zone. In UTC+8, a report approved before 08:00 on the 1st then counts in
-the month before. The dates of an expense and of a payment are not affected.
+The months of approval and submission go by your organization's time zone: an
+administrator sets it in **Setup**, under **Company Settings** → **Language &
+Region**, as **Default timezone**. It is UTC until somebody changes it. In China
+(UTC+8), a report approved before 08:00 on the 1st then counts in the month
+before. An assistant can also ask with another time zone. The dates of an
+expense and of a payment are not affected.
 
 ### Departments
 
