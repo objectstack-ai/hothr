@@ -192,6 +192,10 @@ export const zhCN: TranslationData = {
         all_expenses: { label: '全部费用' },
         my_expenses: {
           label: '我的费用',
+          emptyState: {
+            title: '还没有费用',
+            message: '选择「新建费用」，填写花了什么并上传票据，再对它选择「提交报销」。',
+          },
           bulkActions: {
             delete: { label: '删除', confirmLabel: '删除', confirmText: '确定要删除 {{count}} 笔费用吗？删除的记录会进入回收站，管理员可以在那里恢复。' },
           },
@@ -254,7 +258,13 @@ export const zhCN: TranslationData = {
       },
       _views: {
         all_expense_reports: { label: '全部报销单' },
-        my_expense_reports: { label: '我的报销单' },
+        my_expense_reports: {
+          label: '我的报销单',
+          emptyState: {
+            title: '还没有报销单',
+            message: '打开「费用」，对花掉的钱选择「提交报销」。报销单会自动生成，并显示在这里。',
+          },
+        },
         expense_reports_to_approve: {
           label: '待我审批的报销单',
           emptyState: {
@@ -342,7 +352,13 @@ export const zhCN: TranslationData = {
       },
       _views: {
         all_travel_requests: { label: '全部出差申请' },
-        my_travel_requests: { label: '我的出差申请' },
+        my_travel_requests: {
+          label: '我的出差申请',
+          emptyState: {
+            title: '还没有出差申请',
+            message: '出差前要申请时，选择「新建出差申请」，再选择「提交」。没有出差申请也可以报销费用。',
+          },
+        },
         travel_requests_to_approve: {
           label: '待我审批的出差申请',
           emptyState: {

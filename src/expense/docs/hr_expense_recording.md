@@ -25,9 +25,10 @@ Open **Expenses** in the **HR** app, which shows **My Expenses**, and choose **N
 **Paid By** and, if you like, the **Merchant** and the **Receipt Number**.
 Attach the receipt in the **Attachments** tab.
 
-- **Amount** has at most two decimals: 33.33 is saved, 10.999 is refused. It
-  is in your organization's currency. Convert a receipt in another currency
-  before you enter it.
+- **Amount** has at most two decimals. The form and the list round what you type:
+  10.999 becomes 11.00. An import, or another program, that sends 10.999 is refused.
+  The amount is in your organization's currency. Convert a receipt in another
+  currency before you enter it.
 - **Paid By** is always filled: the employee, which is you and the default, or
   the company. It can't be cleared, because **To Pay Back** counts only what
   an employee paid.
@@ -49,22 +50,30 @@ while the report is back in Draft.
 
 ## Submitting for reimbursement
 
-Select the expenses in **My Expenses** and choose **Submit for
-Reimbursement**. For one expense, the same button is on its record page.
-There is nothing else to fill in: the expenses go on an expense report, and
-the report is submitted in the same click.
+Tick the expenses in **My Expenses** and choose **Submit for
+Reimbursement** in the bar that appears. There is nothing to fill in: the expenses go
+on one expense report, and it is submitted at once.
 
-- The report's **Title** is the expenses' date range. **Total** adds every
-  expense on it; **To Pay Back** adds only the ones you paid yourself.
+- **One expense** is sent at once, without a question. Tick it, right-click it, or open
+  its page. On a phone, tap the three dots beside it, or open it.
+- **Several expenses** are listed once more before they are sent: choose **Run**.
+  To tick several on a phone, choose **Select** under the three dots at the top of the
+  list; the buttons may be under **More** in the bar.
 - Only your own expenses, on no report yet and not approved, can be
-  submitted. If any selected expense is not, nothing is submitted and the
-  message names each one.
+  submitted. One that cannot has no such button. Among several, it is left out, and
+  the window says how many are. If one was put on a report in the meantime, nothing
+  is submitted and the message names it.
+- The report's **Title** is your name and the expenses' dates, such as *Ann Meyer ·
+  2026-12-30 – 2026-12-31*, so that whoever decides tells two people's reports apart,
+  and finance finds yours by searching for your name. You can
+  change it while the report is a **Draft**. **Total** adds every
+  expense on it; **To Pay Back** adds only the ones you paid yourself.
 
 ### Expenses of a trip
 
 If the expenses belong to a trip you asked for, choose **Submit for a Trip**
-instead (beside **Submit for Reimbursement**, on the record page and in the
-selection bar) and pick the travel request. It offers only your own
+instead and pick the travel request. It is beside **Submit for Reimbursement** in the
+list; on an expense's own page it is under the three dots. It offers only your own
 **Approved** requests. The report is made and submitted exactly as above, and
 it names the request. A trip can be reported in several reports; a report
 names one request at most. **Submit for Reimbursement** stays one click for an
@@ -94,8 +103,7 @@ administrator included, so a report needs a second user who can approve it:
 your manager, a Finance Manager or an administrator. When your manager is
 neither of the other two, a total of **2,000** or more also needs one of them. Until
 that person has been added, a submitted report waits in **Submitted** and
-nobody can decide it: recall it from **Approvals** on your home page, in the tab
-**Submitted by me**, and submit it again once they have been added.
+nobody can decide it: **Recall** it on its page, and submit it again once they have been added.
 
 The approver is written into the report's **Approver**, and the report
 appears under **Approvals** on their home page; they can open each expense on
@@ -114,8 +122,8 @@ not submit it for them. The approver reads the report and its expenses and
 cannot change them. Once the report is back in **Draft**, they no longer open
 it, until it is sent to them again.
 
-- **Recall** the report while it waits, from **Approvals** on your home page,
-  in the tab **Submitted by me**: it goes back to
+- **Recall** the report while it waits, on its page, or from **Approvals** on your
+  home page, in the tab **Submitted by me**: it goes back to
   **Draft** with its expenses, which you can change again. **Submit** sends
   it again.
 - **Rejected** sends it back, with what the approver wrote under **Reason for
@@ -179,8 +187,8 @@ computer: a phone does not offer the export, and in a narrow window it is under 
    Expenses**, **All Expense Reports** or **All Travel Requests**. The list may open on another view, such as
    **My Expenses** or **Reports to Pay**, and the file holds what the open view shows.
 2. Set the filters, for example the month.
-3. Choose **Export as CSV** from the menu **Export** or **Import / Export** above the list. Excel
-   opens the file.
+3. Choose **Export as XLSX** for an Excel file, or **Export as CSV**, from the menu **Export** or
+   **Import / Export** above the list.
 
 The file holds the whole list with its columns. Ticking rows makes no difference.
 
