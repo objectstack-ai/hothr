@@ -31,6 +31,7 @@
     "@changesets/cli": "^3.0.3",
     "@objectstack/cli": "19.1.0",
     "@objectstack/core": "19.1.0",
+    "@objectstack/mcp": "19.1.0",
     "@objectstack/objectql": "19.1.0",
     "@objectstack/plugin-approvals": "19.1.0",
     "@objectstack/plugin-audit": "19.1.0",

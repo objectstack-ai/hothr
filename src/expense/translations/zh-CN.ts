@@ -133,7 +133,7 @@ export const zhCN: TranslationData = {
         category: {
           label: '类别',
           options: {
-            travel: '差旅',
+            travel: '交通',
             lodging: '住宿',
             meals: '餐饮',
             equipment: '设备',
@@ -400,7 +400,7 @@ export const zhCN: TranslationData = {
           label: '类别',
           help: '这条标准针对的费用类别。留空表示适用于所有类别。',
           options: {
-            travel: '差旅',
+            travel: '交通',
             lodging: '住宿',
             meals: '餐饮',
             equipment: '设备',
@@ -464,6 +464,44 @@ export const zhCN: TranslationData = {
         nav_approval_requests: { label: '待我审批' },
         group_help: { label: '帮助' },
         nav_help_expense: { label: '费用报销手册' },
+      },
+    },
+  },
+  datasets: {
+    hr_expense_spend: {
+      label: '费用',
+      description: '为公司花了多少，按花钱的日期统计。财务能看到所有人。其他人只看到自己的，以及交给自己审批的，所以他们看到的部门数字可能不完整。',
+      dimensions: {
+        department: { label: '部门', description: '员工当前所在的部门，不含下级部门。调过部门的人，以前的费用也算在现在的部门。财务以外的人看不到某个部门，不代表它没有费用。' },
+        person: { label: '人员', description: '花钱并提交报销单的人。负责审批的人也看得到交给自己审批的人，属于本人的只有自己名字那一行。' },
+        category: { label: '类别', description: '交通（车票、机票、市内交通）、住宿、餐饮、设备或其他。' },
+        paid_by: { label: '付款方', description: '员工垫付（要还给员工）或公司直接付。' },
+        expense_date: { label: '日期', description: '花钱的日期。' },
+      },
+      measures: {
+        expense_amount: { label: '费用总额', description: '已批准的费用合计，按花钱的日期统计，员工垫付的和公司直接付的都算。不含草稿、待审批和被驳回的。' },
+        travel_amount: { label: '差旅费', description: '已批准的交通费和住宿费合计，按花钱的日期统计，不论谁付。不含出差时的餐费，因为报销单不一定关联出差申请。' },
+        pending_amount: { label: '待审批金额', description: '已提交、还没批完的报销单上的费用合计，不论谁付。' },
+      },
+    },
+    hr_expense_payment: {
+      label: '报销',
+      description: '员工自己垫付、公司要还的钱：已批准的、还没付的和已付的。财务能看到所有人。其他人只看到自己的，以及交给自己审批的，所以他们看到的部门数字可能不完整。',
+      dimensions: {
+        department: { label: '部门', description: '员工当前所在的部门，不含下级部门。调过部门的人，以前的费用也算在现在的部门。财务以外的人看不到某个部门，不代表它没有费用。' },
+        person: { label: '人员', description: '花钱并提交报销单的人。负责审批的人也看得到交给自己审批的人，属于本人的只有自己名字那一行。' },
+        submitted_date: { label: '提交时间', description: '报销单最后一次提交的时间。' },
+        approved_date: { label: '批准时间', description: '报销单最后批准的时间。' },
+        payment_date: { label: '付款日期', description: '财务登记的付款日期。' },
+      },
+      measures: {
+        reimbursement_amount: { label: '报销金额', description: '已批准的报销单上员工自己垫付的合计，按批准日期统计，不论是否已付。不限时间时，等于待付款金额加已付款金额；只看某个月时不相等，因为日期算法不同。不含公司直接付的。包含提问者能看到的所有人；只算本人的是「我的报销金额」。' },
+        unpaid_amount: { label: '待付款金额', description: '公司现在还欠员工的钱：已批准、还没标记付款的报销单上，员工自己垫付的部分。包含提问者能看到的所有人；只算本人的是「欠我的报销款」。' },
+        paid_amount: { label: '已付款金额', description: '已经付给员工的报销款合计，按财务登记的付款日期统计。' },
+        unpaid_report_count: { label: '待付款报销单数', description: '已批准、还没标记付款的报销单张数，和「待付款的报销单」列表一致。公司全付的报销单也算。' },
+        pending_report_count: { label: '待审批报销单数', description: '已提交、还没批完的报销单张数。' },
+        my_reimbursement_amount: { label: '我的报销金额', description: '提问者本人的报销金额，不含别人的：本人已批准的报销单上自己垫付的合计，按批准日期统计，不论是否已付。' },
+        my_unpaid_amount: { label: '欠我的报销款', description: '公司现在还欠提问者本人的钱，不含别人的：本人已批准、还没标记付款的报销单上自己垫付的部分。' },
       },
     },
   },

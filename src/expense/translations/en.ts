@@ -20,7 +20,7 @@ export const en: TranslationData = {
         category: {
           label: 'Category',
           options: {
-            travel: 'Travel',
+            travel: 'Transport',
             lodging: 'Lodging',
             meals: 'Meals',
             equipment: 'Equipment',
@@ -275,7 +275,7 @@ export const en: TranslationData = {
           label: 'Category',
           help: 'The expense category this standard is about. Empty means any category.',
           options: {
-            travel: 'Travel',
+            travel: 'Transport',
             lodging: 'Lodging',
             meals: 'Meals',
             equipment: 'Equipment',
@@ -339,6 +339,44 @@ export const en: TranslationData = {
         nav_approval_requests: { label: 'Inbox' },
         group_help: { label: 'Help' },
         nav_help_expense: { label: 'Expenses Manual' },
+      },
+    },
+  },
+  datasets: {
+    hr_expense_spend: {
+      label: 'Expenses',
+      description: 'What was spent for the company, by the day it was spent. Finance sees everybody. Anybody else sees their own and the reports that wait or waited for their approval, so for them a department may be incomplete.',
+      dimensions: {
+        department: { label: 'Department', description: 'The department the person belongs to today, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.' },
+        person: { label: 'Person', description: 'Who spent the money and submitted the report. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.' },
+        category: { label: 'Category', description: 'Transport (tickets and local travel), lodging, meals, equipment or other.' },
+        paid_by: { label: 'Paid By', description: 'The employee, who is paid back, or the company.' },
+        expense_date: { label: 'Date', description: 'The day the money was spent.' },
+      },
+      measures: {
+        expense_amount: { label: 'Total Expenses', description: 'Approved expenses, by the day the money was spent, whether the employee or the company paid. Drafts, expenses waiting for approval and rejected ones are not in it.' },
+        travel_amount: { label: 'Travel Expenses', description: 'Approved transport and lodging, by the day the money was spent, whoever paid. Meals on a trip are not in it, because a report need not name the trip it belongs to.' },
+        pending_amount: { label: 'Expenses Waiting for Approval', description: 'Expenses on submitted reports that are not decided yet, whoever paid.' },
+      },
+    },
+    hr_expense_payment: {
+      label: 'Reimbursements',
+      description: 'What employees paid themselves and get back: approved, still owed and paid back. Finance sees everybody. Anybody else sees their own and the reports that wait or waited for their approval, so for them a department may be incomplete.',
+      dimensions: {
+        department: { label: 'Department', description: 'The department the person belongs to today, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.' },
+        person: { label: 'Person', description: 'Who spent the money and submitted the report. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.' },
+        submitted_date: { label: 'Submitted On', description: 'When the report was last submitted.' },
+        approved_date: { label: 'Approved On', description: 'When the last approval was given.' },
+        payment_date: { label: 'Paid On', description: 'The payment date that finance recorded.' },
+      },
+      measures: {
+        reimbursement_amount: { label: 'Reimbursement Amount', description: 'What employees paid themselves on approved reports, by the day of approval, paid back or not. Over all time it is the amount owed plus the amount paid back; within one month it is not, because those go by other days. What the company paid itself is not in it. It holds everybody whose reports the reader may see; the reader\'s own is My Reimbursements.' },
+        unpaid_amount: { label: 'Amount Owed to Employees', description: 'What the company owes employees now: what they paid themselves on approved reports that are not marked paid. It holds everybody whose reports the reader may see; what is owed to the reader alone is Amount Owed to Me.' },
+        paid_amount: { label: 'Amount Paid Back', description: 'What was paid back to employees, by the payment date that finance recorded.' },
+        unpaid_report_count: { label: 'Reports to Pay', description: 'Approved reports that are not marked paid, as in the list Reports to Pay. A report on which the company paid everything is in it too.' },
+        pending_report_count: { label: 'Reports Waiting for Approval', description: 'Submitted reports that are not decided yet.' },
+        my_reimbursement_amount: { label: 'My Reimbursements', description: 'The reimbursement amount of the person who asks, and of nobody else: what they paid themselves on their own approved reports, by the day of approval, paid back or not.' },
+        my_unpaid_amount: { label: 'Amount Owed to Me', description: 'What the company owes the person who asks, and nobody else: what they paid themselves on their own approved reports that are not marked paid.' },
       },
     },
   },

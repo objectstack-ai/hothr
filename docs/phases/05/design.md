@@ -220,11 +220,11 @@ For tests only. It is not shipped and holds nobody real. Dates are in 2026, time
 | R9 | 钱程 | Approved | none | 12-27 | 12-30 | | travel 75.50 E 12-19 |
 | R10 | 陈默 | Draft | | | | | travel 300.00 E 12-21 |
 | R11 | 马力 | Approved | none | 12-08 | 12-09 | | meals 200.00 E 12-07 |
-| R12 | 孙悦 | Paid | none | 11-02 | 11-05 | 11-12 | other 120.00 E 10-28 |
+| R12 | 孙悦 | Paid | none | 10-30 | 11-05 | 11-12 | other 120.00 E 10-28 |
 | – | 林晓 | no report | | | | | meals 99.00 E 12-30, Draft |
 
 Each is there for a reason. R1 mixes who paid, and was spent and approved in different months. R6, R10 and the last one must not count. R7 has nothing to pay
-back but is in the list of reports to pay. R8 was paid in another month than it was approved, R12 was approved in another month than it was spent. R9 has no department. R11 is the one that 周宁
+back but is in the list of reports to pay. R8 was paid in another month than it was approved, R12 was approved in another month than it was spent and submitted. R9 has no department. R11 is the one that 周宁
 cannot see although 马力 is in their department. 何静 is in finance by position and not by department, 许诺 the other way round.
 
 *Approver* is the field on the report. The approval writes the person's manager there. It stays empty for somebody with no manager, whose report goes to the

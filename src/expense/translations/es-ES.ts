@@ -133,7 +133,7 @@ export const esES: TranslationData = {
         category: {
           label: 'Categoría',
           options: {
-            travel: 'Viajes',
+            travel: 'Transporte',
             lodging: 'Alojamiento',
             meals: 'Comidas',
             equipment: 'Equipos',
@@ -400,7 +400,7 @@ export const esES: TranslationData = {
           label: 'Categoría',
           help: 'La categoría de gasto a la que se refiere esta norma. Vacía significa cualquier categoría.',
           options: {
-            travel: 'Viajes',
+            travel: 'Transporte',
             lodging: 'Alojamiento',
             meals: 'Comidas',
             equipment: 'Equipos',
@@ -464,6 +464,44 @@ export const esES: TranslationData = {
         nav_approval_requests: { label: 'Bandeja de entrada' },
         group_help: { label: 'Ayuda' },
         nav_help_expense: { label: 'Manual de gastos' },
+      },
+    },
+  },
+  datasets: {
+    hr_expense_spend: {
+      label: 'Gastos',
+      description: 'Lo que se gastó para la empresa, por el día en que se gastó. Finanzas ve a todos. Los demás ven lo suyo y los informes que esperan o esperaron su aprobación, así que para ellos un departamento puede estar incompleto.',
+      dimensions: {
+        department: { label: 'Departamento', description: 'El departamento al que pertenece hoy la persona, sin los que dependen de él. Quien cambió de departamento se lleva sus gastos anteriores. Salvo para finanzas, un departamento que falta puede ser uno que no puede ver.' },
+        person: { label: 'Persona', description: 'Quien gastó el dinero y presentó el informe. Quien aprueba ve también a las personas cuyos informes aprueba; lo suyo es solo la fila con su nombre.' },
+        category: { label: 'Categoría', description: 'Transporte (billetes y desplazamientos locales), alojamiento, comidas, equipo u otros.' },
+        paid_by: { label: 'Pagado por', description: 'El empleado, a quien se le devuelve, o la empresa.' },
+        expense_date: { label: 'Fecha', description: 'El día en que se gastó el dinero.' },
+      },
+      measures: {
+        expense_amount: { label: 'Gastos totales', description: 'Gastos aprobados, por el día en que se gastó el dinero, los pagara el empleado o la empresa. No incluye borradores, gastos pendientes de aprobación ni rechazados.' },
+        travel_amount: { label: 'Gastos de viaje', description: 'Transporte y alojamiento aprobados, por el día en que se gastó el dinero, pagara quien pagara. No incluye las comidas de un viaje, porque un informe no tiene que indicar a qué viaje pertenece.' },
+        pending_amount: { label: 'Gastos pendientes de aprobación', description: 'Gastos de informes enviados y aún sin decidir, pagara quien pagara.' },
+      },
+    },
+    hr_expense_payment: {
+      label: 'Reembolsos',
+      description: 'Lo que los empleados pagaron de su bolsillo y recuperan: aprobado, pendiente de pago y pagado. Finanzas ve a todos. Los demás ven lo suyo y los informes que esperan o esperaron su aprobación, así que para ellos un departamento puede estar incompleto.',
+      dimensions: {
+        department: { label: 'Departamento', description: 'El departamento al que pertenece hoy la persona, sin los que dependen de él. Quien cambió de departamento se lleva sus gastos anteriores. Salvo para finanzas, un departamento que falta puede ser uno que no puede ver.' },
+        person: { label: 'Persona', description: 'Quien gastó el dinero y presentó el informe. Quien aprueba ve también a las personas cuyos informes aprueba; lo suyo es solo la fila con su nombre.' },
+        submitted_date: { label: 'Enviado el', description: 'Cuándo se envió el informe por última vez.' },
+        approved_date: { label: 'Aprobado el', description: 'Cuándo se dio la última aprobación.' },
+        payment_date: { label: 'Pagado el', description: 'La fecha de pago que registró finanzas.' },
+      },
+      measures: {
+        reimbursement_amount: { label: 'Importe de reembolso', description: 'Lo que los empleados pagaron de su bolsillo en informes aprobados, por el día de aprobación, se haya devuelto o no. En todo el período es lo pendiente más lo devuelto; en un solo mes no, porque esos importes van por otros días. No incluye lo que pagó la empresa. Incluye a todos cuyos informes puede ver el lector; solo lo suyo es Mis reembolsos.' },
+        unpaid_amount: { label: 'Importe que se debe a los empleados', description: 'Lo que la empresa debe ahora a los empleados: lo que pagaron de su bolsillo en informes aprobados que no están marcados como pagados. Incluye a todos cuyos informes puede ver el lector; solo lo suyo es Importe que se me debe.' },
+        paid_amount: { label: 'Importe devuelto', description: 'Lo que se devolvió a los empleados, por la fecha de pago que registró finanzas.' },
+        unpaid_report_count: { label: 'Informes por pagar', description: 'Informes aprobados que no están marcados como pagados, como en la lista de informes por pagar. Incluye también un informe en el que la empresa lo pagó todo.' },
+        pending_report_count: { label: 'Informes pendientes de aprobación', description: 'Informes enviados y aún sin decidir.' },
+        my_reimbursement_amount: { label: 'Mis reembolsos', description: 'El importe de reembolso de quien pregunta y de nadie más: lo que pagó de su bolsillo en sus propios informes aprobados, por el día de aprobación, se haya devuelto o no.' },
+        my_unpaid_amount: { label: 'Importe que se me debe', description: 'Lo que la empresa debe a quien pregunta y a nadie más: lo que pagó de su bolsillo en sus propios informes aprobados que no están marcados como pagados.' },
       },
     },
   },
