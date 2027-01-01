@@ -401,3 +401,80 @@ test('a trip that is cancelled and closed at once is cancelled', async () => {
     `Travel request ${name} has changed in the meantime, so nothing was saved. Open it again to see where it stands.`]]);
   expect(await app.database.query(`select status from hr_expense_request where id = '${id}'`)).toEqual([{ status: 'cancelled' }]);
 });
+
+describe('the last payment closes a trip, and a late report opens it (#56)', () => {
+  const pay = (id: string) => accountant.user.action('hr_expense_report', 'mark_expense_report_paid', { payment_date: '2026-12-10' }, id);
+  const send = (expense: string, trip: string) =>
+    employee.user.action('hr_expense', 'submit_trip_for_reimbursement', { _selectedIds: [expense], hr_expense_request: trip });
+  const tripNow = async (id: string) => (await app.database.query<{ status: string; reported: string }>(
+    `select status, reported_amount::numeric(12, 2)::text as reported from hr_expense_request where id = '${id}'`))[0];
+  const closedTrip = async () => {
+    const trip = await approvedTrip();
+    expectOk(await pay((await report('approved', trip)).id), 'pay');
+    expect(await tripNow(trip)).toEqual({ status: 'closed', reported: '40.00' });
+    return trip;
+  };
+
+  test('a trip whose last day is still to come stays Approved', async () => {
+    const day = (days: number) => new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const { id } = await employee.user.create('hr_expense_request', {
+      name: `Trip ${++made}`, destination: 'Beijing', start_date: day(0), end_date: day(1), estimated_amount: 500,
+    });
+    expectOk(await patch('hr_expense_request', id, { status: 'submitted' }), 'submit the trip');
+    await decide(finance, id, 'approve');
+    expectOk(await pay((await report('approved', id)).id), 'pay');
+    expect(await tripNow(id)).toEqual({ status: 'approved', reported: '40.00' });
+  });
+
+  test('its last two reports paid at once: it closes', async () => {
+    const trip = await approvedTrip();
+    const [one, two] = [await report('approved', trip), await report('approved', trip)];
+    expect(await inOrder('hr_expense_request', trip, () => pay(one.id), () => pay(two.id))).toEqual([200, 200]);
+    expect(await tripNow(trip)).toEqual({ status: 'closed', reported: '80.00' });
+  });
+
+  test('a report sent while the payment closes the trip, in both orders: both go through, and the trip is open for it', async () => {
+    for (const first of ['pay', 'send']) {
+      const trip = await approvedTrip();
+      const { id } = await report('approved', trip);
+      const late = await newExpense();
+      const calls = [() => pay(id), () => send(late.id, trip)] as const;
+      const [one, two] = first === 'pay' ? calls : [calls[1], calls[0]];
+      expect(await inOrder('hr_expense_request', trip, one, two)).toEqual([200, 200]);
+      expect(await tripNow(trip), first).toEqual({ status: 'approved', reported: '80.00' });
+    }
+  });
+
+  test('with any gap between the two: neither is stopped, and no trip is Closed with a report open', async () => {
+    for (const gap of [-60, -20, 0, 20, 60]) {
+      const trip = await approvedTrip();
+      const { id } = await report('approved', trip);
+      const late = await newExpense();
+      const answers = await Promise.all([wait(Math.max(0, -gap)).then(() => pay(id)), wait(Math.max(0, gap)).then(() => send(late.id, trip))]);
+      expect(answers.map(said), `${gap} ms`).toEqual([200, 200]);
+      expect(await tripNow(trip), `${gap} ms`).toEqual({ status: 'approved', reported: '80.00' });
+    }
+  });
+
+  test('two late reports of a closed trip at once: both are taken, and it closes with the second payment', async () => {
+    const trip = await closedTrip();
+    const late = [await newExpense(), await newExpense()] as const;
+    expect(await inOrder('hr_expense_request', trip, () => send(late[0].id, trip), () => send(late[1].id, trip))).toEqual([200, 200]);
+    expect(await tripNow(trip)).toEqual({ status: 'approved', reported: '120.00' });
+    const reports = await app.database.query<{ id: string }>(`select id from hr_expense_report where hr_expense_request = '${trip}' and status = 'submitted'`);
+    for (const [n, { id }] of reports.entries()) {
+      await decide(finance, id, 'approve');
+      expectOk(await pay(id), 'pay');
+      expect((await tripNow(trip))!.status).toBe(n === 0 ? 'approved' : 'closed');
+    }
+  });
+
+  test('a report sent while its traveler cancels the trip: it is refused, and the trip stays Cancelled', async () => {
+    const trip = await approvedTrip();
+    const late = await newExpense();
+    const [cancelled, refused] = await inOrder('hr_expense_request', trip, () => patch('hr_expense_request', trip, { status: 'cancelled' }), () => send(late.id, trip));
+    expect(cancelled).toBe(200);
+    expect(refused).toEqual([400, 'VALIDATION_FAILED', expect.stringMatching(/is cancelled, so it takes no new expense report\.\nNothing was submitted\.$/)]);
+    expect((await tripNow(trip))!.status).toBe('cancelled');
+  });
+});

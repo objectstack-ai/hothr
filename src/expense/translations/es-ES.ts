@@ -20,7 +20,6 @@ const submitRefusals = {
       expense_approved: { message: 'El gasto {{name}} ya está aprobado.' },
       request_unavailable: { message: 'La solicitud de viaje elegida no es tuya o ya no existe.' },
       request_cancelled: { message: 'La solicitud de viaje {{request}} está cancelada, así que no admite nuevos informes de gastos.' },
-      request_closed: { message: 'La solicitud de viaje {{request}} está cerrada, así que no admite nuevos informes de gastos.' },
       request_not_approved: { message: 'La solicitud de viaje {{request}} aún no está aprobada. Solo se puede rendir gastos contra una solicitud de viaje aprobada.' },
       not_yours_one: { message: '1 gasto seleccionado no es tuyo o ya no existe.' },
       not_yours_many: { message: '{{count}} gastos seleccionados no son tuyos o ya no existen.' },
@@ -93,7 +92,10 @@ export const esES: TranslationData = {
       refusals: {
         FORBIDDEN: {
           message: 'Una solicitud de viaje la aprueba o rechaza su aprobador, en Aprobaciones de la página de inicio, una vez enviada.',
-          reasons: { submit: { message: 'Una solicitud de viaje la envía su viajero, y nadie en su lugar.' } },
+          reasons: {
+            submit: { message: 'Una solicitud de viaje la envía su viajero, y nadie en su lugar.' },
+            reopen: { message: 'Una solicitud de viaje cerrada vuelve a Aprobada cuando su viajero envía un gasto posterior con Enviar para un viaje, y de ninguna otra forma.' },
+          },
         },
         RECORD_LOCKED: {
           message: 'Esta solicitud de viaje cambió entretanto, así que no se guardó nada. Ábrela de nuevo para ver su estado.',
@@ -212,12 +214,12 @@ export const esES: TranslationData = {
         submit_for_reimbursement: { label: 'Enviar para reembolso', successMessage: 'Enviado para reembolso. Síguelo en Mis informes.', refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: 'Enviar para un viaje',
-          description: 'Rinde estos gastos contra una de tus solicitudes de viaje aprobadas.',
+          description: 'Rinde estos gastos en una de tus solicitudes de viaje aprobadas o cerradas.',
           submitText: 'Enviar',
           successMessage: 'Enviado para reembolso con la solicitud de viaje. Síguelo en Mis informes.',
           refusals: submitRefusals,
           params: {
-            hr_expense_request: { label: 'Solicitud de viaje', helpText: 'Tu solicitud de viaje aprobada a la que corresponden estos gastos.' },
+            hr_expense_request: { label: 'Solicitud de viaje', helpText: 'Tu solicitud de viaje a la que corresponden estos gastos, aprobada o cerrada. Una cerrada vuelve a Aprobada.' },
           },
         },
       },
@@ -380,7 +382,7 @@ export const esES: TranslationData = {
         submit_expense_request: { label: 'Enviar', successMessage: 'Solicitud de viaje {{ record.name }} enviada para aprobación.' },
         reopen_expense_request: { label: 'Volver a Borrador', successMessage: 'La solicitud de viaje {{ record.name }} ha vuelto a Borrador.' },
         cancel_expense_request: { label: 'Cancelar viaje', confirmText: '¿Cancelar este viaje? Una solicitud cancelada no se puede reabrir; presente una nueva para un nuevo plan.', successMessage: 'Solicitud de viaje {{ record.name }} cancelada.' },
-        close_expense_request: { label: 'Cerrar', successMessage: 'Solicitud de viaje {{ record.name }} cerrada.' },
+        close_expense_request: { label: 'Cerrar viaje', confirmText: '¿Cerrar este viaje? Un gasto que llegue después todavía se puede enviar con Enviar para un viaje, y la solicitud vuelve a Aprobada.', successMessage: 'Solicitud de viaje {{ record.name }} cerrada.' },
       },
     },
     hr_expense_request_line: {

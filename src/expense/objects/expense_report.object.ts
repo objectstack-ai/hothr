@@ -115,10 +115,12 @@ export const ExpenseReport = ObjectSchema.create({
       readonly: true,
       visibleWhen: CITES_A_REQUEST,
       description: 'The approved travel request these expenses were spent on.',
+      // A Closed one still takes a late report (#56); a Cancelled one takes none.
       lookupFilters: [
         { field: 'owner_id', operator: 'eq', value: '{current_user_id}' },
-        { field: 'status', operator: 'eq', value: 'approved' },
+        { field: 'status', operator: 'in', value: ['approved', 'closed'] },
       ],
+      lookupColumns: ['name', 'destination', 'start_date', 'end_date', 'status'],
       // A request is filed and approved on its own page first; the picker
       // offers no "Create new".
       allowCreate: false,

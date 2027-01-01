@@ -18,7 +18,7 @@ type Rec = Record<string, any>;
  * request shows what its reports add up to against the estimate; each report
  * carries the same two amounts for its approver
  * (`expense_report_request_totals`); the last open report paid closes the
- * request. Nothing blocks a report over the estimate. Driven on the shipped
+ * request once its end date has passed (`expense-late-report.test.ts`). Nothing blocks a report over the estimate. Driven on the shipped
  * app booted by `@objectstack/verify`.
  */
 
@@ -43,13 +43,14 @@ describe('the request is chosen at submit, never afterwards (hotcrm#2580)', () =
     expect((bar.bulkActionDefs as Rec[]).map((d) => d.name)).toEqual(expect.arrayContaining(['submit_for_reimbursement', 'submit_trip_for_reimbursement']));
   });
 
-  it('the picker offers the caller\'s own approved requests; the field is read-only on the report', () => {
+  it('the picker offers the caller\'s own approved and closed requests; the field is read-only on the report', () => {
     const field = objectNamed('hr_expense_report').fields.hr_expense_request;
     expect(field).toMatchObject({ type: 'lookup', reference: 'hr_expense_request', readonly: true });
     expect(field.lookupFilters).toEqual([
       { field: 'owner_id', operator: 'eq', value: '{current_user_id}' },
-      { field: 'status', operator: 'eq', value: 'approved' },
+      { field: 'status', operator: 'in', value: ['approved', 'closed'] },
     ]);
+    expect(field.lookupColumns, 'Browse all records tells the two apart').toContain('status');
   });
 
   it('the amounts are kept by expense_report_request_totals, which refuses nothing', () => {
@@ -191,7 +192,7 @@ describe('a trip\'s reports against its estimate (hotcrm#2580)', { timeout: TRIP
     expect((await row('hr_expense_request', requestId)).reported_amount).toBe(600);
   });
 
-  it('marking the last open report paid closes the request, and the picker then leaves it out', async () => {
+  it('marking the last open report paid closes the request, and the picker still offers it for a late report', async () => {
     const requestId = await approvedRequest(1000);
     const [first] = await submit([await expense(300)], requestId);
     const [second] = await submit([await expense(200)], requestId);
@@ -205,12 +206,11 @@ describe('a trip\'s reports against its estimate (hotcrm#2580)', { timeout: TRIP
 
     const picker = objectNamed('hr_expense_report').fields.hr_expense_request.lookupFilters as Rec[];
     const offered = await verify.rows('hr_expense_request', {
-      owner_id: traveler.id, ...Object.fromEntries(picker.filter((f) => f.field !== 'owner_id').map((f) => [f.field, f.value])),
+      owner_id: traveler.id, ...Object.fromEntries(picker.filter((f) => f.field !== 'owner_id').map((f) => [f.field, { [`$${f.operator}`]: f.value }])),
     });
-    expect(offered.map((r) => r.id), 'the picker\'s filter no longer matches a closed request').not.toContain(requestId);
-    const loose = await expense(90);
-    await expect(submit([loose], requestId), 'and the action refuses one sent anyway').rejects.toThrow(/is closed, so it takes no new expense report/);
-    expect((await row('hr_expense', loose)).hr_expense_report ?? null, 'nothing was written').toBeNull();
+    expect(offered.map((r) => r.id), 'the picker\'s filter matches a closed request').toContain(requestId);
+    const [late] = await submit([await expense(90)], requestId);
+    expect(await row('hr_expense_report', late!), 'and the action takes one').toMatchObject({ status: 'submitted', hr_expense_request: requestId, request_reported_amount: 590 });
   });
 
   it('a cancelled, unapproved or someone else\'s request takes no report', async () => {

@@ -20,8 +20,10 @@ import { P } from '@objectstack/spec';
  *   refuses the write.
  * - **Cancel** (Approved): the trip is called off, or its plan changed; a new
  *   plan is a new request, since the planned values lock on approval.
- * - **Close** (Approved): the trip is over. F3c closes a request by itself
- *   once its last open expense report is paid; this is the hand-closed case.
+ * - **Close Trip** (Approved): the trip is over. A request closes by itself when
+ *   its last open expense report is paid after its end date (#56); this is for
+ *   every other one, at any time. It asks first, and names the trip: a bare
+ *   "Close" reads as closing the page in some languages.
  *
  * Shown to the traveler (the owner) only. The approver it is shared to and the
  * sets that read every request (finance) would otherwise be offered a step
@@ -83,19 +85,20 @@ export const CancelExpenseRequestAction: Action = {
 
 export const CloseExpenseRequestAction: Action = {
   name: 'close_expense_request',
-  label: 'Close',
+  label: 'Close Trip',
   objectName: 'hr_expense_request',
   icon: 'circle-check',
   operation: 'update',
   patch: { status: 'closed' },
   locations: ['record'],
   visible: P`has(record.status) && record.status == "approved" && has(record.owner_id) && record.owner_id == current_user.id`,
+  confirmText: 'Close this trip? An expense that comes later can still be sent with Submit for a Trip, which sets the request back to Approved.',
   successMessage: 'Travel request {{ record.name }} closed.',
   refreshAfter: true,
-  // F4b (hotcrm#2617): a closed request takes no new report.
+  // F4b (hotcrm#2617): it ends the trip, so it is asked first.
   ai: {
     exposed: true,
     requiresConfirmation: true,
-    description: 'Closes one of the caller\'s Approved travel requests once the trip is over; a closed request takes no new expense report. Cannot be undone. Ask the person before running it.',
+    description: 'Closes one of the caller\'s Approved travel requests once the trip is over. It can no longer be cancelled then, and it goes back to Approved only when a late expense is submitted for it. Ask the person before running it.',
   },
 };
