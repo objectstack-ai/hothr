@@ -18,7 +18,7 @@ const submitRefusals = {
       nothing_selected: { message: '请选择要提交报销的费用。' },
       expense_on_report: { message: '费用{{name}}已经在报销单上。' },
       expense_approved: { message: '费用{{name}}已经批准。' },
-      not_filer: { message: '费用{{name}}是{{worker}}的，你已经不是{{worker}}的费用代交人，只能删除它。' },
+      not_filer: { message: '费用{{name}}是{{worker}}的，你已经不是这个人的费用代交人，只能删除它。' },
       hr_position: { message: '有人事岗位的人不能替别人提交费用。' },
       trip_for_worker: { message: '费用{{name}}是{{worker}}的。出差报销只包含你自己的费用。' },
       request_unavailable: { message: '所选的出差申请不是你的，或已不存在。' },

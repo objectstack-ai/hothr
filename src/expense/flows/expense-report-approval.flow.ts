@@ -192,7 +192,7 @@ export const ExpenseReportApprovalFlow: Flow = {
       id: 'get_owner',
       type: 'get_record',
       label: 'Get Submitter',
-      config: { objectName: 'sys_user', filter: { id: cel`record.owner_id` }, outputVariable: 'ownerRecord' },
+      config: { objectName: 'sys_user', filter: { id: cel`coalesce(record.owner_id, "none")` }, outputVariable: 'ownerRecord' },
     },
     // The branches are on the edges, where the engine reads them.
     { id: 'for_worker', type: 'decision', label: 'For a Worker?' },
@@ -210,7 +210,7 @@ export const ExpenseReportApprovalFlow: Flow = {
       label: 'Get the Manager',
       config: {
         objectName: 'sys_user',
-        filter: { id: cel`coalesce(has(vars.workerRecord) && vars.workerRecord != null && vars.workerRecord.manager != record.owner_id ? vars.workerRecord.manager : vars.ownerRecord.manager_id, "none")` },
+        filter: { id: cel`coalesce(has(vars.workerRecord) && vars.workerRecord != null && vars.workerRecord.manager != record.owner_id ? vars.workerRecord.manager : (has(vars.ownerRecord) && vars.ownerRecord != null && has(vars.ownerRecord.manager_id) ? vars.ownerRecord.manager_id : null), "none")` },
         outputVariable: 'managerRecord',
       },
     },

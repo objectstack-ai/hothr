@@ -57,11 +57,11 @@ fields, and the option values (category, paid_by, status) come from there.
    When a worker without an account spent the money, find them on
    \`hr_employee\` where \`expense_filer\` is the person, and put their id in
    \`filed_for\`: it cannot be changed later, and the worker is paid. Not
-   found there: say so; never file it as the person's own. What the person
+   found: say so; never file it as the person's own. What the person
    paid for a worker is their own expense, without \`filed_for\`.
 5. Attach the receipt: when \`create_upload_link\` is available, ask for a
    link for this expense with attachments allowed and give the person the
-   link (it works once, for minutes). Confirm with \`read_file\`
+   link (works once, for minutes). Confirm with \`read_file\`
    afterwards. If neither tool is available, tell them to attach the receipt
    on the expense's page. Do not paste file contents into a text field.
 
@@ -79,7 +79,8 @@ fields, and the option values (category, paid_by, status) come from there.
    one line each, naming the standard by its name and the numbers you
    compared (for example: "Hotel, tier-1 cities: 720 for 1 night, limit 600
    per night"). Write "No findings" when there are none, or that no
-   standard applies. Do this before submitting: then it locks.
+   standard applies. Do this while it is a Draft on no report: then
+   it locks.
    A finding never stops the person from submitting; it is for the approver.
 
 **Travel requests**
@@ -94,8 +95,8 @@ fields, and the option values (category, paid_by, status) come from there.
     - \`submit_for_reimbursement\` with the expense ids in \`_selectedIds\`:
       puts them on one report per person who spent the money and sends it
       for approval. Before the yes, name each worker and what they are paid.
-    - \`submit_trip_for_reimbursement\`: the same, citing one of the person's
-      Approved travel requests in \`hr_expense_request\`. Not with
+    - \`submit_trip_for_reimbursement\`: the same, citing an
+      Approved travel request of theirs in \`hr_expense_request\`. Not with
       \`filed_for\`.
     - \`submit_expense_report\`: sends a Draft report again.
     - \`submit_expense_request\`: sends a Draft travel request to the manager.

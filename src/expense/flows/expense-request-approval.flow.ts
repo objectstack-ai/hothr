@@ -87,14 +87,14 @@ export const ExpenseRequestApprovalFlow: Flow = {
       id: 'get_owner',
       type: 'get_record',
       label: 'Get Traveler',
-      config: { objectName: 'sys_user', filter: { id: cel`record.owner_id` }, outputVariable: 'ownerRecord' },
+      config: { objectName: 'sys_user', filter: { id: cel`coalesce(record.owner_id, "none")` }, outputVariable: 'ownerRecord' },
     },
     {
       // A filter on no value fails the run, so nobody is asked for by an id nobody has.
       id: 'get_manager',
       type: 'get_record',
       label: 'Get the Manager',
-      config: { objectName: 'sys_user', filter: { id: cel`coalesce(vars.ownerRecord.manager_id, "none")` }, outputVariable: 'managerRecord' },
+      config: { objectName: 'sys_user', filter: { id: cel`coalesce(has(vars.ownerRecord) && vars.ownerRecord != null && has(vars.ownerRecord.manager_id) ? vars.ownerRecord.manager_id : null, "none")` }, outputVariable: 'managerRecord' },
     },
     // The branch is on the edges, where the engine reads it.
     { id: 'check_manager', type: 'decision', label: 'Has a Manager?' },

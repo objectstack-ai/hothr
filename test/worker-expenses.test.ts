@@ -237,6 +237,30 @@ describe('sending', () => {
   });
 });
 
+it('a report its own rules refuse stays a draft, and the others are sent once', async () => {
+  const id = await worker();
+  // As a customer's own rule, after the app's, for one worker's report alone.
+  const engine = verify.kernel.getService<Rec>('objectql');
+  let on = true;
+  engine.registerHook('beforeUpdate', async (ctx: Rec) => {
+    if (on && ctx.input?.data?.status === 'submitted' && ctx.previous?.filed_for === id) {
+      throw Object.assign(new Error('Receipts are missing.'), { code: 'VALIDATION_FAILED', status: 400 });
+    }
+  }, { object: 'hr_expense_report', priority: 900 });
+  const pending = async (): Promise<number> => (await verify.rows('sys_approval_request', { status: 'pending' })).length;
+  const before = await pending();
+  const own = await expense(mark);
+  const theirs = await expense(mark, { filed_for: id });
+  const sent = await submit(mark, [own, theirs]);
+  on = false;
+  await settle();
+  expect(sent.status, JSON.stringify(sent.body)).toBe(409);
+  expect(JSON.stringify(sent.body)).toContain('1 other report was submitted.');
+  expect((await stored('hr_expense_report', await reportOf(own))).status).toBe('submitted');
+  expect((await stored('hr_expense_report', await reportOf(theirs))).status).toBe('draft');
+  expect(await pending(), 'one approval, none of the report that was undone').toBe(before + 1);
+});
+
 describe('deciding', () => {
   it('a large report: the manager, then finance without the worker who got an account', async () => {
     const id = await worker();
@@ -259,15 +283,18 @@ describe('deciding', () => {
     expect((await stored('hr_expense_report', small)).status).toBe('approved');
     expect((await edit(first, { user: null })).status).toBe(200);
 
-    const second = await worker();
-    const large = await filed(second, { amount: LARGE });
-    expect(await decide(nina, large)).toBe(200);
-    expect((await edit(second, { user: finance2.id })).status).toBe(200);
-    expect(await decide(finance2, large)).toBe(200);
-    expect(await waiting(large)).toMatchObject({ step: 'finance_again', asked: ids(finance) });
-    expect(await decide(finance, large, 'reject')).toBe(200);
-    expect((await stored('hr_expense_report', large)).status).toBe('rejected');
-    expect((await edit(second, { user: null })).status).toBe(200);
+    for (const [action, end] of [['reject', 'rejected'], ['recall', 'draft'], ['approve', 'approved']] as const) {
+      const second = await worker();
+      const large = await filed(second, { amount: LARGE });
+      expect(await decide(nina, large)).toBe(200);
+      expect((await edit(second, { user: finance2.id })).status).toBe(200);
+      expect(await decide(finance2, large)).toBe(200);
+      expect(await waiting(large)).toMatchObject({ step: 'finance_again', asked: ids(finance) });
+      expect(await decide(finance, large, 'reassign', { to: finance2.id }), 'nor is it handed to them').toBe(400);
+      expect(await decide(action === 'recall' ? mark : finance, large, action)).toBe(200);
+      expect((await stored('hr_expense_report', large)).status).toBe(end);
+      expect((await edit(second, { user: null })).status).toBe(200);
+    }
   });
 
   it('a manager who is switched off is passed over: for a worker, on one\'s own report, on a travel request', async () => {
@@ -282,6 +309,15 @@ describe('deciding', () => {
       expect((await waiting(record))!.asked).toEqual(ids(finance, finance2));
     }
   });
+});
+
+it('a report with no owner still goes to finance', async () => {
+  const report = await filed(undefined, {}, li);
+  expect(await decide(li, report, 'recall')).toBe(200);
+  await systemUpdate(verify, 'hr_expense_report', { id: report, owner_id: null });
+  await systemUpdate(verify, 'hr_expense_report', { id: report, status: 'submitted' });
+  await settle();
+  expect((await waiting(report))!.asked).toEqual(ids(finance, finance2));
 });
 
 describe('a former filer', () => {

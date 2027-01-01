@@ -18,7 +18,7 @@ const submitRefusals = {
       nothing_selected: { message: '精算を申請する経費を選択してください。' },
       expense_on_report: { message: '経費 {{name}} はすでに経費精算書に含まれています。' },
       expense_approved: { message: '経費 {{name}} はすでに承認済みです。' },
-      not_filer: { message: '経費 {{name}} は {{worker}} のものです。あなたは {{worker}} の代行者ではなくなったため、削除だけができます。' },
+      not_filer: { message: '経費 {{name}} は {{worker}} のものです。あなたはこの人の代行者ではなくなったため、削除だけができます。' },
       hr_position: { message: '人事の役職を持つ人は、ほかの人の経費を提出できません。' },
       trip_for_worker: { message: '経費 {{name}} は {{worker}} のものです。出張の精算に含められるのは自分の経費だけです。' },
       request_unavailable: { message: '選択した出張申請はあなたのものではないか、すでに存在しません。' },

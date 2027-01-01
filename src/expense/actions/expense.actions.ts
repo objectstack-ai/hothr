@@ -138,6 +138,13 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
             await R.update({ id: String(made.id), status: 'submitted' }, { where: { id: String(made.id) } });
           } catch (e) {
             if (e && e.code === 'VALIDATION_FAILED') refusedFor = { workerId: workerId, why: String(e.message || '') };
+            // The filer changed after the selection was judged.
+            if (workerId && e && e.code === 'FORBIDDEN') {
+              throw Object.assign(new Error('submit_for_reimbursement: no longer the filer'), {
+                code: 'VALIDATION_FAILED',
+                reasons: [{ reason: 'not_filer', params: { name: String(rows[0].name || ''), worker: String(worker.name) } }],
+              });
+            }
             throw e;
           }
         }
@@ -203,7 +210,7 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
       nothing_selected: { message: 'Select the expenses to submit for reimbursement.' },
       expense_on_report: { message: 'Expense {{name}} is already on an expense report.' },
       expense_approved: { message: 'Expense {{name}} is already approved.' },
-      not_filer: { message: 'Expense {{name}} is for {{worker}}, and you do not file for {{worker}} any more. You can only delete it.' },
+      not_filer: { message: 'Expense {{name}} is for {{worker}}, and you do not file for this person any more. You can only delete it.' },
       hr_position: { message: 'Somebody with the HR position sends no expenses for somebody else.' },
       trip_for_worker: { message: 'Expense {{name}} is for {{worker}}. A trip takes only your own expenses.' },
       request_unavailable: { message: 'The travel request chosen is not yours, or no longer exists.' },
