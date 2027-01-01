@@ -10,7 +10,7 @@ import type { HookApi } from './_hook-api';
  * - Account is never replaced in one step: it is emptied first. The platform can
  *   hand all records of a person who left to a successor, and this keeps the
  *   successor from being handed the record, address included.
- * - Nobody fills or empties it with their own user. Otherwise HR could unlink
+ * - Nobody fills or empties it with their own user, by deleting the record neither. Otherwise HR could unlink
  *   themselves, change their own bank account, and link again.
  * - It is not filled with the user who entered the bank account's number on the
  *   record, for the same reason.
@@ -20,7 +20,7 @@ import type { HookApi } from './_hook-api';
 const employeeRules: Hook = {
   name: 'employee_rules',
   object: 'hr_employee',
-  events: ['beforeInsert', 'beforeUpdate'],
+  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   priority: 100,
   runAs: 'system',
   refusals: {
@@ -53,7 +53,9 @@ const employeeRules: Hook = {
       return id ? String(id) : null;
     };
     const was = idOf(previous.user);
-    const user = 'user' in input ? idOf(input.user) : was;
+    // Deleting the record empties Account too.
+    const gone = String(ctx.event) === 'beforeDelete';
+    const user = gone ? null : 'user' in input ? idOf(input.user) : was;
 
     if (user !== was) {
       if (was && user) throw refuse('Empty Account and save first. Then fill it with the other user.', 'CONFLICT', 409, 'replace');
@@ -63,6 +65,7 @@ const employeeRules: Hook = {
         if (bank && idOf(bank.number_entered_by) === user) throw refuse('This user entered the bank account number on this record. Delete the bank account first, and let somebody else enter it afterwards.', 'CONFLICT', 409, 'entered');
       }
     }
+    if (gone) return;
     if (person && was && user) {
       const touched = ['manager', 'department'].some((f) => f in input && idOf(input[f]) !== idOf(previous[f]));
       if (touched) throw refuse('This person has an account. An administrator sets the manager and department on the user.', 'CONFLICT', 409, 'on_user');
@@ -75,7 +78,7 @@ const employeeRules: Hook = {
       input.department = account?.primary_business_unit_id ?? null;
     }
     // Coming back empties the last day; the change history keeps it.
-    if (input.status === 'active' || (!('status' in input) && previous.status === 'active')) input.last_day = null;
+    if ((input.status ?? previous.status ?? 'active') === 'active') input.last_day = null;
   },
 };
 

@@ -94,7 +94,7 @@ describe('who reads what', () => {
     expect(await ids(li, EMPLOYEE), 'nobody else\'s').toEqual([record]);
   });
 
-  it('the end of the contract: the person, their manager and HR, not finance, by no way', async () => {
+  it('the end of the contract: the person, their manager and HR, not finance', async () => {
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${record}`, { contract_end_date: '2031-07-23' })).status).toBe(200);
     for (const who of [li, manager, hr]) expect((await call(who, 'GET', `${EMPLOYEE}/${record}`)).body.record.contract_end_date).toContain('2031-07-23');
     await new Promise((r) => setTimeout(r, 300));
@@ -105,6 +105,11 @@ describe('who reads what', () => {
       const filter = encodeURIComponent(JSON.stringify({ contract_end_date: '2031-07-23' }));
       const asked = await call(who, 'GET', `${EMPLOYEE}?filter=${filter}`);
       expect(asked.status, 'nor by filtering on it').toBe(403);
+      expect((await call(who, 'GET', `${EMPLOYEE}?sort=contract_end_date`)).status, 'nor by sorting').toBe(403);
+      const grouped = await call(who, 'POST', `${EMPLOYEE}/query`, { groupBy: ['contract_end_date'], aggregations: [{ function: 'count', alias: 'n' }] });
+      expect(grouped.status, `nor by grouping: ${JSON.stringify(grouped.body).slice(0, 200)}`).toBe(403);
+      const file = await verify.apiAs(who.token, 'GET', `${EMPLOYEE}/export?format=csv`);
+      expect(await file.text(), 'nor in an export').not.toContain('2031-07-23');
       for (const object of ['sys_activity', 'sys_audit_log']) {
         const trail = await call(who, 'GET', `/data/${object}?top=200`);
         expect(JSON.stringify(trail.body), `${object}: nor from the change history`).not.toContain('2031-07-23');
@@ -131,6 +136,24 @@ describe('who reads what', () => {
     for (const who of [manager, finance, other]) expect(await ids(who, BANK)).not.toContain(id);
     for (const who of [hr, accountant]) expect((await call(who, 'GET', `${BANK}/${id}`)).body.record.account_number).toBe('0000111122224567');
     for (const who of [li, admin]) expect((await call(who, 'GET', `${BANK}/${id}`)).body.record.account_number).not.toContain('11112222');
+  });
+
+  it('a masked number is not asked about either, and an administrator does not write one', async () => {
+    const details = String((await stored('hr_employee_private', { employee: record }))!.id);
+    for (const [path, field, value] of [[PRIVATE, 'id_number', 'X00001234'], [BANK, 'account_number', '0000111122224567']] as const) {
+      for (const who of [li, admin]) {
+        const filter = encodeURIComponent(JSON.stringify({ [field]: value }));
+        expect((await call(who, 'GET', `${path}?filter=${filter}`)).status, `${field}: filter`).toBe(403);
+        expect((await call(who, 'GET', `${path}?sort=${field}`)).status, `${field}: sort`).toBe(403);
+        expect((await call(who, 'POST', `${path}/query`, { groupBy: [field], aggregations: [{ function: 'count', alias: 'n' }] })).status, `${field}: group`).toBe(403);
+      }
+    }
+    for (const who of [manager, finance, li, admin]) {
+      const trail = JSON.stringify([(await call(who, 'GET', '/data/sys_activity?top=200')).body, (await call(who, 'GET', '/data/sys_audit_log?top=200')).body]);
+      for (const number of ['X00001234', '0000111122224567']) expect(trail).not.toContain(number);
+    }
+    for (const value of ['Z9', '*****1234']) await call(admin, 'PATCH', `${PRIVATE}/${details}`, { id_number: value });
+    expect((await stored('hr_employee_private', { id: details }))!.id_number).toBe('X00001234');
   });
 
   it('the person edits exactly their address, phone and emergency contact', async () => {
@@ -201,6 +224,7 @@ describe('Account: who the record is', () => {
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${open}`, { user: hr.id })).status).toBe(403);
     expect((await call(hr2, 'PATCH', `${EMPLOYEE}/${open}`, { user: hr.id })).status).toBe(200);
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${open}`, { user: null })).status).toBe(403);
+    expect((await call(hr, 'DELETE', `${EMPLOYEE}/${open}`)).status, 'nor deletes the record').toBe(403);
     expect((await bankAccount(hr, open)).status, 'nor writes their own bank account').toBe(403);
     const made = await bankAccount(hr2, open);
     expect(made.status).toBe(201);
@@ -307,6 +331,8 @@ describe('the bank account', () => {
 
 describe('joining, leaving, coming back', () => {
   it('asks for a last day, not before joining, and empties it when they come back', async () => {
+    const early = await employee({ last_day: '2026-12-31' });
+    expect((await stored('hr_employee', { id: early }))!.last_day ?? null, 'an active one has none').toBeNull();
     const id = await employee();
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { status: 'left' })).status).toBe(400);
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { status: 'left', last_day: '2024-12-31' })).status).toBe(400);
