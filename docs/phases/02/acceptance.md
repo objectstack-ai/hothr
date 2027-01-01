@@ -1,10 +1,13 @@
 # Phase 2: acceptance
 
-**Passed.** Every cell of the table of rights and every step of the worked example gave the result of the [design](design.md), with the differences
+**Passed.** Every cell of the table of rights and every step of the worked example gave the result of the [design](https://github.com/objectstack-ai/hothr/blob/claude/project-thread-2evrr2/docs/phases/02/design.md), with the differences
 that the product owner or a card decided later. Two small faults in words and layout are listed under *What is not as it should be*; neither changes
 what somebody sees or can do.
 
 Tried on 2027-01-01 by a session that built nothing of this phase, for [#43](https://github.com/objectstack-ai/hothr/issues/43).
+The product owner's acceptance session tried the same commit on its own, with a real MCP client and the repository's tests as well, and
+[accepted it](https://github.com/objectstack-ai/hothr/issues/43#issuecomment-8293194582). Its findings are [#80](https://github.com/objectstack-ai/hothr/issues/80) and
+[#81](https://github.com/objectstack-ai/hothr/issues/81); the rest of this page is the first session's.
 
 | | |
 | --- | --- |
