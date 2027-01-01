@@ -27,6 +27,9 @@ importers:
       '@objectstack/core':
         specifier: 19.1.0
         version: 19.1.0
+      '@objectstack/mcp':
+        specifier: 19.1.0
+        version: 19.1.0
       '@objectstack/objectql':
         specifier: 19.1.0
         version: 19.1.0

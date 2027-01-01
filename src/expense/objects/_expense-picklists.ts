@@ -15,7 +15,7 @@ export const EXPENSE_STATUS_OPTIONS = [
 ];
 
 export const EXPENSE_CATEGORY_OPTIONS = [
-  { label: 'Travel', value: 'travel' },
+  { label: 'Transport', value: 'travel' },
   { label: 'Lodging', value: 'lodging' },
   { label: 'Meals', value: 'meals' },
   { label: 'Equipment', value: 'equipment' },
