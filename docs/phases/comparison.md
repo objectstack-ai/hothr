@@ -34,8 +34,9 @@ list of fields is taken over. The links are to the pages that were read. The pro
 
 ### Changes to the design of leave
 
-To [#63](https://github.com/objectstack-ai/hothr/pull/63), and, once agreed, written there and in the cards #64 to #66, not here. None has been tried on the running
-app yet; that comes before the design relies on them.
+To [#63](https://github.com/objectstack-ai/hothr/pull/63), and, once agreed, written there and in the cards #64 to #66, not here. All three were tried on
+2027-01-01 on the prototype of phase 4, on 19.1.0 through REST. Not tried: the import, the screens, and the message that names the missing year, which our own
+code has to find out because the platform gives the reason only in the log of the server.
 
 **1. The year matters only to a type with a balance.** *Last Day* becomes "not before First Day; in the same calendar year when the type takes from a balance".
 Today a parental leave over New Year is two requests and two decisions, although there is no balance that could differ. What follows from it:
@@ -62,11 +63,13 @@ for December takes them a second time, and nobody can tell later which days were
 *Remaining* becomes Granted plus Carried Over, less Moved On, Approved and Waiting.
 
 - A *Carried Over* above 0 cannot be more than *Remaining* plus *Moved On* of the year before. This is judged when it is entered or raised, not at every save.
-- Lowered, or its balance deleted, the days are back in the old year. Lowered below what is used in the new year, *Remaining* there is negative, as with *Granted*.
-- Without a balance of the year before, as in a customer's first year, it is accepted and nothing is moved.
+- Lowered, or its balance deleted, which only a balance without requests can be, the days are back in the old year. Lowered below what is used in the new year, *Remaining* there is negative, as with *Granted*.
+- Without a balance of the year before, as in a customer's first year, it is accepted and nothing is moved. When that balance is made
+  later with fewer days than were carried, or its *Granted* is lowered, its *Remaining* is negative, and no further request passes.
 - Nobody enters their own, by form or by import, and so nobody changes their own *Moved On* either.
-- *Grant for a Year* fills an empty *Granted* on a balance that has only *Carried Over*.
-- A request for the old year and a carry-over in the same moment are judged one after the other, as two requests are. To test on PostgreSQL.
+- *Grant for a Year* fills an empty *Granted* on a balance that has only *Carried Over*. *Granted* may therefore be empty.
+- A request for the old year and a carry-over in the same moment are judged one after the other, as two requests are: both hold the
+  employee record first. Tried on PostgreSQL, 16 pairs, 0 to 80 ms apart: each time one passed, and *Moved On* was right.
 - A day of December asked for after everything was moved is refused: HR lowers *Carried Over* first. Ending a leave early gives days back to the year of the leave.
 - What is left behind stays in the record of its year. My Balances opens on this year, so that it is not read as days to take.
   *Leave days remaining* is read by year, and its description says that what remains of a past year is not days to take.
