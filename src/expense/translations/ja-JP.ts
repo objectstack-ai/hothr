@@ -65,7 +65,7 @@ export const jaJP: TranslationData = {
           message: '経費精算書は提出後、承認者がホームの「承認」から承認または却下します。',
           reasons: {
             decide: { message: '経費精算書は提出後、承認者がホームの「承認」から承認または却下します。' },
-            pay: { message: '経費精算書は承認後、財務が「支払済みにする」で支払済みにします。' },
+            pay: { message: '経費精算書は承認後、経費担当が「支払済みにする」で支払済みにします。' },
             submit: { message: '経費精算書を提出できるのは支出した本人だけです。代わりに提出することはできません。' },
           },
         },
@@ -78,7 +78,7 @@ export const jaJP: TranslationData = {
         RECORD_LOCKED: {
           message: 'この経費精算書は変更できません。',
           reasons: {
-            approved: { message: '経費精算書 {{name}} は承認済みのため変更できません。財務が支払済みにします。' },
+            approved: { message: '経費精算書 {{name}} は承認済みのため変更できません。経費担当が支払済みにします。' },
             paid: { message: '経費精算書 {{name}} は支払済みのため変更できません。' },
             in_review: { message: '経費精算書 {{name}} はすでに提出され、承認待ちです。変更するには取り消してください。' },
             moved: { message: '経費精算書 {{name}} はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。' },
@@ -282,7 +282,7 @@ export const jaJP: TranslationData = {
             payment_reference: { label: '支払参照番号' },
           },
           refusals: {
-            FORBIDDEN: { message: '経費精算書を支払済みにできるのは財務のみで、承認後に行います。' },
+            FORBIDDEN: { message: '経費精算書を支払済みにできるのは経費担当のみで、承認後に行います。' },
             VALIDATION_FAILED: {
               message: '支払済みにするには、経費精算書を開いてください。',
               reasons: {

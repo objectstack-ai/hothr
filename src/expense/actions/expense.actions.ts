@@ -373,15 +373,17 @@ export const ReopenExpenseReportAction: Action = {
 };
 
 /**
- * Mark as Paid (hotcrm#2559): finance records that the employee was paid back
- * for an approved report, with the date and the payment's reference. It
- * records only: no money moves and nothing is posted from here.
+ * Mark as Paid (hotcrm#2559): the expense accountant records that the employee
+ * was paid back for an approved report, with the date and the payment's
+ * reference. It records only: no money moves and nothing is posted from here.
  *
- * A script, so finance needs no edit right on other people's reports: the
+ * A script, so the accountant needs no edit right on other people's reports: the
  * grants on the report follow the expense's (finance reads every one). The
- * body judges the caller itself — a Finance Manager or Expense Accountant (or
- * an administrator), on an approved report — and writes as the system;
- * `expense_report_rules` refuses Paid from anyone else.
+ * body judges the caller itself — an Expense Accountant (or an administrator),
+ * on an approved report, their own too — and writes as the system;
+ * `expense_report_rules` refuses Paid from anyone else. A Finance Manager
+ * approves and does not pay (#23): the work is divided by position, so somebody
+ * who holds both does both.
  *
  * Each refusal is a code declared under `refusals` (hotcrm#2763), so the
  * person reads it in their own language: the catalogue holds the sentence and
@@ -414,9 +416,9 @@ export const MarkExpenseReportPaidAction: Action = {
     language: 'js',
     source: `
       const positions = (ctx.session && Array.isArray(ctx.session.positions)) ? ctx.session.positions : [];
-      const ALLOWED = ['hr_finance_manager', 'hr_expense_accountant', 'platform_admin', 'org_owner', 'org_admin'];
+      const ALLOWED = ['hr_expense_accountant', 'platform_admin', 'org_owner', 'org_admin'];
       if (!positions.some((p) => ALLOWED.includes(p))) {
-        throw Object.assign(new Error('mark_expense_report_paid: the caller is not finance'), { code: 'FORBIDDEN' });
+        throw Object.assign(new Error('mark_expense_report_paid: the caller is no expense accountant'), { code: 'FORBIDDEN' });
       }
       const id = ctx.recordId ? String(ctx.recordId) : '';
       if (!id) throw Object.assign(new Error('mark_expense_report_paid: no report was given'), { code: 'VALIDATION_FAILED' });
@@ -449,7 +451,7 @@ export const MarkExpenseReportPaidAction: Action = {
   },
   refusals: {
     FORBIDDEN: {
-      message: 'Only finance marks an expense report as paid, once it is approved.',
+      message: 'Only an expense accountant marks an expense report as paid, once it is approved.',
       status: 403,
     },
     VALIDATION_FAILED: {
@@ -476,7 +478,7 @@ export const MarkExpenseReportPaidAction: Action = {
   locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && record.status == "approved"
-    && ("hr_finance_manager" in current_user.positions || "hr_expense_accountant" in current_user.positions)`,
+    && "hr_expense_accountant" in current_user.positions`,
   successMessage: 'Expense report {{ record.name }} marked as paid.',
   refreshAfter: true,
 };
