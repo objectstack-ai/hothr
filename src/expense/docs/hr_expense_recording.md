@@ -23,7 +23,7 @@ their **Inbox**, and finance marks it paid once you have been paid back.
 Open **My Expenses** in the **Expenses** app and choose **New**: the
 **Description**, the **Date**, the **Category**, the **Amount**, who it was
 **Paid By** and, if you like, the **Merchant** and the **Receipt Number**.
-Attach the receipt in the **Files** tab.
+Attach the receipt in the **Attachments** tab.
 
 - **Amount** has at most two decimals: 33.33 is saved, 10.999 is refused. It
   is in your organization's currency. Convert a receipt in another currency
