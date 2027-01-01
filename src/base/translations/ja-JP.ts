@@ -10,6 +10,13 @@ export const jaJP: TranslationData = {
       description: '中小企業向けの人事アプリ。まずは出張と経費から：支出を記録し、承認に回し、払い戻しを受けます。',
     },
   },
+  apps: {
+    hr_hothr: {
+      label: '人事',
+      description: '会社のために支払った経費、事前に申請する出張、そしてそれを払い戻す精算書',
+      navigation: { group_expenses: { label: '出張と経費' } },
+    },
+  },
   positions: {
     hr_employee: { label: '従業員', description: '会社で働くすべての人：自分の経費と出張を記録し、上司として回ってきたものを承認します。' },
     hr_finance_manager: { label: '財務管理者', description: '合計 2,000 以上の経費精算書と、上司のいない人の申請を承認し、経費基準を管理します。' },

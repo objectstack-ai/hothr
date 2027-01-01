@@ -55,10 +55,10 @@ const expenseReportRules: Hook = {
   runAs: 'system',
   refusals: {
     FORBIDDEN: {
-      message: 'An expense report is approved or rejected by its approvers, from their Inbox, once it is submitted.',
+      message: 'An expense report is approved or rejected by its approvers, under Approvals on the home page, once it is submitted.',
       status: 403,
       reasons: {
-        decide: { message: 'An expense report is approved or rejected by its approvers, from their Inbox, once it is submitted.' },
+        decide: { message: 'An expense report is approved or rejected by its approvers, under Approvals on the home page, once it is submitted.' },
         pay: { message: 'An expense report is marked as paid by finance, with Mark as Paid, once it is approved.' },
         submit: { message: 'An expense report is submitted by the person who spent the money, and by nobody for them.' },
       },
@@ -178,7 +178,7 @@ const expenseReportRules: Hook = {
       const changed = Object.keys(input).filter((k) => !DERIVED.includes(k) && !same(input[k], previous[k]));
       if (moving && (status === 'approved' || status === 'rejected')) {
         throw Object.assign(refuse(
-          'An expense report is approved or rejected by its approvers, from their Inbox, once it is submitted.',
+          'An expense report is approved or rejected by its approvers, under Approvals on the home page, once it is submitted.',
           'FORBIDDEN',
           403,
         ), { reason: 'decide' });

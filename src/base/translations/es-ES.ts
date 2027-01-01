@@ -10,6 +10,13 @@ export const esES: TranslationData = {
       description: 'Recursos humanos para pymes, empezando por viajes y gastos: registre lo que gastó, envíelo a aprobar y cobre su reembolso.',
     },
   },
+  apps: {
+    hr_hothr: {
+      label: 'Recursos humanos',
+      description: 'Lo que gastó para la empresa, los viajes que solicita de antemano y los informes que se lo reembolsan',
+      navigation: { group_expenses: { label: 'Viajes y gastos' } },
+    },
+  },
   positions: {
     hr_employee: { label: 'Empleado', description: 'Cualquier persona que trabaja en la empresa: registra sus gastos y viajes, y aprueba lo que se le envía como responsable.' },
     hr_finance_manager: { label: 'Responsable financiero', description: 'Aprueba los informes de gastos desde 2.000 y los de quienes no tienen responsable, y mantiene las normas de gastos.' },

@@ -2,7 +2,6 @@
 
 import { defineStack, type ObjectStackDefinition } from '@objectstack/spec';
 
-import { ExpenseApp } from './apps';
 import { HrExpenseManual } from './books';
 import {
   SubmitForReimbursementAction, SubmitTripForReimbursementAction, SubmitExpenseReportAction, ReopenExpenseReportAction, MarkExpenseReportPaidAction,
@@ -11,6 +10,7 @@ import {
 import { expenseStandards, expenseStandardsZhCN } from './data';
 import { ExpenseReportApprovalFlow, ExpenseRequestApprovalFlow, ExpenseApproverReassignFlow } from './flows';
 import { Expense, ExpenseReport, ExpenseRequest, ExpenseRequestLine, ExpenseStandard } from './objects';
+import { expenseNavigation } from './navigation';
 import { expenseHook, expenseReportHook, expenseRequestHook, expenseRequestLineHook } from './objects/hooks';
 import {
   ExpenseApproverEditSharingRule, ExpenseReportApproverEditSharingRule, ExpenseRequestApproverEditSharingRule,
@@ -25,7 +25,8 @@ export const expenseFlows = [ExpenseReportApprovalFlow, ExpenseRequestApprovalFl
 
 /**
  * `app.objectstack.hothr.expense`: travel and expenses (「费用报销」), a
- * `type: 'module'` package with its own app, switched on or off per tenant.
+ * `type: 'module'` package that adds its entries to the app of HotHR, switched
+ * on or off per tenant.
  * Copied on 2027-01-01 from HotCRM 7.2.0 (`src/expense/`, commit c45cf93),
  * where it is frozen; `hotcrm#NNN` in this directory names the HotCRM card
  * that decided a rule.
@@ -46,9 +47,9 @@ export const expenseStack: ObjectStackDefinition = defineStack({
     description: "HotHR expense module — expenses with their receipts, travel requests, the reports that send expenses to be approved, their payment back, and the company's expense standards.",
     engines: { protocol: '^19.0.0' },
     dependencies: { 'app.objectstack.hothr': '^0.1.0' },
+    navigationContributions: expenseNavigation,
   },
   requires: ['automation', 'triggers', 'approvals', 'sharing'],
-  apps: [ExpenseApp],
   objects: [Expense, ExpenseReport, ExpenseRequest, ExpenseRequestLine, ExpenseStandard],
   hooks: [expenseHook, expenseReportHook, expenseRequestHook, expenseRequestLineHook].flat(),
   views: [ExpenseViews, ExpenseReportViews, ExpenseRequestViews, ExpenseRequestLineViews, ExpenseStandardViews],

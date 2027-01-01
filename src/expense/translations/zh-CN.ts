@@ -61,9 +61,9 @@ export const zhCN: TranslationData = {
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
-          message: '报销单提交后，由审批人在收件箱中批准或驳回。',
+          message: '报销单提交后，由审批人在首页的「审批」中批准或驳回。',
           reasons: {
-            decide: { message: '报销单提交后，由审批人在收件箱中批准或驳回。' },
+            decide: { message: '报销单提交后，由审批人在首页的「审批」中批准或驳回。' },
             pay: { message: '报销单获批准后，由财务用「标记已付款」标记为已付款。' },
             submit: { message: '报销单只能由花钱的本人提交，别人不能代为提交。' },
           },
@@ -89,7 +89,7 @@ export const zhCN: TranslationData = {
     expense_request_decision_guard: {
       refusals: {
         FORBIDDEN: {
-          message: '出差申请提交后，由审批人在收件箱中批准或驳回。',
+          message: '出差申请提交后，由审批人在首页的「审批」中批准或驳回。',
           reasons: { submit: { message: '出差申请只能由出差人本人提交，别人不能代为提交。' } },
         },
       },
@@ -248,7 +248,7 @@ export const zhCN: TranslationData = {
           label: '待我审批的报销单',
           emptyState: {
             title: '这里没有待你审批的内容',
-            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+            message: '有些审批只出现在首页的「审批」里，也请到那里查看。',
           },
         },
         expense_reports_to_pay: { label: '待付款的报销单' },
@@ -335,7 +335,7 @@ export const zhCN: TranslationData = {
           label: '待我审批的出差申请',
           emptyState: {
             title: '这里没有待你审批的内容',
-            message: '有些审批只出现在「我的工作」下的「待我审批」里，也请到那里查看。',
+            message: '有些审批只出现在首页的「审批」里，也请到那里查看。',
           },
         },
       },
@@ -447,23 +447,15 @@ export const zhCN: TranslationData = {
     },
   },
   apps: {
-    hr_expenses: {
-      label: '费用报销',
-      description: '你为公司支出的费用及其票据、事先申请的出差、报销这些费用的报销单，以及等待你审批的事项',
+    // The app is the base package's; these are the entries this module adds to it.
+    hr_hothr: {
+      label: '人事',
       navigation: {
-        group_expenses: { label: '费用' },
-        nav_my_expenses: { label: '我的费用' },
-        nav_my_expense_reports: { label: '我的报销单' },
-        nav_expense_reports_to_pay: { label: '待付款的报销单' },
-        nav_all_expenses: { label: '全部费用' },
+        nav_expenses: { label: '费用' },
+        nav_expense_reports: { label: '报销单' },
+        nav_expense_reports_to_pay: { label: '报销单' },
+        nav_travel_requests: { label: '出差申请' },
         nav_expense_standards: { label: '费用标准' },
-        group_travel_requests: { label: '出差申请' },
-        nav_my_travel_requests: { label: '我的出差申请' },
-        nav_all_travel_requests: { label: '全部出差申请' },
-        group_work: { label: '我的工作' },
-        nav_approval_requests: { label: '待我审批' },
-        group_help: { label: '帮助' },
-        nav_help_expense: { label: '费用报销手册' },
       },
     },
   },
