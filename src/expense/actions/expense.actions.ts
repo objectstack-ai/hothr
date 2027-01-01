@@ -12,7 +12,7 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
       const userId = ctx.session && ctx.session.userId ? String(ctx.session.userId) : '';
       if (!userId) throw new Error('submit_for_reimbursement needs a signed-in person');
       const selected = Array.isArray(input._selectedIds) ? input._selectedIds : [];
-      const ids = selected.length ? selected : (ctx.recordId ? [ctx.recordId] : []);
+      const ids = [...new Set((selected.length ? selected : (ctx.recordId ? [ctx.recordId] : [])).map(String))];
       // Each refusal is a code of the actions' \`refusals\` catalogue, and each
       // problem a reason under it with its own params (hotcrm#2759): the
       // platform says every line in the caller's language and closes with the
@@ -23,85 +23,106 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
       const refOf = (v) => (v && typeof v === 'object' ? String(v.id || '') : String(v || ''));
       const E = ctx.api.object('hr_expense');
       const R = ctx.api.object('hr_expense_report');
-      const taken = [];
-      const problems = [];
-      let unseen = 0;
-      for (const id of ids) {
-        let row = null;
-        try { row = await E.findOne({ where: { id: id } }); } catch (e) { row = null; }
-        if (!row || refOf(row.owner_id) !== userId) { unseen++; continue; }
-        const name = String(row.name || '');
-        if (refOf(row.hr_expense_report)) {
-          problems.push({ reason: 'expense_on_report', params: { name: name } });
-        } else if (row.status === 'approved') {
-          problems.push({ reason: 'expense_approved', params: { name: name } });
-        } else {
-          taken.push(row);
+      // All or nothing: the expenses are held and judged, put on a new report and
+      // the report submitted in one transaction, so a refused or interrupted call
+      // leaves no report.
+      let why = null;
+      const make = (submit) => ctx.api.transaction(async () => {
+        const taken = [];
+        const problems = [];
+        let unseen = 0;
+        // The caller's own expenses, held until the report carries them: another
+        // call that selects one of them waits here, and then finds it on a report.
+        // One read holds 500 records at most, in the order of their ids.
+        const held = new Map();
+        const sorted = ids.slice().sort();
+        for (let i = 0; i < sorted.length; i += 500) {
+          const own = await E.find({ where: { id: { $in: sorted.slice(i, i + 500) }, owner_id: userId }, lockRows: true });
+          for (const row of own) held.set(String(row.id), row);
         }
-      }
-      // The travel request these expenses were spent on (F3c, hotcrm#2580):
-      // only Submit for a Trip sends one. It must be the caller's own and
-      // Approved: a cancelled or closed request takes no new report. Judged
-      // here because the bulk bar's picker is the only filter in front of it.
-      const requestId = refOf(input.hr_expense_request);
-      let request = null;
-      if (requestId) {
-        try {
-          request = await ctx.api.object('hr_expense_request').findOne({
-            where: { id: requestId },
-            fields: ['id', 'name', 'request_number', 'owner_id', 'status'],
-          });
-        } catch (e) { request = null; }
-        const label = request ? String(request.request_number || request.name || '') : '';
-        if (!request || refOf(request.owner_id) !== userId) {
-          problems.push({ reason: 'request_unavailable' });
-        } else if (request.status === 'cancelled') {
-          problems.push({ reason: 'request_cancelled', params: { request: label } });
-        } else if (request.status === 'closed') {
-          problems.push({ reason: 'request_closed', params: { request: label } });
-        } else if (request.status !== 'approved') {
-          problems.push({ reason: 'request_not_approved', params: { request: label } });
+        for (const id of ids) {
+          const row = held.get(id);
+          if (!row) { unseen++; continue; }
+          const name = String(row.name || '');
+          if (refOf(row.hr_expense_report)) {
+            problems.push({ reason: 'expense_on_report', params: { name: name } });
+          } else if (row.status === 'approved') {
+            problems.push({ reason: 'expense_approved', params: { name: name } });
+          } else {
+            taken.push(row);
+          }
         }
-      }
-      if (unseen) {
-        problems.push(unseen === 1
-          ? { reason: 'not_yours_one' }
-          : { reason: 'not_yours_many', params: { count: unseen } });
-      }
-      if (problems.length) {
-        throw Object.assign(new Error('submit_for_reimbursement: the selection was refused'), { code: 'VALIDATION_FAILED', reasons: problems });
-      }
-      // One report for the whole selection (hotcrm#3214: there is no
-      // longer a project to split it by).
-      const reports = [];
-      const refused = [];
-      for (const rows of [taken]) {
-        const days = rows.map((r) => String(r.expense_date || '').slice(0, 10)).filter(Boolean).sort();
+        // The travel request these expenses were spent on (F3c, hotcrm#2580):
+        // only Submit for a Trip sends one. It must be the caller's own and
+        // Approved: a cancelled or closed request takes no new report. Judged
+        // here because the bulk bar's picker is the only filter in front of it.
+        const requestId = refOf(input.hr_expense_request);
+        let request = null;
+        if (requestId) {
+          try {
+            request = await ctx.api.object('hr_expense_request').findOne({
+              where: { id: requestId },
+              fields: ['id', 'name', 'request_number', 'owner_id', 'status'],
+            });
+          } catch (e) { request = null; }
+          const label = request ? String(request.request_number || request.name || '') : '';
+          if (!request || refOf(request.owner_id) !== userId) {
+            problems.push({ reason: 'request_unavailable' });
+          } else if (request.status === 'cancelled') {
+            problems.push({ reason: 'request_cancelled', params: { request: label } });
+          } else if (request.status === 'closed') {
+            problems.push({ reason: 'request_closed', params: { request: label } });
+          } else if (request.status !== 'approved') {
+            problems.push({ reason: 'request_not_approved', params: { request: label } });
+          }
+        }
+        if (unseen) {
+          problems.push(unseen === 1
+            ? { reason: 'not_yours_one' }
+            : { reason: 'not_yours_many', params: { count: unseen } });
+        }
+        if (problems.length) {
+          throw Object.assign(new Error('submit_for_reimbursement: the selection was refused'), { code: 'VALIDATION_FAILED', reasons: problems });
+        }
+        // One report for the whole selection (hotcrm#3214: there is no
+        // longer a project to split it by).
+        const days = taken.map((r) => String(r.expense_date || '').slice(0, 10)).filter(Boolean).sort();
         const title = days.length
           ? (days[0] === days[days.length - 1] ? days[0] : days[0] + ' – ' + days[days.length - 1])
           : new Date().toISOString().slice(0, 10);
         const doc = { name: title, owner_id: userId, status: 'draft' };
         if (request) doc.hr_expense_request = String(request.id);
-        const report = await R.insert(doc);
-        for (const row of rows) {
-          const patch = { id: String(row.id), hr_expense_report: String(report.id) };
+        const made = await R.insert(doc);
+        for (const row of taken) {
+          const patch = { id: String(row.id), hr_expense_report: String(made.id) };
           if (row.status !== 'draft') patch.status = 'draft';
           // A row written before Paid By was required may read empty: it is
           // the employee's, as the default is, and is paid back.
           if (!row.paid_by) patch.paid_by = 'employee';
           await E.update(patch, { where: { id: String(row.id) } });
         }
-        // A rule on the report may refuse its submission (hotcrm#2764). That
-        // report stays a Draft with its expenses, and the click ends as an
-        // error naming it, so it never reads as a plain success. The reason is the rule's own text,
-        // which arrives in the caller's language, and fills the line's hole.
-        try {
-          await R.update({ id: String(report.id), status: 'submitted' }, { where: { id: String(report.id) } });
-          reports.push(String(report.id));
-        } catch (e) {
-          if (!e || e.code !== 'VALIDATION_FAILED') throw e;
-          refused.push({ reason: 'report_refused', params: { report: String(report.report_number || report.name || ''), why: String(e.message || '') } });
+        if (submit) {
+          try {
+            await R.update({ id: String(made.id), status: 'submitted' }, { where: { id: String(made.id) } });
+          } catch (e) {
+            if (e && e.code === 'VALIDATION_FAILED') why = String(e.message || '');
+            throw e;
+          }
         }
+        return made;
+      }, { require: true });
+      const reports = [];
+      const refused = [];
+      // A rule on the report may refuse its submission (hotcrm#2764). The
+      // report is then made again and stays a Draft with its expenses, and the click ends as an
+      // error naming it, so it never reads as a plain success. The reason is the rule's own text,
+      // which arrives in the caller's language, and fills the line's hole.
+      try {
+        reports.push(String((await make(true)).id));
+      } catch (e) {
+        if (why === null) throw e;
+        const report = await make(false);
+        refused.push({ reason: 'report_refused', params: { report: String(report.report_number || report.name || ''), why: why } });
       }
       if (refused.length) {
         refused.push(reports.length === 0
@@ -184,12 +205,18 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
  *
  * **A report its own rules refuse.** A rule on the report may refuse its
  * submission (hotcrm#2764; the three Project Delivery contributed left with
- * it at hotcrm#3214). The script runs in no transaction, so that report is
- * already written: it stays a Draft with its expenses on it, and the click
+ * it at hotcrm#3214). The refusal undoes the report, so the script then makes
+ * it again without submitting it: it stays a Draft with its expenses on it, and the click
  * ends as an error naming it, with the rule's reason. It never ends as a
  * success, which is the false "submitted" this card removed. The rule's
  * reason arrives in the caller's language, and so do the sentences around it
  * (`SUBMIT_REFUSALS`).
+ *
+ * **Two at the same moment** (#2). The expenses are held, judged, put on the
+ * report and the report submitted in one transaction. Of two calls that select
+ * one expense, the second waits, finds the expense on the first one's report,
+ * and is refused like any later click: it leaves no report, and neither does a
+ * server that stops in between.
  *
  * **Why a script.** It creates records and links them, so it runs as the
  * system (`body` docs on `Action`), and judges the caller itself: the
@@ -218,7 +245,7 @@ export const SubmitForReimbursementAction: Action = {
   body: {
     language: 'js',
     source: SUBMIT_FOR_REIMBURSEMENT_SOURCE,
-    capabilities: ['api.read', 'api.write'],
+    capabilities: ['api.read', 'api.write', 'api.transaction'],
     timeoutMs: 20000,
   },
   refusals: SUBMIT_REFUSALS,
@@ -270,7 +297,7 @@ export const SubmitTripForReimbursementAction: Action = {
   body: {
     language: 'js',
     source: SUBMIT_FOR_REIMBURSEMENT_SOURCE,
-    capabilities: ['api.read', 'api.write'],
+    capabilities: ['api.read', 'api.write', 'api.transaction'],
     timeoutMs: 20000,
   },
   refusals: SUBMIT_REFUSALS,
