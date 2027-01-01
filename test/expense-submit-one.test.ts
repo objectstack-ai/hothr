@@ -89,6 +89,22 @@ describe('a report\'s title says whose it is', () => {
     for (const r of reports) await expect.poll(() => about(r)).toBe(r.name);
   });
 
+  it('a report of a trip carries the name and the dates as well', async () => {
+    const trip = (await verify.hooks.run('hr_expense_request', 'insert', {
+      name: 'Trade fair', destination: 'Beijing', start_date: '2026-12-01', end_date: '2026-12-03', estimated_amount: 500, status: 'submitted',
+    }, { as: ann.token })) as AnyRec;
+    const [request] = await verify.rows('sys_approval_request', { record_id: trip.id, status: 'pending' });
+    await call(finance, 'POST', `/approvals/requests/${request!.id}/approve`, { comment: 'ok' });
+    const ids: string[] = [];
+    for (const expense_date of ['2026-12-03', '2026-12-01']) {
+      ids.push(((await verify.hooks.run('hr_expense', 'insert', { name: `Trip ${++k}`, expense_date, category: 'travel', amount: 40 }, { as: ann.token })) as AnyRec).id);
+    }
+    const made = (await verify.actions.run('hr_expense', 'submit_trip_for_reimbursement', {
+      as: ann.token, params: { _selectedIds: ids, hr_expense_request: trip.id },
+    })) as AnyRec;
+    expect(await report(made.id)).toMatchObject({ name: 'Ann Meyer · 2026-12-01 – 2026-12-03', hr_expense_request: trip.id });
+  });
+
   it('finance finds a report by the submitter\'s name', async () => {
     const mine = await submit(ann, '2026-12-28', '2026-12-30', '2026-12-29');
     expect(mine.name).toBe('Ann Meyer · 2026-12-28 – 2026-12-30');

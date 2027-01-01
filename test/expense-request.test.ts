@@ -57,7 +57,8 @@ describe('the travel request is the expense module\'s, travel only (hotcrm#2578)
       approved: ['cancelled', 'closed'],
       rejected: ['draft'],
       cancelled: [],
-      closed: [],
+      // A late report, and nobody by hand (#56): `expense-late-report.test.ts`.
+      closed: ['approved'],
     });
   });
 

@@ -23,7 +23,6 @@ const submitRefusals = {
       trip_for_worker: { message: '费用{{name}}是{{worker}}的。出差报销只包含你自己的费用。' },
       request_unavailable: { message: '所选的出差申请不是你的，或已不存在。' },
       request_cancelled: { message: '出差申请{{request}}已取消，不能再提交新的报销单。' },
-      request_closed: { message: '出差申请{{request}}已关闭，不能再提交新的报销单。' },
       request_not_approved: { message: '出差申请{{request}}尚未批准。只有已批准的出差申请才能报销。' },
       not_yours_one: { message: '所选的 1 笔费用不是你的，或已不存在。' },
       not_yours_many: { message: '所选的 {{count}} 笔费用不是你的，或已不存在。' },
@@ -110,7 +109,10 @@ export const zhCN: TranslationData = {
       refusals: {
         FORBIDDEN: {
           message: '出差申请提交后，由审批人在首页的「审批」中批准或驳回。',
-          reasons: { submit: { message: '出差申请只能由出差人本人提交，别人不能代为提交。' } },
+          reasons: {
+            submit: { message: '出差申请只能由出差人本人提交，别人不能代为提交。' },
+            reopen: { message: '已关闭的出差申请，只有出差人用「按出差申请报销」提交后来的费用时才会回到已批准，没有别的办法。' },
+          },
         },
         RECORD_LOCKED: {
           message: '这份出差申请刚刚有了变化，因此没有保存。请重新打开查看当前状态。',
@@ -230,12 +232,12 @@ export const zhCN: TranslationData = {
         submit_for_reimbursement: { label: '提交报销', successMessage: '已提交报销，可以在「我的报销单」中查看进度。', refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: '按出差申请报销',
-          description: '把这些费用报销到你的一张已批准的出差申请下。',
+          description: '把这些费用报销到你的一张已批准或已关闭的出差申请下。',
           submitText: '提交',
           successMessage: '已按出差申请提交报销，可以在「我的报销单」中查看进度。',
           refusals: submitRefusals,
           params: {
-            hr_expense_request: { label: '出差申请', helpText: '这些费用是在哪一次已批准的出差中花的。' },
+            hr_expense_request: { label: '出差申请', helpText: '这些费用是在哪一次出差中花的：已批准或已关闭的都可以选。已关闭的会回到已批准。' },
           },
         },
       },
@@ -401,7 +403,7 @@ export const zhCN: TranslationData = {
         submit_expense_request: { label: '提交', successMessage: '出差申请 {{ record.name }} 已提交审批。' },
         reopen_expense_request: { label: '退回草稿', successMessage: '出差申请 {{ record.name }} 已退回草稿。' },
         cancel_expense_request: { label: '取消出差', confirmText: '取消这次出差？取消后的申请不能重新打开，新的计划请重新申请。', successMessage: '出差申请 {{ record.name }} 已取消。' },
-        close_expense_request: { label: '关闭', successMessage: '出差申请 {{ record.name }} 已关闭。' },
+        close_expense_request: { label: '结束出差', confirmText: '结束这次出差？以后还有费用时，仍然可以用「按出差申请报销」提交，申请会回到已批准。', successMessage: '出差申请 {{ record.name }} 已关闭。' },
       },
     },
     hr_expense_request_line: {

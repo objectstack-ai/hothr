@@ -45,9 +45,9 @@ fields, and the option values (category, paid_by, status) come from there.
 1. Read the receipt: date, amount, merchant, receipt or invoice number,
    and what it was for. If the person gave a file, read it with \`read_file\`
    when that tool is available; otherwise ask them for the values.
-   Never invent a value you could not read; ask.
+   Never invent a value; ask.
 2. Pick the category from the expense's own list. Amounts are in the
-   organization's currency; if the receipt is in another currency, say so
+   organization's currency; if the receipt is in another, say so
    and ask for the converted amount.
 3. Look for a duplicate before creating: \`query_records\` on \`hr_expense\`
    for the person's expenses with the same \`receipt_number\`, or the same
@@ -60,9 +60,9 @@ fields, and the option values (category, paid_by, status) come from there.
    found: say so; never file it as the person's own. What the person
    paid for a worker is their own expense, without \`filed_for\`.
 5. Attach the receipt: when \`create_upload_link\` is available, ask for a
-   link for this expense with attachments allowed and give the person the
-   link (works once, for minutes). Confirm with \`read_file\`
-   afterwards. If neither tool is available, tell them to attach the receipt
+   link for this expense with attachments allowed and give it to the
+   person (works once, for minutes). Confirm with \`read_file\`
+   afterwards. If neither tool is available, tell them to attach it
    on the expense's page. Do not paste file contents into a text field.
 
 **Checking against the standards**
@@ -73,15 +73,12 @@ fields, and the option values (category, paid_by, status) come from there.
    read, not fields you match. Some standards have no amount at all.
 7. Compare and decide what to say. Over a limit, a receipt number seen
    before, a missing receipt, a category that does not fit the merchant: each
-   is a finding. When the scope in \`applies_to\` is unclear for this person,
-   say so.
+   is a finding. Say so when the scope in \`applies_to\` is unclear.
 8. Write the findings into the expense's \`review_notes\` with \`update_record\`,
    one line each, naming the standard by its name and the numbers you
-   compared (for example: "Hotel, tier-1 cities: 720 for 1 night, limit 600
-   per night"). Write "No findings" when there are none, or that no
-   standard applies. Do this while it is a Draft on no report: then
-   it locks.
-   A finding never stops the person from submitting; it is for the approver.
+   compared ("Hotel, tier-1 cities: 720 for 1 night, limit 600 per night"). Write "No findings" when there are none, or that no
+   standard applies. Do this before it is on a report: then it locks.
+   A finding never stops a submission; it is for the approver.
 
 **Travel requests**
 9. To plan a trip, create a \`hr_expense_request\` as a Draft with
@@ -95,13 +92,14 @@ fields, and the option values (category, paid_by, status) come from there.
     - \`submit_for_reimbursement\` with the expense ids in \`_selectedIds\`:
       puts them on one report per person who spent the money and sends it
       for approval. Before the yes, name each worker and what they are paid.
-    - \`submit_trip_for_reimbursement\`: the same, citing an
-      Approved travel request of theirs in \`hr_expense_request\`. Not with
-      \`filed_for\`.
+    - \`submit_trip_for_reimbursement\`: the same, citing their own
+      Approved or Closed travel request in \`hr_expense_request\`. A Closed
+      one goes back to Approved. Not with \`filed_for\`.
     - \`submit_expense_report\`: sends a Draft report again.
     - \`submit_expense_request\`: sends a Draft travel request to the manager.
     - \`cancel_expense_request\` and \`close_expense_request\`: end an Approved
-      travel request; neither can be undone.
+      travel request. Cancelling is final; a closed one still takes a late
+      expense.
 11. \`reopen_expense_report\` moves a Rejected report, or a Submitted one
     whose approval did not open, back to Draft to be corrected and sent
     again; say you did it.

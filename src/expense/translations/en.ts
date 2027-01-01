@@ -90,11 +90,11 @@ export const en: TranslationData = {
         submit_for_reimbursement: { label: 'Submit for Reimbursement', successMessage: 'Submitted for reimbursement. Follow it in My Reports.' },
         submit_trip_for_reimbursement: {
           label: 'Submit for a Trip',
-          description: 'Report these expenses against one of your approved travel requests.',
+          description: 'Report these expenses on one of your approved or closed travel requests.',
           submitText: 'Submit',
           successMessage: 'Submitted for reimbursement against the travel request. Follow it in My Reports.',
           params: {
-            hr_expense_request: { label: 'Travel Request', helpText: 'Your approved travel request these expenses were spent on.' },
+            hr_expense_request: { label: 'Travel Request', helpText: 'Your travel request these expenses were spent on, approved or closed. A closed one goes back to Approved.' },
           },
         },
       },
@@ -249,7 +249,7 @@ export const en: TranslationData = {
         submit_expense_request: { label: 'Submit', successMessage: 'Travel request {{ record.name }} submitted for approval.' },
         reopen_expense_request: { label: 'Back to Draft', successMessage: 'Travel request {{ record.name }} is back in Draft.' },
         cancel_expense_request: { label: 'Cancel Trip', confirmText: 'Cancel this trip? A cancelled request cannot be reopened; file a new one for a new plan.', successMessage: 'Travel request {{ record.name }} cancelled.' },
-        close_expense_request: { label: 'Close', successMessage: 'Travel request {{ record.name }} closed.' },
+        close_expense_request: { label: 'Close Trip', confirmText: 'Close this trip? An expense that comes later can still be sent with Submit for a Trip, which sets the request back to Approved.', successMessage: 'Travel request {{ record.name }} closed.' },
       },
     },
     hr_expense_request_line: {

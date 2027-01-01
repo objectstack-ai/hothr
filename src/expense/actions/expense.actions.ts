@@ -23,6 +23,7 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
       const refOf = (v) => (v && typeof v === 'object' ? String(v.id || '') : String(v || ''));
       const E = ctx.api.object('hr_expense');
       const R = ctx.api.object('hr_expense_report');
+      const T = ctx.api.object('hr_expense_request');
       // The report's title begins with the name of whose money it was, the submitter or the
       // worker, in full unless it is very long: the dates after it are never cut off.
       const nameOf = (v) => {
@@ -42,6 +43,12 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         const taken = [];
         const problems = [];
         let unseen = 0;
+        // The travel request is held first, the order of every write: a payment
+        // that closes the trip in this moment is waited for, and seen.
+        const requestId = refOf(input.hr_expense_request);
+        const request = requestId
+          ? await T.findOne({ where: { id: requestId }, fields: ['id', 'name', 'request_number', 'owner_id', 'status'], lockRows: true })
+          : null;
         // The caller's own expenses, held until the report carries them: another
         // call that selects one of them waits here, and then finds it on a report.
         // One read holds 500 records at most, in the order of their ids.
@@ -66,7 +73,6 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         // An expense for a worker without an account is sent by the worker's filer
         // alone, and by nobody who holds the HR position (docs/phases/03/design.md).
         // The report's own rules judge the same again, for a report sent by hand.
-        const requestId = refOf(input.hr_expense_request);
         const workers = new Map();
         for (const workerId of [...new Set(taken.map((r) => refOf(r.filed_for)))].filter(Boolean)) {
           workers.set(workerId, await ctx.api.object('hr_employee').findOne({ where: { id: workerId }, fields: ['id', 'name', 'user', 'expense_filer'] }));
@@ -83,25 +89,16 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           problems.push({ reason: 'hr_position' });
         }
         // The travel request these expenses were spent on (F3c, hotcrm#2580):
-        // only Submit for a Trip sends one. It must be the caller's own and
-        // Approved: a cancelled or closed request takes no new report. Judged
+        // only Submit for a Trip sends one. It must be the caller's own, and
+        // Approved or Closed: a cancelled request takes no new report. Judged
         // here because the bulk bar's picker is the only filter in front of it.
-        let request = null;
         if (requestId) {
-          try {
-            request = await ctx.api.object('hr_expense_request').findOne({
-              where: { id: requestId },
-              fields: ['id', 'name', 'request_number', 'owner_id', 'status'],
-            });
-          } catch (e) { request = null; }
           const label = request ? String(request.request_number || request.name || '') : '';
           if (!request || refOf(request.owner_id) !== userId) {
             problems.push({ reason: 'request_unavailable' });
           } else if (request.status === 'cancelled') {
             problems.push({ reason: 'request_cancelled', params: { request: label } });
-          } else if (request.status === 'closed') {
-            problems.push({ reason: 'request_closed', params: { request: label } });
-          } else if (request.status !== 'approved') {
+          } else if (request.status !== 'approved' && request.status !== 'closed') {
             problems.push({ reason: 'request_not_approved', params: { request: label } });
           }
         }
@@ -132,7 +129,12 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         const whose = worker ? nameOf(worker.name) : submitter;
         const doc = { name: whose ? whose + ' · ' + dates : dates, owner_id: userId, status: 'draft' };
         if (workerId) doc.filed_for = workerId;
-        if (request) doc.hr_expense_request = String(request.id);
+        if (request) {
+          doc.hr_expense_request = String(request.id);
+          // A late report opens a Closed trip again, and its payment closes it (#56).
+          // No person may make this move by hand (\`expense_request_decision_guard\`).
+          if (request.status === 'closed') await T.update({ id: String(request.id), status: 'approved' }, { where: { id: String(request.id) } });
+        }
         const made = await R.insert(doc);
         for (const row of rows) {
           const patch = { id: String(row.id), hr_expense_report: String(made.id) };
@@ -224,7 +226,6 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
       trip_for_worker: { message: 'Expense {{name}} is for {{worker}}. A trip takes only your own expenses.' },
       request_unavailable: { message: 'The travel request chosen is not yours, or no longer exists.' },
       request_cancelled: { message: 'Travel request {{request}} is cancelled, so it takes no new expense report.' },
-      request_closed: { message: 'Travel request {{request}} is closed, so it takes no new expense report.' },
       request_not_approved: { message: 'Travel request {{request}} is not approved yet. Only an approved travel request can be reported against.' },
       not_yours_one: { message: '1 selected expense is not yours, or no longer exists.' },
       not_yours_many: { message: '{{count}} selected expenses are not yours, or no longer exist.' },
@@ -334,7 +335,8 @@ export const SubmitForReimbursementAction: Action = {
 
 /**
  * Submit for a Trip (F3c, hotcrm#2580): Submit for Reimbursement for the
- * expenses of one approved travel request. The same body
+ * expenses of one approved travel request, or of a closed one, which goes back to
+ * Approved with it: the taxi comes after the trip (#56). The same body
  * (`SUBMIT_FOR_REIMBURSEMENT_SOURCE`), the same grouping and checks; the
  * person also picks the request, and every report it makes cites it.
  *
@@ -347,7 +349,7 @@ export const SubmitForReimbursementAction: Action = {
  * dialog it needs anyway.
  *
  * **The picker** is the report's own `hr_expense_request` field, so it
- * offers the caller's own Approved requests (its `lookupFilters`; both the
+ * offers the caller's own Approved and Closed requests (its `lookupFilters`; both the
  * record header's and the selection bar's dialogs apply them, measured). The
  * body checks the request again, because a REST caller passes no picker.
  */
@@ -357,7 +359,7 @@ export const SubmitTripForReimbursementAction: Action = {
   objectName: 'hr_expense',
   icon: 'plane',
   type: 'script',
-  description: 'Report these expenses against one of your approved travel requests.',
+  description: 'Report these expenses on one of your approved or closed travel requests.',
   submitText: 'Submit',
   body: {
     language: 'js',
@@ -371,19 +373,19 @@ export const SubmitTripForReimbursementAction: Action = {
       field: 'hr_expense_request',
       objectOverride: 'hr_expense_report',
       required: true,
-      helpText: 'Your approved travel request these expenses were spent on.',
+      helpText: 'Your travel request these expenses were spent on, approved or closed. A closed one goes back to Approved.',
     },
   ],
   locations: ['record'],
   visible: SubmitForReimbursementAction.visible,
   successMessage: 'Submitted for reimbursement against the travel request. Follow it in My Reports.',
   refreshAfter: true,
-  // F4b (hotcrm#2617): as Submit for Reimbursement, against one approved
+  // F4b (hotcrm#2617): as Submit for Reimbursement, against one
   // travel request (params.hr_expense_request).
   ai: {
     exposed: true,
     requiresConfirmation: true,
-    description: 'Submits the selected expenses for reimbursement against one of the caller\'s approved travel requests (params.hr_expense_request), the same way as Submit for Reimbursement; every report it makes cites the request. Ask the person before running it.',
+    description: 'Submits the selected expenses for reimbursement against one of the caller\'s Approved or Closed travel requests (params.hr_expense_request), the same way as Submit for Reimbursement; the report it makes cites the request, and a Closed one goes back to Approved. Ask the person before running it.',
   },
 };
 

@@ -23,7 +23,6 @@ const submitRefusals = {
       trip_for_worker: { message: '経費 {{name}} は {{worker}} のものです。出張の精算に含められるのは自分の経費だけです。' },
       request_unavailable: { message: '選択した出張申請はあなたのものではないか、すでに存在しません。' },
       request_cancelled: { message: '出張申請 {{request}} は取り消されているため、新しい経費精算書は受け付けません。' },
-      request_closed: { message: '出張申請 {{request}} は完了しているため、新しい経費精算書は受け付けません。' },
       request_not_approved: { message: '出張申請 {{request}} はまだ承認されていません。精算できるのは承認済みの出張申請のみです。' },
       not_yours_one: { message: '選択した経費のうち 1 件はあなたのものではないか、すでに存在しません。' },
       not_yours_many: { message: '選択した経費のうち {{count}} 件はあなたのものではないか、すでに存在しません。' },
@@ -110,7 +109,10 @@ export const jaJP: TranslationData = {
       refusals: {
         FORBIDDEN: {
           message: '出張申請は提出後、承認者がホームの「承認」から承認または却下します。',
-          reasons: { submit: { message: '出張申請を提出できるのは出張者本人だけです。代わりに提出することはできません。' } },
+          reasons: {
+            submit: { message: '出張申請を提出できるのは出張者本人だけです。代わりに提出することはできません。' },
+            reopen: { message: '完了した出張申請が承認済みに戻るのは、出張者が「出張申請に紐づけて精算」で後から届いた経費を申請したときだけです。' },
+          },
         },
         RECORD_LOCKED: {
           message: 'この出張申請はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。',
@@ -230,12 +232,12 @@ export const jaJP: TranslationData = {
         submit_for_reimbursement: { label: '精算を申請', successMessage: '精算を申請しました。「自分の精算書」で進捗を確認できます。', refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: '出張申請に紐づけて精算',
-          description: 'これらの経費を、承認済みの出張申請に紐づけて精算します。',
+          description: 'これらの経費を、承認済みまたは完了の出張申請に紐づけて精算します。',
           submitText: '申請',
           successMessage: '出張申請に紐づけて精算を申請しました。「自分の精算書」で進捗を確認できます。',
           refusals: submitRefusals,
           params: {
-            hr_expense_request: { label: '出張申請', helpText: 'これらの経費を使った、承認済みの出張申請。' },
+            hr_expense_request: { label: '出張申請', helpText: 'これらの経費を使った出張申請。承認済みのものと完了したものを選べます。完了したものは承認済みに戻ります。' },
           },
         },
       },
@@ -401,7 +403,7 @@ export const jaJP: TranslationData = {
         submit_expense_request: { label: '提出', successMessage: '出張申請 {{ record.name }} を承認に提出しました。' },
         reopen_expense_request: { label: '下書きに戻す', successMessage: '出張申請 {{ record.name }} を下書きに戻しました。' },
         cancel_expense_request: { label: '出張をキャンセル', confirmText: 'この出張をキャンセルしますか？キャンセルした申請は再開できません。新しい計画は新たに申請してください。', successMessage: '出張申請 {{ record.name }} をキャンセルしました。' },
-        close_expense_request: { label: '完了', successMessage: '出張申請 {{ record.name }} を完了にしました。' },
+        close_expense_request: { label: '出張を完了', confirmText: 'この出張を完了にしますか？後から届いた経費も「出張申請に紐づけて精算」で申請でき、出張申請は承認済みに戻ります。', successMessage: '出張申請 {{ record.name }} を完了にしました。' },
       },
     },
     hr_expense_request_line: {
