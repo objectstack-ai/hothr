@@ -1,6 +1,6 @@
 # Phase 2: the employee record
 
-**State: draft, not agreed.** Fable read it twice on 2027-01-01 and named 17 points, then 10 more; all are worked in below. Nobody has read it again since the last changes. Until the product owner agrees to it, no card of it enters the queue.
+**State: draft, not agreed.** Fable read it three times on 2027-01-01 and named 17 points, then 10, then 4 more; all are worked in below, and the fixes of the last were tried on the prototype. Until the product owner agrees to it, no card of it enters the queue.
 
 Jack decided four points of this design on 2027-01-01, on a decision card, after Fable had analysed them. They are marked **[owner]**. Everything else
 is a proposal.
@@ -28,7 +28,7 @@ A *user* is a login of the platform. An *employee record* is what the company kn
   replace those that HR had entered, so an administrator sets them on the user first; the help text of **Account** says so.
 - **Nobody fills or empties Account with their own user**, HR included: another HR person or an administrator does. Otherwise HR could unlink themselves, change
   their own bank account, and link again. Where one person is the administrator and the only HR, somebody else is given the HR position for that moment.
-- **Account is not filled with a user who entered or last changed the bank account of that record.** The bank account is deleted first and entered by
+- **Account is not filled with the user who entered the bank account's number on that record.** Who entered the number now there is kept, hidden, and a later change of the branch by somebody else does not alter it. The bank account is deleted first and entered by
   somebody else afterwards.
 - **A filled Account is never replaced in one step**, by anybody: it is emptied first. The platform can hand all the work of a person who left to a successor, and this rule keeps
   the successor from being handed the record, address included.
@@ -105,7 +105,8 @@ One per employee: the account that expenses are paid back to.
 | Bank and Branch | text, 200, required |
 | Account Number | text, 50, required, **masked** |
 
-**[owner]** Only HR writes it, and nobody writes their own, HR included: not creating, changing, deleting or restoring. In a company with one HR person, somebody else is given the
+**[owner]** Only HR writes it, and nobody writes their own, HR included: not creating, changing, deleting or restoring. Restoring counts as creating: only HR does it, and not when the person of the record had entered the number. An
+administrator without the HR position may delete a bank account and do nothing else with it. In a company with one HR person, somebody else is given the
 HR position for the moment it takes to enter that person's account, and can read everybody's private details during it. An administrator cannot enter it without the position.
 
 **[owner]** A notice goes to the employee, when they have a user, and to every finance manager, whenever a bank account is created or deleted, and whenever its holder, bank or number
@@ -138,7 +139,7 @@ A person's rights are those of all the positions they hold together. Everybody a
 | **HR** (new position `hr_specialist`) | read, create, edit, delete: all | the same: all, in full | the same: all, in full, except writing their own | only their own, like any employee |
 | **Finance manager** | read all | nothing | nothing | as today |
 | **Expense accountant** | read all | nothing | read all, in full | as today |
-| **System administrator** | read, create, edit, delete: all | the same, but the number is masked and cannot be written | read, edit holder and bank, delete; number masked; cannot create one or change a number | as today |
+| **System administrator** | read, create, edit, delete: all | the same, but the number is masked and cannot be written | read and delete, number masked | as today |
 | **Somebody from outside** | nothing | nothing | nothing | nothing |
 
 - *Nothing* means that the record does not appear in lists, search or totals, and its address answers "not found".
@@ -270,7 +271,7 @@ On 2027-01-01, with a throwaway prototype in the shipped app on 19.1.0, as each 
 | A record that HR creates for somebody without an account belongs to HR, by the platform's default | true, so HR would still read it after leaving the position. A hook sets the owner to **Account**, empty included; then a former HR person reads nothing |
 | Masked numbers in reads, history, filters, sorting, group by, recycle bin | holds, for the administrator as well |
 | Somebody without access finds a private record through search, comments or group by | no |
-| Linking or unlinking oneself; replacing a filled Account; filling it with the user who entered the bank account; restoring one's own bank account; moving a bank account to another employee; HR deleting their own bank account | refused by hooks |
+| Linking or unlinking oneself; replacing a filled Account; filling it with the user who entered the bank account; restoring one's own bank account, also through an administrator; an administrator creating or changing one; moving a bank account to another employee; HR deleting their own bank account | refused by hooks |
 | The platform's hand-over of a former employee's work | reports the employee record as failed each time and leaves it alone. The manual tells the administrator that this one line is right |
 | Restore after **Account** changed | the platform keeps the old owner; an `afterRestore` hook corrects it |
 | A deleted user | **Account** and the copies are emptied, the record stays |
@@ -289,7 +290,7 @@ Cut when the product owner has agreed. **One after the other**: all change `src/
 
 | | Card | Done when, besides the rows of the worked example it covers |
 | --- | --- | --- |
-| 2.1 | The employee record: the HR position and all rights on the record, the rules on **Account**, manager and department copied when it is filled or the user changes, the app and its menus. Brings the PostgreSQL test kit | steps 1, 2, 4 and 8 pass as far as the employee record goes; the hand-over leaves the record alone; a deleted user empties it; two people who fill the same user on two records at the same moment: one is refused, on PostgreSQL |
-| 2.2 | Private details and bank account: masks, self-service, restore, and the notices; the empty private details made with each employee, and for the employees that are already there | steps 3, 5, 6, 7 and 8 pass in full; HR enters their own bank account on a record without **Account**: nobody can fill it with their user; a test expects that the employee may edit exactly four fields of the private details and that exactly one is hidden, so that a field added later fails it; restore after **Account** changed |
+| 2.1 | The employee record: the HR position and all rights on the record, the rules on **Account**, manager and department copied when it is filled or the user changes, the app and its menus. Uses the PostgreSQL test kit of #2, or brings it when this card is first | steps 1, 2, 4 and 8 pass as far as the employee record goes, and the second half of step 6; the hand-over leaves the record alone; a deleted user empties it; two people who fill the same user on two records at the same moment: one is refused, on PostgreSQL |
+| 2.2 | Private details and bank account: masks, self-service, restore, and the notices; the empty private details made with each employee, and for the employees that are already there | steps 3, 5, 6, 7 and 8 pass in full; HR enters their own bank account on a record without **Account**: nobody can fill it with their user, also after somebody else changed the branch; an administrator can only delete a bank account, and cannot restore one; a record with a bank account cannot be deleted; **Account** of a record without a bank account changes, and both users are told; a test expects that the employee may edit exactly four fields of the private details and that exactly one is hidden, so that a field added later fails it; restore after **Account** changed |
 | 2.3 | The nightly run; headcount dataset; import of employees from Excel; the manual in English and Chinese | the nightly run repairs a copy that was made wrong on purpose; headcount answers 7, 4 and 1; an import of 20 rows with one wrong number reports that row; the same questions over MCP answer what the person may read |
 | 2.4 | Acceptance, by a session that built none of it | as `AGENTS.md` says: PostgreSQL, every position, computer and phone |
