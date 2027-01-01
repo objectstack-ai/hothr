@@ -145,6 +145,57 @@ describe('a report that was sent keeps its amount', () => {
   });
 });
 
+describe('a report or trip that was sent, and whose approval never opened', () => {
+  const sendTrip = async (): Promise<string> => {
+    const id = await fileTrip(spender);
+    expect((await call(spender, 'PATCH', `/data/hr_expense_request/${id}`, { status: 'submitted' })).status).toBe(200);
+    return id;
+  };
+  const cases = [
+    { object: 'hr_expense_report', sent: async () => send(spender, [await spend(spender, 300)]) },
+    { object: 'hr_expense_request', sent: sendTrip },
+  ];
+  /** As a server leaves it that stops after the save and before the approval: Submitted, and nobody is asked. */
+  const stuck = async (sent: () => Promise<string>): Promise<string> => {
+    await setManager(spender, manager);
+    const id = await sent();
+    const { id: approval } = await pending(id);
+    const ql = verify.kernel.getService<Rec>('objectql');
+    for (const part of ['sys_approval_action', 'sys_approval_approver']) {
+      await ql.delete(part, { where: { request_id: approval }, multi: true, context: { isSystem: true } });
+    }
+    await ql.delete('sys_approval_request', { where: { id: approval }, context: { isSystem: true } });
+    expect(await verify.rows('sys_approval_request', { record_id: id })).toHaveLength(0);
+    return id;
+  };
+  const row = async (object: string, id: string): Promise<Rec> => (await verify.rows(object, { id }))[0]!;
+
+  it.each(cases)('its owner does not change it, moves it back to Draft and sends it again: $object', async ({ object, sent }) => {
+    const id = await stuck(sent);
+    const path = `/data/${object}/${id}`;
+    const renamed = await call(spender, 'PATCH', path, { name: 'Rights renamed' });
+    expect(renamed.status, renamed.text).toBe(409);
+    expect(renamed.text).toMatch(/has already been submitted and is waiting for approval/);
+    const back = await call(spender, 'PATCH', path, { status: 'draft' });
+    expect(back.status, back.text).toBe(200);
+    expect(await row(object, id)).toMatchObject({ status: 'draft' });
+    expect((await call(spender, 'PATCH', path, { name: 'Rights renamed' })).status).toBe(200);
+    expect((await call(spender, 'PATCH', path, { status: 'submitted' })).status).toBe(200);
+    expect(await approversOf(id)).toContain(manager.id);
+  });
+
+  it.each(cases)('an administrator corrects it as it stands, and moves it back to Draft: $object', async ({ object, sent }) => {
+    const id = await stuck(sent);
+    const path = `/data/${object}/${id}`;
+    const renamed = await call(admin, 'PATCH', path, { name: 'Rights corrected' });
+    expect(renamed.status, renamed.text).toBe(200);
+    expect(await row(object, id)).toMatchObject({ status: 'submitted', name: 'Rights corrected' });
+    const back = await call(admin, 'PATCH', path, { status: 'draft' });
+    expect(back.status, back.text).toBe(200);
+    expect(await row(object, id)).toMatchObject({ status: 'draft' });
+  });
+});
+
 describe('nobody approves their own', () => {
   it('lets only the owner submit a report, administrators included', async () => {
     await setManager(finance, manager);

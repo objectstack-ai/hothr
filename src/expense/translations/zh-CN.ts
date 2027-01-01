@@ -80,6 +80,8 @@ export const zhCN: TranslationData = {
           reasons: {
             approved: { message: '报销单{{name}}已批准，不能再修改。由财务标记为已付款。' },
             paid: { message: '报销单{{name}}已付款，不能再修改。' },
+            in_review: { message: '报销单{{name}}已经提交，正在等待审批。请先撤回再修改。' },
+            moved: { message: '报销单{{name}}刚刚有了变化，因此没有保存。请重新打开查看当前状态。' },
             delete: { message: '只有草稿状态的报销单可以删除。报销单{{name}}已经提交过。' },
             delete_approved: { message: '报销单{{name}}已批准，不能删除：已批准或已付款的报销单会保留在记录中。' },
             delete_paid: { message: '报销单{{name}}已付款，不能删除：已批准或已付款的报销单会保留在记录中。' },
@@ -92,6 +94,13 @@ export const zhCN: TranslationData = {
         FORBIDDEN: {
           message: '出差申请提交后，由审批人在首页的「审批」中批准或驳回。',
           reasons: { submit: { message: '出差申请只能由出差人本人提交，别人不能代为提交。' } },
+        },
+        RECORD_LOCKED: {
+          message: '这份出差申请刚刚有了变化，因此没有保存。请重新打开查看当前状态。',
+          reasons: {
+            in_review: { message: '出差申请{{name}}已经提交，正在等待审批。请先撤回再修改。' },
+            moved: { message: '出差申请{{name}}刚刚有了变化，因此没有保存。请重新打开查看当前状态。' },
+          },
         },
       },
     },

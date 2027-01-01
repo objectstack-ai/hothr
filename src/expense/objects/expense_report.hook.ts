@@ -37,6 +37,15 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *     would leave its expenses Approved on no report, still in the project's
  *     cost and never to be submitted again.
  *   - It stamps when the report was submitted and approved.
+ *   - **The stored report is judged, held until the write is saved** (#16).
+ *     `ctx.previous` was read before a call of the same moment was saved, so a
+ *     second submit, or a new title, still saw a Draft, and its save started a
+ *     second approval: the flow reads the same old status. A person's write is
+ *     refused when the report has moved on since, and on a Submitted report also
+ *     before its approval has opened, which then locks it. Moving that one back to
+ *     Draft stays open: nobody else can free it when its approval never opened.
+ *   - **Records are held in one order**: the travel request, its reports, their
+ *     expenses (`./expense.hook.ts`, and Mark as Paid).
  *
  * Judged on a person's write; the approval, Submit for Reimbursement and an
  * import write as the platform. `runAs: 'system'` so the expense count reads
@@ -78,6 +87,8 @@ const expenseReportRules: Hook = {
       reasons: {
         approved: { message: 'Expense report {{name}} is approved, so it can no longer be changed. Finance marks it as paid.' },
         paid: { message: 'Expense report {{name}} is paid, so it can no longer be changed.' },
+        in_review: { message: 'Expense report {{name}} has already been submitted and is waiting for approval. Recall it to change it.' },
+        moved: { message: 'Expense report {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
         delete: { message: 'Only a draft expense report can be deleted. Expense report {{name}} has been submitted.' },
         delete_approved: { message: 'Expense report {{name}} is approved, so it cannot be deleted: an approved or paid report stays on record.' },
         delete_paid: { message: 'Expense report {{name}} is paid, so it cannot be deleted: an approved or paid report stays on record.' },
@@ -112,7 +123,20 @@ const expenseReportRules: Hook = {
     const admin = ((ctx.session?.positions ?? []) as string[]).some((p) => ADMIN_IDENTITIES.includes(p));
     const id = String(previous.id ?? input.id ?? '');
     const name = String(input.name ?? previous.name ?? 'This report');
-    const was = String(previous.status ?? 'draft');
+    const seen = String(previous.status ?? 'draft');
+    let was = seen;
+    // The travel request first: its reports read each other's amounts when one
+    // of them moves or goes.
+    const moves = ctx.event === 'beforeDelete' || 'status' in input;
+    if (api && id && ctx.event !== 'beforeInsert' && (person || moves)) {
+      const trip = previous.hr_expense_request;
+      const tripId = String((trip && typeof trip === 'object' ? (trip as { id?: unknown }).id : trip) ?? '');
+      const request = { where: { id: tripId }, fields: ['id'], lockRows: true };
+      if (moves && tripId) await api.object('hr_expense_request').find(request);
+      const report = { where: { id }, fields: ['id', 'status'], lockRows: true };
+      const [stored] = await api.object('hr_expense_report').find(report);
+      if (stored) was = String(stored.status ?? 'draft');
+    }
 
     if (ctx.event === 'beforeDelete') {
       // An approved or paid report stays on record: no person deletes it,
@@ -134,7 +158,9 @@ const expenseReportRules: Hook = {
           409,
         ), { reason: 'delete_paid', params: { name } });
       }
-      if (person && !admin && was !== 'draft') {
+      // An administrator deletes the sent report they saw, and not one that was
+      // sent while they were deleting a draft.
+      if (person && (!admin || was !== seen) && was !== 'draft') {
         throw Object.assign(refuse(
           `Only a draft expense report can be deleted. Expense report ${name} has been submitted.`,
           'RECORD_LOCKED',
@@ -204,6 +230,23 @@ const expenseReportRules: Hook = {
           409,
         ), { reason: 'paid', params: { name } });
       }
+    }
+
+    const late = was !== seen && (person || status === 'submitted') && !(was === 'draft' && status === 'draft');
+    const sent = person && !admin && was === 'submitted' && status === 'submitted';
+    if (ctx.event === 'beforeUpdate' && (late || sent)) {
+      const title = String(previous.name ?? 'This report');
+      throw was === 'submitted'
+        ? Object.assign(refuse(
+          `Expense report ${title} has already been submitted and is waiting for approval. Recall it to change it.`,
+          'RECORD_LOCKED',
+          409,
+        ), { reason: 'in_review', params: { name: title } })
+        : Object.assign(refuse(
+          `Expense report ${title} has changed in the meantime, so nothing was saved. Open it again to see where it stands.`,
+          'RECORD_LOCKED',
+          409,
+        ), { reason: 'moved', params: { name: title } });
     }
 
     if (ctx.event === 'beforeUpdate' && moving && (status === 'draft' || status === 'submitted')) input.approver = null;
