@@ -63,6 +63,12 @@ approval and payment.
   Amount Paid Back. Within one month it is not, because each goes by its own
   date.
 
+### Months and time zones
+
+The months of approval and submission go by UTC, unless the assistant asks with
+your time zone. In UTC+8, a report approved before 08:00 on the 1st then counts in
+the month before. The dates of an expense and of a payment are not affected.
+
 ### Departments
 
 The department is the one the person belongs to **today**. Somebody who moved
@@ -100,14 +106,22 @@ where you sign in, read what it may do, and choose **Authorize**.
 
 An assistant that runs on the internet, such as claude.ai, reaches HotHR only at
 a public `https://` address. One that runs on your own computer also reaches a
-server in your company's network. At an `http://` address other than
-`localhost`, the sign-in in the browser is off and only a key works.
+server in your company's network.
+
+Without `https://`, the sign-in in the browser works at `localhost` and at the IP
+address of a server in your own network, such as `http://192.168.1.20:8080`. At a
+name, such as `http://hr.example.internal`, only a key works. Either way,
+nothing is encrypted on the network then, the key included.
 
 For a script, or an assistant that can't open a browser, choose **New API key** on
 the same page. The key is shown once.
 
-**An assistant acts as you.** It sees what you may see and can do what you may
-do. **A key has all of your rights, also the right to change things**: whoever
+**An assistant acts as you.** It sees what you may see, and can record and change
+what you may. It does not press **Submit for Reimbursement** or the other buttons
+that send something to an approver: HotHR refuses them to an assistant, so you
+submit in HotHR yourself.
+
+**A key has all of your rights, also the right to change things**: whoever
 holds it can record expenses in your name and submit them. Keep it like a
 password, give it to nobody, and **Revoke** it on the same page once you don't
 need it. The same list takes back the access of an assistant.

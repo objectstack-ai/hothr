@@ -171,9 +171,9 @@ answers about amounts, is in [Figures and Asking an AI](./hr_expense_figures.md)
   it records the expense with **Source** Agent, checks for the same receipt
   number or the same date, amount and merchant, gives you a one-time link to
   attach the receipt, reads the standards and writes what it found into the
-  expense's **Review Notes**. It can draft a travel request too. It runs
-  **Submit for Reimbursement**, **Submit for a Trip** and the other sending
-  steps only after you say yes.
+  expense's **Review Notes**. It can draft a travel request too. You
+  submit yourself: HotHR refuses **Submit for Reimbursement**, **Submit for a
+  Trip** and the other sending buttons to an assistant connected over MCP.
 - **Expense Check**, for the approver and finance: it lists what in a report
   deserves a look (over a standard, a possible duplicate, a missing receipt, a
   trip over its estimate) and changes nothing. It offers a short text you may

@@ -254,6 +254,10 @@ const SPLITS: Split[] = [
     zheng: { 销售部: 2996.5, 测试组: 2044, none: 75.5, 研发部: 0 }, zhou: { 销售部: 2796.5 }, lin: { 销售部: 1356.5 }, wu: { 测试组: 2044, 研发部: 0 },
   }],
   ['reimbursement_amount', 'approved_date', MONTH, { zheng: { '2026-11': 380, '2026-12': 5116 }, zhou: { '2026-12': 2796.5 }, lin: { '2026-12': 1356.5 }, wu: { '2026-12': 2044 } }],
+  // By the day of submission R8 (260) is November and R12 (120) October: 郑敏 has 5,496 - 260 - 120 = 5,116 in December.
+  ['reimbursement_amount', 'submitted_date', MONTH, {
+    zheng: { '2026-10': 120, '2026-11': 260, '2026-12': 5116 }, zhou: { '2026-12': 2796.5 }, lin: { '2026-12': 1356.5 }, wu: { '2026-12': 2044 },
+  }],
   ['reimbursement_amount', 'person', {}, {
     zheng: { 陈默: 2044, 周宁: 1440, 林晓: 1356.5, 孙悦: 380, 马力: 200, 钱程: 75.5, 吴桐: 0 }, zhou: { 周宁: 1440, 林晓: 1356.5 }, lin: { 林晓: 1356.5 }, wu: { 陈默: 2044, 吴桐: 0 },
   }],
@@ -265,6 +269,23 @@ describe('each split', () => {
     for (const [who, groups] of Object.entries({ ...expected, he: expected.zheng, admin: expected.zheng, xu: {} })) {
       expect(await split(who, measure, by, selection), who).toEqual(groups);
     }
+  });
+});
+
+describe('the words in the rows', () => {
+  const inChinese = { 'Accept-Language': 'zh-CN' };
+
+  it.each([['expense_amount', SPEND], ['reimbursement_amount', PAYMENT]])('%s names those with no department', async (measure, datasetName) => {
+    const label = async (headers: Record<string, string>) => {
+      const { fields } = await ask('zheng', 'query_dataset', { datasetName, selection: { measures: [measure], dimensions: ['department'] } }, headers);
+      return (fields as Rec[]).find((field) => field.name === 'department')?.nullLabel;
+    };
+    expect([await label({}), await label(inChinese)]).toEqual(['No department', '未分配部门']);
+  });
+
+  it('the categories are named in Chinese, and the stored travel is 交通', async () => {
+    const { rows } = await ask('zheng', 'query_dataset', { datasetName: SPEND, selection: { measures: ['expense_amount'], dimensions: ['category'] } }, inChinese);
+    expect(Object.fromEntries((rows as Rec[]).map((row) => [row.category, row.expense_amount]))).toEqual({ 交通: 3405.5, 住宿: 2180, 设备: 1999, 餐饮: 436.5, 其他: 425 });
   });
 });
 
