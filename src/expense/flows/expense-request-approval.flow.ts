@@ -108,6 +108,8 @@ export const ExpenseRequestApprovalFlow: Flow = {
         restorePriorValues: false,
         approvers: [{ type: 'manager', value: 'owner_id' }],
         excludeSubmitter: true,
+        // The owner too, whoever sent it: nobody approves their own.
+        excludeUsersInFields: ['owner_id'],
         onEmptyApprovers: 'fallback',
         fallbackApprovers: [{ type: 'position', value: 'hr_finance_manager' }],
         behavior: 'first_response',

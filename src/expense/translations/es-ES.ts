@@ -65,6 +65,7 @@ export const esES: TranslationData = {
           reasons: {
             decide: { message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, desde su bandeja de entrada, una vez enviado.' },
             pay: { message: 'Finanzas marca un informe de gastos como pagado, con Marcar como pagado, una vez aprobado.' },
+            submit: { message: 'Un informe de gastos lo envía la persona que hizo el gasto, y nadie en su lugar.' },
           },
         },
         VALIDATION_FAILED: {
@@ -87,7 +88,10 @@ export const esES: TranslationData = {
     },
     expense_request_decision_guard: {
       refusals: {
-        FORBIDDEN: { message: 'Una solicitud de viaje la aprueba o rechaza su aprobador, desde su bandeja de entrada, una vez enviada.' },
+        FORBIDDEN: {
+          message: 'Una solicitud de viaje la aprueba o rechaza su aprobador, desde su bandeja de entrada, una vez enviada.',
+          reasons: { submit: { message: 'Una solicitud de viaje la envía su viajero, y nadie en su lugar.' } },
+        },
       },
     },
     expense_request_delete_guard: {

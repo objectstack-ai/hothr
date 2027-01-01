@@ -65,6 +65,7 @@ export const zhCN: TranslationData = {
           reasons: {
             decide: { message: '报销单提交后，由审批人在收件箱中批准或驳回。' },
             pay: { message: '报销单获批准后，由财务用「标记已付款」标记为已付款。' },
+            submit: { message: '报销单只能由花钱的本人提交，别人不能代为提交。' },
           },
         },
         VALIDATION_FAILED: {
@@ -87,7 +88,10 @@ export const zhCN: TranslationData = {
     },
     expense_request_decision_guard: {
       refusals: {
-        FORBIDDEN: { message: '出差申请提交后，由审批人在收件箱中批准或驳回。' },
+        FORBIDDEN: {
+          message: '出差申请提交后，由审批人在收件箱中批准或驳回。',
+          reasons: { submit: { message: '出差申请只能由出差人本人提交，别人不能代为提交。' } },
+        },
       },
     },
     expense_request_delete_guard: {

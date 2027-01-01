@@ -120,7 +120,7 @@ describe('the legs on a request, through approval (hotcrm#2579)', () => {
     expect(JSON.stringify(res.body)).toMatch(/End Date must be on or after Start Date/);
   });
 
-  it('after approval keeps every planned value of a leg and takes a booking reference, from the traveler or the approver', async () => {
+  it('after approval keeps every planned value of a leg and takes a booking reference from the traveler; the approver only reads', async () => {
     const id = await fileRequest();
     await threeLegs(id);
     await submit(id);
@@ -144,8 +144,8 @@ describe('the legs on a request, through approval (hotcrm#2579)', () => {
     });
     expect(after.end_date ?? null).toBeNull();
 
-    expect((await call(manager, 'PATCH', `/data/hr_expense_request_line/${hotel!.id}`, { booking_reference: 'HTL-55120' })).status).toBeLessThan(300);
-    expect((await legs(id)).find((r) => r.id === hotel!.id)!.booking_reference).toBe('HTL-55120');
+    expect((await call(manager, 'PATCH', `/data/hr_expense_request_line/${hotel!.id}`, { booking_reference: 'HTL-55120' })).status).toBe(403);
+    expect((await legs(id)).find((r) => r.id === hotel!.id)!.booking_reference ?? null).toBeNull();
   });
 
   it('refuses adding, removing or moving a leg of an approved request', async () => {

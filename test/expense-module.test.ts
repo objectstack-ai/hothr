@@ -331,8 +331,11 @@ describe('a report goes to the submitter\'s manager (expense_report_approval)', 
     });
     expect(await report(reportId!)).toMatchObject({ status: 'paid', payment_date: '2026-11-20', payment_reference: 'TRF-0042' });
     expect((await row(exp.id)).status, 'a paid report leaves its expenses Approved').toBe('approved');
-    await expect(verify.hooks.run('hr_expense_report', 'update', { id: reportId!, payment_reference: 'X' }, { as: spender.token }))
+    await expect(verify.hooks.run('hr_expense_report', 'update', { id: reportId!, description: 'X' }, { as: spender.token }))
       .rejects.toThrow(/is paid, so it can no longer be changed/);
+    // Read-only to people: Mark as Paid writes it, and a person's value is dropped.
+    await verify.hooks.run('hr_expense_report', 'update', { id: reportId!, payment_reference: 'X' }, { as: spender.token });
+    expect((await report(reportId!)).payment_reference).toBe('TRF-0042');
   });
 
   it('a person cannot approve a report by hand; deleting a draft report frees its expenses', async () => {
