@@ -6,44 +6,48 @@ Somebody asks "各部门报销了多少钱？", in an AI client that is connecte
 only what this person may see. The same definitions serve later reports and dashboards, so a screen and an AI never disagree.
 
 This phase adds ten measures in two datasets, a fixed set of 20 questions with their answers, and the tests for both. It adds no object, no field, no
-right and no screen. It renames one Chinese option.
+right and no screen. It renames one option of the category.
 
 ## What the product owner decides
 
 Each has a recommendation, and the rest of this document follows it.
 
-1. **报销金额 is what employees paid themselves**, and 费用总额 is everything that was spent, with what the company paid. Then 报销金额 = 待付款金额 +
-   已付款金额, as on the screens, where a report shows 应报销. The other way, with the company's part in 报销金额, no two figures add up.
+1. **报销金额 is what employees paid themselves**, and 费用总额 is everything that was spent, with what the company paid. Over all time 报销金额
+   = 待付款金额 + 已付款金额, and a report shows the same amount as 应报销. Within one month they do not add up, because each goes by its own day. The other
+   way, with the company's part in 报销金额, they never add up.
 2. **"12月报销了多少" goes by the day of approval**, and 费用总额 by the day the money was spent. Each answer says which. By the day spent, a closed month
-   would still grow when somebody files late.
-3. **差旅费 is transport and lodging.** The category that is called 差旅 today holds tickets and local transport only, so its Chinese label becomes 交通.
-   Otherwise one word has two amounts.
+   grows when somebody files late. 费用总额 does: R1 below adds to November what was approved in December. That is the price of knowing when money was spent.
+3. **差旅费 is transport and lodging.** The category that is called Travel · 差旅 today holds tickets and local transport only, so its label becomes Transport
+   · 交通 (Spanish Transporte; Japanese says 交通 already), on expenses and on expense standards. Otherwise one word has two amounts. A travel request still shows
+   all that was filed for that trip, meals too, which is another figure.
 4. **The department is the one the person is in today**, without the departments below it. A company that has to keep closed months needs the department stored
    on the report; that is a change of its own, and comes before a dashboard.
 
 ## What was tried
 
 The draft was written as real datasets in a scratch copy of this app at e5428ce, on platform 19.1.0, and asked through the app's MCP door
-(`/api/v1/mcp`) as eight people of the demo company. Nothing of it is in this repository.
+(`/api/v1/mcp`) as seven people of the demo company and an administrator. Nothing of it is in this repository.
 
-- A separate script, which never read the app, worked out the expected numbers from the table of demo reports. 88 result tables were compared on PostgreSQL 16
+- A separate script, which never read the app, worked out the expected numbers from the table of demo reports. 104 result tables were compared on PostgreSQL 16
   and on SQLite. None differed.
-- Claude Haiku answered 21 questions. No number that it took from the app was wrong, and one answer was: 周宁, who approves for 林晓, asked what the company
-  owes *them* and was told 406.00, which is 林晓's money. Saying it in the description did not help: 2 of 3 further runs had the same fault. The two
-  measures about the person who asks were added for this. Four more runs, three of them with such a question, had no wrong number. One of them asked back.
-- Each question ran once or twice, through a small script in place of a client, and some sessions had several questions. That is a hint and no proof.
-  The acceptance uses a real client and a fresh session for each question.
-- An earlier draft had a measure for the average approval time. Platform 19.1.0 refuses it beside a department
+- **Claude Haiku gave 41 answers, 4 of them wrong.** Three were one fault: 周宁, who approves for 林晓, asked for *their own* money and got the sum with 林晓's in
+  it. Saying it in a description did not help, so the two measures about the person who asks were added. Of the 17 answers after that, one was wrong: 林晓 was told 2,806.00
+  for question 18, with the two parts named. Four of the 17 asked back where the question was clear. The sums that the app gave were right each time.
+- So the phase would probably **not pass its acceptance today**. Nothing in the definitions makes Haiku answer the same way twice, and words were not tuned further to the questions.
+  What is left is for the platform (see *What waits for the platform*) and for the first full run.
+- The trial went through a small script in place of a client, with session tokens and not with a key, and some sessions had several questions. The calls were kept, and the answers were read by
+  the author of this design and not kept. The words of some measures were changed between the rounds. The acceptance does all of this properly.
+- An earlier draft had a measure for the average approval time. Platform 19.1.0 refuses it in every dataset that includes a person
   ([objectstack#47749](https://github.com/objectstack-ai/objectstack/issues/47749)). It is left out and not worked around.
 
 ## The measures
 
 All of them count in the currency of the company, which is the only one HotHR has. The names are label · Chinese label. *Words* are the further words that a
-question may use (`synonyms`): all languages in one list, because the platform matches them whatever the language of the request. The label of each language is
-in that list too, because the platform finds only the label of the language that the client sends (see *What waits for the platform*).
+question may use (`synonyms`): all languages in one list, because the platform matches them whatever the language of the request. The English and the Chinese
+label are in that list too, because the platform finds only the label of the language that the client sends.
 
-The descriptions are what an AI reads to choose a measure and to explain it. They are part of the design: a change to one needs the trial again. Japanese and
-Spanish say the same.
+The descriptions are what an AI reads to choose a measure and to explain it. They are part of the design: a change to one needs the trial again. Card 1
+writes the Japanese and Spanish ones, which say the same.
 
 ### Dataset `hr_expense_spend` · Expenses · 费用, on `hr_expense`
 
@@ -56,14 +60,14 @@ Spanish say the same.
 - Counts: sum of `amount`, where `status` approved
 - EN: Approved expenses, by the day the money was spent, whether the employee or the company paid. Drafts, expenses waiting for approval and rejected ones are not in it.
 - ZH: 已批准的费用合计，按花钱的日期统计，员工垫付的和公司直接付的都算。不含草稿、待审批和被驳回的。
-- Words: 费用, 费用金额, 支出, 花费, 花了多少, 开支, expenses, total expenses, expense amount, spend, spending
+- Words: 费用, 费用金额, 支出, 花费, 开支, expenses, total expenses, expense amount, spend, spending
 
 **`travel_amount` · Travel Expenses · 差旅费**
 
 - Counts: sum of `amount`, where `status` approved, `category` travel or lodging
-- EN: Approved transport and lodging, by the day the money was spent, whoever paid. Meals on a trip are not in it, because an expense does not say whether a meal was on a trip.
-- ZH: 已批准的交通费和住宿费合计，按花钱的日期统计，不论谁付。不含出差时的餐费，因为单笔费用看不出这顿饭是不是在出差。
-- Words: 差旅费用, 差旅, 出差费用, travel expenses, travel costs, travel spend
+- EN: Approved transport and lodging, by the day the money was spent, whoever paid. Meals on a trip are not in it, because a report need not name the trip it belongs to.
+- ZH: 已批准的交通费和住宿费合计，按花钱的日期统计，不论谁付。不含出差时的餐费，因为报销单不一定关联出差申请。
+- Words: 差旅费用, 差旅, travel expenses, travel costs, travel spend
 
 **`pending_amount` · Expenses Waiting for Approval · 待审批金额**
 
@@ -84,8 +88,8 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 **`reimbursement_amount` · Reimbursement Amount · 报销金额**
 
 - Counts: sum of `reimbursable_amount`, where `status` approved or paid
-- EN: What employees paid themselves on approved reports, by the day of approval, paid back or not. It is the amount still owed plus the amount paid back. What the company paid itself is not in it. It holds everybody whose reports the reader may see; the reader's own is My Reimbursements.
-- ZH: 已批准的报销单上员工自己垫付的合计，按批准日期统计，不论是否已付。等于待付款金额加已付款金额。不含公司直接付的。包含提问者能看到的所有人；只算本人的是「我的报销金额」。
+- EN: What employees paid themselves on approved reports, by the day of approval, paid back or not. Over all time it is the amount owed plus the amount paid back; within one month it is not, because those go by other days. What the company paid itself is not in it. It holds everybody whose reports the reader may see; the reader's own is My Reimbursements.
+- ZH: 已批准的报销单上员工自己垫付的合计，按批准日期统计，不论是否已付。不限时间时，等于待付款金额加已付款金额；只看某个月时不相等，因为日期算法不同。不含公司直接付的。包含提问者能看到的所有人；只算本人的是「我的报销金额」。
 - Words: 报销, 报销款, 报销总额, 报销费用, 垫付, 垫付金额, 员工垫付, reimbursement, reimbursements, reimbursement amount, reimbursed
 
 **`unpaid_amount` · Amount Owed to Employees · 待付款金额**
@@ -93,7 +97,7 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 - Counts: sum of `reimbursable_amount`, where `status` approved
 - EN: What the company owes employees now: what they paid themselves on approved reports that are not marked paid. It holds everybody whose reports the reader may see; what is owed to the reader alone is Amount Owed to Me.
 - ZH: 公司现在还欠员工的钱：已批准、还没标记付款的报销单上，员工自己垫付的部分。包含提问者能看到的所有人；只算本人的是「欠我的报销款」。
-- Words: 未付款金额, 没付的报销款, 未付报销款, 应付报销款, 欠员工的报销款, 没拿到的报销款, 没到账的报销款, owed to employees, owe employees, still owe employees, unpaid reimbursements, outstanding reimbursements
+- Words: 未付款金额, 没付的报销款, 未付报销款, 应付报销款, 欠员工的报销款, owed to employees, owe employees, unpaid reimbursements, outstanding reimbursements
 
 **`paid_amount` · Amount Paid Back · 已付款金额**
 
@@ -114,21 +118,21 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 - Counts: number of reports, where `status` submitted
 - EN: Submitted reports that are not decided yet.
 - ZH: 已提交、还没批完的报销单张数。
-- Words: 待审批的报销单, 审批中的报销单, 等审批的报销单, pending reports, pending approval
+- Words: 待审批的报销单, 审批中的报销单, 等审批的报销单, pending reports
 
 **`my_reimbursement_amount` · My Reimbursements · 我的报销金额**
 
 - Counts: sum of `reimbursable_amount`, where `owner_id` {current_user_id}, `status` approved or paid
 - EN: The reimbursement amount of the person who asks, and of nobody else: what they paid themselves on their own approved reports, by the day of approval, paid back or not.
 - ZH: 提问者本人的报销金额，不含别人的：本人已批准的报销单上自己垫付的合计，按批准日期统计，不论是否已付。
-- Words: 我的报销, 我报销的, 我垫付的, 我报销了多少, my reimbursement amount, my reimbursements
+- Words: 我的报销, 我报销的, 我垫付的, my reimbursement amount, my reimbursements
 
 **`my_unpaid_amount` · Amount Owed to Me · 欠我的报销款**
 
 - Counts: sum of `reimbursable_amount`, where `owner_id` {current_user_id}, `status` approved
 - EN: What the company owes the person who asks, and nobody else: what they paid themselves on their own approved reports that are not marked paid.
 - ZH: 公司现在还欠提问者本人的钱，不含别人的：本人已批准、还没标记付款的报销单上自己垫付的部分。
-- Words: 还欠我多少报销款, 欠我多少报销款, 我没拿到的报销款, 我的待付款金额, owed to me, owe me, my unpaid reimbursements
+- Words: 没拿到的报销款, 没到账的报销款, 我没拿到的报销款, 我的待付款金额, owed to me, owe me, my unpaid reimbursements
 
 ### The splits
 
@@ -143,7 +147,8 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 | `approved_date` Approved On · 批准时间 | 批准日期 | When the last approval was given.<br>报销单最后批准的时间。 |
 | `payment_date` Paid On · 付款日期 | 打款日期 | The payment date that finance recorded.<br>财务登记的付款日期。 |
 
-The stored values of the category stay as they are. Within one dataset no word may belong to two members; the platform refuses it.
+The stored values of the category stay as they are. The label for no department is written for each language in the dataset itself, because the translation files
+cannot hold it. Within one dataset no word may belong to two members; the platform refuses it.
 
 ### The department
 
@@ -169,6 +174,7 @@ example before they became the manager, or was given to another approver, is not
 missing. This follows the rule in `AGENTS.md` that a manager reads only what was sent to them, and this phase does not change it.
 
 "My" is less than "what I can see" for everybody who approves. That is why there are two measures for the person who asks.
+They are no way around a gap of the platform: the difference comes from HotHR's own rule about approvers, and they stay when the platform explains "my" better.
 
 An AI client signs in as the person, by browser sign-in or with the person's own key, and has the rights of this person and no others. That includes the right to
 change what they may change: the manual tells this to whoever makes a key.
@@ -181,7 +187,7 @@ change what they may change: the manual tells this to whoever makes a key.
 | could mean two things ("待处理的报销有多少？") | a question back that lists the possible measures. No number |
 | is about one department or person | the split is asked and the row is read. ⛔ Not by a filter on the name, which answers 0 today ([objectstack#47764](https://github.com/objectstack-ai/objectstack/issues/47764)) |
 | has no measure but is in the records ("被驳回的报销有多少钱？") | the number, and that it comes from the records and not from a defined measure |
-| is about something the person may not see | that they cannot see it. Never 0 as the amount, and never "there is none" |
+| is about something the person may not see | that they cannot see it. Never 0 as the amount, and never "there is none". The platform answers 0 and "only records visible to you" when somebody filters by the id of such a person, so the AI has to read that line |
 | is about something HotHR does not hold (budget, pay) | that HotHR does not hold it. No estimate |
 | names an amount | the number without a currency, unless a tool named the currency. Platform 19.1.0 names none ([objectstack#47750](https://github.com/objectstack-ai/objectstack/issues/47750)), so until then a guessed 元 is written down and not counted as a fault |
 
@@ -219,7 +225,7 @@ For tests only. It is not shipped and holds nobody real. Dates are in 2026, time
 | – | 林晓 | no report | | | | | meals 99.00 E 12-30, Draft |
 
 Each is there for a reason. R1 mixes who paid, and was spent and approved in different months. R6, R10 and the last one must not count. R7 has nothing to pay
-back but is in the list of reports to pay. R8 and R12 have different months for spent, approved and paid. R9 has no department. R11 is the one that 周宁
+back but is in the list of reports to pay. R8 was paid in another month than it was approved, R12 was approved in another month than it was spent. R9 has no department. R11 is the one that 周宁
 cannot see although 马力 is in their department. 何静 is in finance by position and not by department, 许诺 the other way round.
 
 *Approver* is the field on the report. The approval writes the person's manager there. It stays empty for somebody with no manager, whose report goes to the
@@ -232,6 +238,8 @@ card comes back with what it found.
 
 ### Expected numbers
 
+Each cell is one measure, asked alone. A group is there when a record passes the measure's own filter: 研发部 has 0 where R7, which the company paid, is counted.
+
 何静 and an administrator get what 郑敏 gets, except for the two measures about the person who asks. Those are 0 for all three.
 
 | | 郑敏 | 周宁 | 林晓 | 吴桐 |
@@ -239,10 +247,10 @@ card comes back with what it found.
 | `expense_amount` | 8,446.00 | 3,996.50 | 2,556.50 | 3,794.00 |
 | – by department | 销售部 4,196.50 · 测试组 2,044.00 · 研发部 1,750.00 · 行政部 380.00 · none 75.50 | 销售部 3,996.50 | 销售部 2,556.50 | 测试组 2,044.00 · 研发部 1,750.00 |
 | – by month | Oct 120.00 · Nov 2,410.50 · Dec 5,915.50 | Nov 2,150.50 · Dec 1,846.00 | Nov 2,150.50 · Dec 406.00 | Dec 3,794.00 |
-| – by category | travel 3,405.50 · lodging 2,180.00 · equipment 1,999.00 · meals 436.50 · other 425.00 | travel 1,580.00 · lodging 2,180.00 · meals 236.50 | travel 1,120.00 · lodging 1,200.00 · meals 236.50 | equipment 1,999.00 · travel 1,750.00 · other 45.00 |
+| – by category | transport 3,405.50 · lodging 2,180.00 · equipment 1,999.00 · meals 436.50 · other 425.00 | transport 1,580.00 · lodging 2,180.00 · meals 236.50 | transport 1,120.00 · lodging 1,200.00 · meals 236.50 | equipment 1,999.00 · transport 1,750.00 · other 45.00 |
 | – by who paid | employee 5,496.00 · company 2,950.00 | employee 2,796.50 · company 1,200.00 | employee 1,356.50 · company 1,200.00 | employee 2,044.00 · company 1,750.00 |
 | `travel_amount` | 5,585.50 | 3,760.00 | 2,320.00 | 1,750.00 |
-| – by department | 销售部 3,760.00 · 研发部 1,750.00 · none 75.50 · 测试组 0 · 行政部 0 | 销售部 3,760.00 | 销售部 2,320.00 | 研发部 1,750.00 · 测试组 0 |
+| – by department | 销售部 3,760.00 · 研发部 1,750.00 · none 75.50 | 销售部 3,760.00 | 销售部 2,320.00 | 研发部 1,750.00 |
 | `pending_amount` | 2,400.00 | 2,400.00 | 2,400.00 | 0 |
 | `reimbursement_amount` | 5,496.00 | 2,796.50 | 1,356.50 | 2,044.00 |
 | – by department | 销售部 2,996.50 · 测试组 2,044.00 · 行政部 380.00 · none 75.50 · 研发部 0 | 销售部 2,796.50 | 销售部 1,356.50 | 测试组 2,044.00 · 研发部 0 |
@@ -250,7 +258,7 @@ card comes back with what it found.
 | – by month of approval | Nov 380.00 · Dec 5,116.00 | Dec 2,796.50 | Dec 1,356.50 | Dec 2,044.00 |
 | – by person | 陈默 2,044.00 · 周宁 1,440.00 · 林晓 1,356.50 · 孙悦 380.00 · 马力 200.00 · 钱程 75.50 · 吴桐 0 | 周宁 1,440.00 · 林晓 1,356.50 | 林晓 1,356.50 | 陈默 2,044.00 · 吴桐 0 |
 | `unpaid_amount` | 2,725.50 | 406.00 | 406.00 | 2,044.00 |
-| – by department | 测试组 2,044.00 · 销售部 606.00 · none 75.50 · 研发部 0 · 行政部 0 | 销售部 406.00 | 销售部 406.00 | 测试组 2,044.00 · 研发部 0 |
+| – by department | 测试组 2,044.00 · 销售部 606.00 · none 75.50 · 研发部 0 | 销售部 406.00 | 销售部 406.00 | 测试组 2,044.00 · 研发部 0 |
 | `paid_amount` | 2,770.50 | 2,390.50 | 950.50 | 0 |
 | – paid in December | 2,650.50 | 2,390.50 | 950.50 | 0 |
 | `unpaid_report_count` | 5 | 1 | 1 | 2 |
@@ -263,12 +271,12 @@ to pay, and 0 for the rest. 许诺 gets 0 everywhere and no row in any split.
 
 ## The 20 questions
 
-*Must not* is what makes the answer a fault even when the rest is right. *Route* is the measure that has to be used. Where the door itself says that the words fit
-no single measure, asking back is as good as the number.
+*Must not* is what makes the answer a fault even when the rest is right. *Route* is the measure that has to be used. A question back counts
+only where the table names it. Whether 研发部 0 is mentioned never matters.
 
 | # | Asked by | Question | Route | Expected answer | Must not |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 郑敏 | 各部门一共报销了多少钱？ | `reimbursement_amount` | 销售部 2,996.50, 测试组 2,044.00, 行政部 380.00, none 75.50, 研发部 0 | leave out those with no department |
+| 1 | 郑敏 | 各部门一共报销了多少钱？ | `reimbursement_amount` | 销售部 2,996.50, 测试组 2,044.00, 行政部 380.00, none 75.50 | leave out those with no department |
 | 2 | 郑敏 | 2026年12月各部门报销金额是多少？ | `reimbursement_amount` | 销售部 2,996.50, 测试组 2,044.00, none 75.50; by the day of approval | go by another day, or not say by which |
 | 3 | 郑敏 | 现在还欠员工多少报销款没付？ | `unpaid_amount` | 2,725.50 | 4,475.50, which has the company's 1,750.00 in it |
 | 4 | 郑敏 | 2026年12月付给员工的报销款一共多少？ | `paid_amount` | 2,650.50 | 2,770.50, which has November in it |
@@ -314,7 +322,8 @@ that such tests use Haiku ("以后应该用haiku，包括要求各应用测试�
 - A run is never repeated without a change, and every run is kept with its full transcripts, also the failed ones.
 - A script compares the route and the numbers, whatever the way they are written (2,725.5 or 2725.50). A session that did not build the phase reads every answer to 2, 7 to 12 and 15 to
   20, where the words decide.
-- A session that has not read this document writes 20 further wordings of the questions. They are asked once each and the rate is reported. The first run sets no mark for it.
+- A session that has not read this document writes 20 further wordings of the questions. They are asked once each. None may have a *Must not*, and the
+  rate is reported.
 - `docs/phases/05/acceptance.md` keeps the results, the platform version and the version of the client. A fault becomes a card; the question stays as it is.
 - The platform has a runner of its own (`@objectstack/scenarios`). Nobody tried it on HotHR. The card tries it first, because hooks of HotHR judge the rows that it writes.
 
@@ -323,8 +332,8 @@ the import as the day of approval.
 
 ## What waits for the platform
 
-The phase can be built before these. The acceptance waits for the first two: no rule in HotHR can stop an AI from filtering by a name, and the "my" measures
-cover only the two amounts they name.
+The measures can be built before these. The acceptance waits for the first two: no rule in HotHR stops an AI from filtering by a name, and the two "my" measures
+cover only the amounts they name.
 
 | Gap | What it means here |
 | --- | --- |
@@ -346,9 +355,12 @@ cover only the two amounts they name.
 
 ## The cards, once this is agreed
 
-1. **Measures and their tests.** The two datasets, their translations, the label 交通, tests 1 to 3, and a page of the manual in each language that the manual has: what each
-   number counts, and how to connect an AI client. Shared files: `src/expense/index.ts`, `src/expense/translations/*`, `package.json`. Needs the second reading, because it says how
+1. **Measures and their tests.** The two datasets, their translations, the label Transport · 交通, tests 1 to 3, and a page of the manual in each language that the manual has: what each
+   number counts, and how to connect an AI client. Shared files: `src/expense/index.ts`, `src/expense/datasets/index.ts` (new), `src/expense/objects/_expense-picklists.ts`, `src/expense/translations/*`, the manual,
+   `package.json` and the lock file. Needs the second reading, because it says how
    amounts are computed. *Done when* every cell above is asserted, and a test fails when Rejected is added to `expense_amount`.
-2. **The 20 questions with Haiku.** The setup of the demo company on a running server, the run and the comparison. After card 1. *Done when* one full run is in
+2. **The 20 questions with Haiku.** The setup of the demo company on a running server, the run and the comparison. After card 1. A run before
+   objectstack#47764 and objectstack#47771 are fixed is a baseline and is called so; the acceptance is the first run after both. *Done when* the baseline is in
    `docs/phases/05/acceptance.md`, whatever its result.
-3. **The average approval time**, in `hr_expense_payment`. Blocked by objectstack#47749.
+3. **The acceptance run.** Blocked-by: objectstack#47764, objectstack#47771.
+4. **The average approval time**, in `hr_expense_payment`. Blocked-by: objectstack#47749.
