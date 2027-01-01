@@ -38,8 +38,9 @@ which order and what "done" means is [`docs/ROADMAP.md`](docs/ROADMAP.md).
 own words, quoted on the card or the pull request with their date. ⛔ A session's word that they agreed does not count.
 
 1. **Design.** A phase, or a larger part of one, has a design in `docs/phases/<nn>/`: objects, states, a table of what each position may see and do,
-   the screens as pictures, worked examples with their expected numbers, and what is left out. A session that did not write it reads it critically
-   first. The product owner agrees to it. ⛔ Until then its cards stay out of the queue and nobody writes their code.
+   the screens as pictures, worked examples with their expected numbers, and what is left out. Fable, at effort `xhigh` and in a session that did not
+   write it, reads it critically first, and every later addition to it too. What it says about the platform is tried on the running app
+   before the design relies on it. Then the product owner agrees to it. ⛔ Until then its cards stay out of the queue and nobody writes their code.
 2. **Cards.** The agreed design is cut into issues that one session finishes in one PR. A card says who it helps, what is wanted and *Done when*,
    which can be checked. It names the shared files it changes, so that two such cards do not run at once. A card that is ready gets `pm:queue`.
 3. **Build.** The seat takes the next card, claims it and gives it a session of its own, which opens a draft PR and brings its checks to green.
@@ -53,7 +54,7 @@ own words, quoted on the card or the pull request with their date. ⛔ A session
 
 **What goes to the product owner:** designs; a change of scope, price or licence; deleting or renaming something that is released; what is published;
 code from outside; and every PR that changes `AGENTS.md`, `CLAUDE.md`, `LICENSE*`, `CLA.md`, `.github/**` or `.claude/**`. A question comes with the possible
-answers, one of them recommended. ⛔ Nothing else waits for them.
+answers, one of them recommended, after Fable has analysed it. ⛔ Nothing else waits for them.
 
 **A second reading, by another fresh session,** is needed for a PR that changes who can see or do what, how an amount is
 computed, deletes or renames an existing object or field, or crosses a platform major version.
