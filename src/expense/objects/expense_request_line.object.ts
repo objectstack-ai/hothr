@@ -43,7 +43,7 @@ export const ExpenseRequestLine = ObjectSchema.create({
   label: 'Itinerary Line',
   pluralLabel: 'Itinerary Lines',
   icon: 'route',
-  color: 'purple',
+  color: 'orange',
   description: 'One leg of a trip: what to book, from where to where, and when',
 
   sharingModel: 'controlled_by_parent',

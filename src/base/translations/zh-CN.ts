@@ -10,6 +10,13 @@ export const zhCN: TranslationData = {
       description: '面向中小企业的人事应用，先从出差和报销开始：记录花费，送审，拿到报销款。',
     },
   },
+  apps: {
+    hr_hothr: {
+      label: '人事',
+      description: '你为公司支出的费用、事先申请的出差，以及报销这些费用的报销单',
+      navigation: { group_expenses: { label: '差旅报销' } },
+    },
+  },
   positions: {
     hr_employee: { label: '员工', description: '公司的任何员工：记录自己的费用和出差，并以上级身份审批送来的单据。' },
     hr_finance_manager: { label: '财务主管', description: '审核合计 2,000 及以上的报销单和没有上级的人的单据，并维护费用标准。' },

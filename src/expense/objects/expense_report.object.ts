@@ -38,7 +38,7 @@ export const ExpenseReport = ObjectSchema.create({
   label: 'Expense Report',
   pluralLabel: 'Expense Reports',
   icon: 'wallet',
-  color: 'purple',
+  color: 'green',
   // The record header draws one button (hotcrm#2720 item 3): the step the report's
   // status moves on by. Each is offered on its own status only, so the header
   // shows one of them at a time; every other action is in ⋯.

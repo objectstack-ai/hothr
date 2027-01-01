@@ -35,7 +35,7 @@ export const ExpenseStandard = ObjectSchema.create({
   label: 'Expense Standard',
   pluralLabel: 'Expense Standards',
   icon: 'scale',
-  color: 'purple',
+  color: 'green',
   description: 'A rule the company states about what may be spent, read by people and assistants; nothing in the product enforces it',
 
   sharingModel: 'public_read',

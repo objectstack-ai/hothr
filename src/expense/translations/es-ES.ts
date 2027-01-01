@@ -62,9 +62,9 @@ export const esES: TranslationData = {
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
-          message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, desde su bandeja de entrada, una vez enviado.',
+          message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, en Aprobaciones de la página de inicio, una vez enviado.',
           reasons: {
-            decide: { message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, desde su bandeja de entrada, una vez enviado.' },
+            decide: { message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, en Aprobaciones de la página de inicio, una vez enviado.' },
             pay: { message: 'Finanzas marca un informe de gastos como pagado, con Marcar como pagado, una vez aprobado.' },
             submit: { message: 'Un informe de gastos lo envía la persona que hizo el gasto, y nadie en su lugar.' },
           },
@@ -90,7 +90,7 @@ export const esES: TranslationData = {
     expense_request_decision_guard: {
       refusals: {
         FORBIDDEN: {
-          message: 'Una solicitud de viaje la aprueba o rechaza su aprobador, desde su bandeja de entrada, una vez enviada.',
+          message: 'Una solicitud de viaje la aprueba o rechaza su aprobador, en Aprobaciones de la página de inicio, una vez enviada.',
           reasons: { submit: { message: 'Una solicitud de viaje la envía su viajero, y nadie en su lugar.' } },
         },
       },
@@ -249,7 +249,7 @@ export const esES: TranslationData = {
           label: 'Informes por aprobar',
           emptyState: {
             title: 'Nada pendiente de su aprobación aquí',
-            message: 'Algunas aprobaciones solo aparecen en su Bandeja de entrada, en Mi trabajo. Consúltela también.',
+            message: 'Algunas aprobaciones solo aparecen en Aprobaciones, en la página de inicio. Consúltela también.',
           },
         },
         expense_reports_to_pay: { label: 'Informes por pagar' },
@@ -336,7 +336,7 @@ export const esES: TranslationData = {
           label: 'Solicitudes por aprobar',
           emptyState: {
             title: 'Nada pendiente de su aprobación aquí',
-            message: 'Algunas aprobaciones solo aparecen en su Bandeja de entrada, en Mi trabajo. Consúltela también.',
+            message: 'Algunas aprobaciones solo aparecen en Aprobaciones, en la página de inicio. Consúltela también.',
           },
         },
       },
@@ -448,23 +448,15 @@ export const esES: TranslationData = {
     },
   },
   apps: {
-    hr_expenses: {
-      label: 'Gastos',
-      description: 'Lo que gastó para la empresa, con sus recibos, los viajes que solicita de antemano, los informes que se lo reembolsan y lo que espera su aprobación',
+    // The app is the base package's; these are the entries this module adds to it.
+    hr_hothr: {
+      label: 'Recursos humanos',
       navigation: {
-        group_expenses: { label: 'Gastos' },
-        nav_my_expenses: { label: 'Mis gastos' },
-        nav_my_expense_reports: { label: 'Mis informes' },
-        nav_expense_reports_to_pay: { label: 'Informes por pagar' },
-        nav_all_expenses: { label: 'Todos los gastos' },
+        nav_expenses: { label: 'Gastos' },
+        nav_expense_reports: { label: 'Informes de gastos' },
+        nav_expense_reports_to_pay: { label: 'Informes de gastos' },
+        nav_travel_requests: { label: 'Solicitudes de viaje' },
         nav_expense_standards: { label: 'Normas de gastos' },
-        group_travel_requests: { label: 'Solicitudes de viaje' },
-        nav_my_travel_requests: { label: 'Mis solicitudes de viaje' },
-        nav_all_travel_requests: { label: 'Todas las solicitudes de viaje' },
-        group_work: { label: 'Mi trabajo' },
-        nav_approval_requests: { label: 'Bandeja de entrada' },
-        group_help: { label: 'Ayuda' },
-        nav_help_expense: { label: 'Manual de gastos' },
       },
     },
   },

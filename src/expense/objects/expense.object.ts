@@ -29,7 +29,7 @@ export const Expense = ObjectSchema.create({
   label: 'Expense',
   pluralLabel: 'Expenses',
   icon: 'receipt',
-  color: 'purple',
+  color: 'green',
   // The record header draws one button (hotcrm#2720 item 3): Submit for
   // Reimbursement. Every other action of the expense is in the header's ⋯ menu.
   actionLayout: { record: { pinned: ['submit_for_reimbursement'] } },
