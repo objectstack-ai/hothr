@@ -22,8 +22,9 @@ export const EmployeeAccountNoticeFlow: Automation.Flow = {
       id: 'start', type: 'start', label: 'Start (Account changed)',
       config: {
         objectName: 'hr_employee',
-        triggerType: 'record-after-write',
-        condition: P`previous == null ? record.user != null : record.user != previous.user`,
+        // Not on create: nothing has changed hands yet, and a new record is no news of a change.
+        triggerType: 'record-after-update',
+        condition: P`record.user != previous.user`,
       },
     },
     { id: 'get_bank', type: 'get_record', label: 'Find the Bank Account', config: { objectName: 'hr_employee_bank_account', filter: { employee: cel`record.id` }, outputVariable: 'bank' } },
@@ -33,7 +34,7 @@ export const EmployeeAccountNoticeFlow: Automation.Flow = {
       config: {
         recipients: [
           cel`record.user`,
-          cel`previous == null ? null : previous.user`,
+          cel`previous.user`,
           cel`has(vars.bank) && vars.bank != null ? vars.finance.map(h, h.user_id) : []`,
         ],
         template: 'hr_employee_account_changed',

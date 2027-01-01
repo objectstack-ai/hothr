@@ -46,6 +46,7 @@ export const Employee = ObjectSchema.create({
 
   fields: {
     // The user named by Account, written by the hook.
+    // PLATFORM-GAP objectstack-ai/objectstack#48021: the edit form draws it although it is hidden.
     owner_id: Field.lookup('sys_user', { label: 'Owner', system: true, readonly: false, required: false, hidden: true }),
 
     employee_number: Field.text({ label: 'Employee Number', group: 'basic', required: true, maxLength: 30 }),
@@ -113,6 +114,13 @@ export const Employee = ObjectSchema.create({
       severity: 'error',
       message: 'Last Day must be on or after Joined On.',
       condition: P`has(record.last_day) && record.last_day != null && has(record.hire_date) && record.hire_date != null && record.last_day < record.hire_date`,
+    },
+    {
+      name: 'employee_contract_end_after_joining',
+      type: 'script',
+      severity: 'error',
+      message: 'Contract Ends On must be on or after Joined On.',
+      condition: P`has(record.contract_end_date) && record.contract_end_date != null && has(record.hire_date) && record.hire_date != null && record.contract_end_date < record.hire_date`,
     },
   ],
 

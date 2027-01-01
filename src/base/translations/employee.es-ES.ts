@@ -35,6 +35,7 @@ export const employee = {
       },
       _validations: {
         employee_last_day_after_joining: { message: 'El último día no puede ser anterior a la fecha de incorporación.' },
+        employee_contract_end_after_joining: { message: 'El fin del contrato no puede ser anterior a la fecha de incorporación.' },
       },
       _relatedLists: {
         hr_employee_bank_account: { label: 'Cuenta bancaria' },
@@ -106,6 +107,7 @@ export const employee = {
         bank_name: { label: 'Banco y sucursal' },
         account_number: { label: 'Número de cuenta' },
         number_entered_by: { label: 'Número introducido por' },
+        restored_at: { label: 'Restaurada el' },
       },
       _views: {
         all_bank_accounts: {

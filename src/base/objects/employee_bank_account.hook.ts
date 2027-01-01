@@ -11,6 +11,8 @@ import type { HookApi } from './_hook-api';
  * - An administrator without the HR position deletes and does nothing else.
  * - Restoring counts as creating, and is refused when the person of the record
  *   had entered the number themselves before they were linked.
+ * - The employee is held until the write is saved, and before the bank account, so
+ *   Account cannot change in the same moment (`./employee.hook.ts`).
  * - Who entered the number is kept when the number changes, and not when only
  *   the bank or the holder does.
  */
@@ -50,21 +52,25 @@ const employeeBankAccountRules: Hook = {
       return id ? String(id) : null;
     };
     const employee = idOf(previous.employee) ?? idOf(input.employee);
-    const record = employee ? await api.object('hr_employee').findOne({ where: { id: employee }, fields: ['user'] }) : null;
+    const held = { where: { id: employee ?? '' }, fields: ['user'], lockRows: true };
+    const [record] = employee ? await api.object('hr_employee').find(held) : [];
     const user = idOf(record?.user);
 
     if (ctx.user?.id && !ctx.session?.isSystem) {
       const me = String(ctx.user.id);
       if (user === me) throw refuse('Nobody writes their own bank account. Another HR person does it.', 'FORBIDDEN', 403, 'own');
       if (event !== 'beforeDelete') {
-        const hr = await api.object('sys_user_position').findOne({ where: { user_id: me, position: 'hr_specialist' }, fields: ['id'] });
-        if (!hr) throw refuse('Only HR writes bank accounts.', 'FORBIDDEN', 403, 'hr_only');
+        const positions = (ctx.session?.positions ?? []) as string[];
+        if (!positions.includes('hr_specialist')) throw refuse('Only HR writes bank accounts.', 'FORBIDDEN', 403, 'hr_only');
       }
       if (event === 'beforeRestore' && user && idOf(previous.number_entered_by) === user) {
         throw refuse('The person of this record entered this number. Somebody else in HR enters the bank account again.', 'FORBIDDEN', 403, 'restore_own');
       }
-      if (event === 'beforeInsert' || (event === 'beforeUpdate' && 'account_number' in input && input.account_number !== previous.account_number)) {
-        input.number_entered_by = me;
+      if (event === 'beforeInsert') input.number_entered_by = me;
+      if (event === 'beforeUpdate' && 'account_number' in input) {
+        // The number as it is now: another change may have been saved since `previous` was read.
+        const now = await api.object('hr_employee_bank_account').findOne({ where: { id: String(previous.id) }, fields: ['account_number'] });
+        if (input.account_number !== now?.account_number) input.number_entered_by = me;
       }
     }
     if (event === 'beforeDelete' || event === 'beforeRestore') return;
@@ -75,7 +81,10 @@ const employeeBankAccountRules: Hook = {
   },
 };
 
-/** The platform restores a record with the owner it had; Account may name somebody else by now. */
+/**
+ * The platform restores a record with the owner it had; Account may name somebody
+ * else by now. The time makes the notice of a change go out.
+ */
 const employeeBankAccountRestored: Hook = {
   name: 'employee_bank_account_restored',
   object: 'hr_employee_bank_account',
@@ -88,7 +97,7 @@ const employeeBankAccountRestored: Hook = {
     const id = (ctx.result as { id?: unknown } | undefined)?.id ?? (ctx.input as { id?: unknown } | undefined)?.id;
     if (!api || !id) return;
     const row = await api.object('hr_employee_bank_account').findOne({ where: { id: String(id) }, fields: ['id', 'employee'] });
-    if (row) await api.object('hr_employee_bank_account').update({ id: String(id), employee: row.employee }, { where: { id: String(id) } });
+    if (row) await api.object('hr_employee_bank_account').update({ id: String(id), employee: row.employee, restored_at: new Date().toISOString() }, { where: { id: String(id) } });
   },
 };
 

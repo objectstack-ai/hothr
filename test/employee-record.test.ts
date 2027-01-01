@@ -108,8 +108,6 @@ describe('who reads what', () => {
       expect((await call(who, 'GET', `${EMPLOYEE}?sort=contract_end_date`)).status, 'nor by sorting').toBe(403);
       const grouped = await call(who, 'POST', `${EMPLOYEE}/query`, { groupBy: ['contract_end_date'], aggregations: [{ function: 'count', alias: 'n' }] });
       expect(grouped.status, `nor by grouping: ${JSON.stringify(grouped.body).slice(0, 200)}`).toBe(403);
-      const file = await verify.apiAs(who.token, 'GET', `${EMPLOYEE}/export?format=csv`);
-      expect(await file.text(), 'nor in an export').not.toContain('2031-07-23');
       for (const object of ['sys_activity', 'sys_audit_log']) {
         const trail = await call(who, 'GET', `/data/${object}?top=200`);
         expect(JSON.stringify(trail.body), `${object}: nor from the change history`).not.toContain('2031-07-23');
@@ -117,6 +115,24 @@ describe('who reads what', () => {
     }
     const history = await call(hr, 'GET', '/data/sys_activity?top=200');
     expect(JSON.stringify(history.body), 'the date is in the history that HR reads').toContain('2031-07-23');
+  });
+
+  it('HR alone exports the employees, and nobody the private details or the bank accounts', async () => {
+    const file = async (who: Person | string, path: string, format: string): Promise<number> =>
+      (await verify.apiAs(typeof who === 'string' ? who : who.token, 'GET', `${path}/export?format=${format}`)).status;
+    for (const format of ['xlsx', 'csv', 'json']) {
+      expect(await file(hr, EMPLOYEE, format), format).toBe(200);
+      for (const who of [finance, accountant, manager, li]) expect(await file(who, EMPLOYEE, format), format).toBe(403);
+      for (const path of [PRIVATE, BANK]) for (const who of [hr, finance, accountant, manager, li, admin]) expect(await file(who, path, format), path).toBe(403);
+    }
+  });
+
+  it('HR alone is offered Contracts Ending, which reads a date that finance may not', async () => {
+    for (const who of [hr, finance, accountant, manager, li]) {
+      const offered = who === hr;
+      expect(JSON.stringify((await call(who, 'GET', '/meta/view?object=hr_employee')).body).includes('contracts_ending')).toBe(offered);
+      expect((await call(who, 'GET', '/meta/view/hr_employee.contracts_ending')).status).toBe(offered ? 200 : 403);
+    }
   });
 
   it('the private details: the person and HR, and the administrator with the number masked', async () => {
@@ -168,6 +184,9 @@ describe('who reads what', () => {
       if ((await stored('hr_employee_private', { id }))![field] === value) allowed.push(field);
     }
     expect(allowed).toEqual(['home_address', 'personal_phone', 'emergency_contact', 'emergency_phone']);
+    expect((await call(hr, 'PATCH', `${PRIVATE}/${id}`, { ...Object.fromEntries(allowed.map((f) => [f, edits[f]])), id_type: 'passport', birth_date: '1990-04-05', leave_reason: 'none' })).status).toBe(200);
+    const shown = (await call(li, 'GET', `${PRIVATE}/${id}`)).body.record as Rec;
+    expect(Object.keys(edits).filter((f) => !(f in shown)), 'exactly one is hidden from them').toEqual(['leave_reason']);
     const own = verify.metadata.items<Rec>('object').find((o) => o.name === 'hr_employee_private')!;
     const business = Object.entries(own.fields as Rec).filter(([, f]) => f.group).map(([name]) => name);
     expect(business.sort(), 'a field added later is named here first').toEqual(Object.keys(edits).sort());
@@ -175,6 +194,38 @@ describe('who reads what', () => {
       const target = path === EMPLOYEE ? record : String((await stored('hr_employee_bank_account', { employee: record }))!.id);
       expect((await call(li, 'PATCH', `${path}/${target}`, path === EMPLOYEE ? { contract_end_date: '2030-01-01' } : { bank_name: 'Mine' })).status).toBe(403);
     }
+  });
+
+  it('a record shared by hand opens for nobody, now or after Account or a position changed', async () => {
+    const person = await signUpPerson(verify, 'sharer@employee-record.test', { name: 'sharer', positions: ['hr_employee'] });
+    const keeper = await signUpPerson(verify, 'sharing-hr@employee-record.test', { name: 'sharing-hr', positions: ['hr_employee', 'hr_specialist'] });
+    const id = await employee({ user: person.id });
+    const made = await bankAccount(hr, id);
+    const details = String((await stored('hr_employee_private', { employee: id }))!.id);
+    const paths = [`${EMPLOYEE}/${id}`, `${PRIVATE}/${details}`, `${BANK}/${made.body.id}`];
+    const share = (who: Person, path: string, to: Person): Promise<Answer> => call(who, 'POST', `${path}/shares`, { recipientType: 'user', recipientId: to.id, accessLevel: 'edit' });
+    for (const path of paths) {
+      // The platform takes the share: what it opens is what this is about.
+      for (const [from, to] of [[person, other], [keeper, keeper]] as const) expect((await share(from, path, to)).status, path).toBe(201);
+      expect((await call(other, 'GET', path)).status, path).toBe(404);
+    }
+    await call(other, 'PATCH', paths[1]!, { home_address: 'Written by somebody else' });
+    expect((await stored('hr_employee_private', { id: details }))!.home_address ?? null).toBeNull();
+    const [held] = await verify.rows('sys_user_position', { user_id: keeper.id, position: 'hr_specialist' });
+    expect((await call(admin, 'DELETE', `/data/sys_user_position/${held!.id}`)).status).toBe(200);
+    expect((await call(hr, 'PATCH', paths[0]!, { user: null })).status).toBe(200);
+    for (const path of paths) for (const who of [other, keeper, person]) expect((await call(who, 'GET', path)).status, path).toBe(404);
+  });
+
+  it('what is private is not in the change history of anybody else, nor the reason for leaving in the person\'s', async () => {
+    const details = String((await stored('hr_employee_private', { employee: record }))!.id);
+    expect((await call(hr, 'PATCH', `${PRIVATE}/${details}`, { home_address: 'PRIVATE-HOME', leave_reason: 'PRIVATE-REASON' })).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 300));
+    const trail = async (who: Person): Promise<string> =>
+      JSON.stringify([(await call(who, 'GET', '/data/sys_activity?top=200')).body, (await call(who, 'GET', '/data/sys_audit_log?top=200')).body]);
+    expect(await trail(hr), 'HR reads it there').toContain('PRIVATE-HOME');
+    for (const who of [manager, finance, accountant, other]) expect(await trail(who)).not.toMatch(/PRIVATE-(HOME|REASON)/);
+    expect(await trail(li)).not.toContain('PRIVATE-REASON');
   });
 
   it('a former HR person reads nothing of others, the records they created included', async () => {
@@ -251,6 +302,35 @@ describe('Account: who the record is', () => {
     const row = await stored('hr_employee', { id });
     expect(row).toBeDefined();
     expect(row!.user ?? null).toBeNull();
+    for (const object of ['hr_employee', 'hr_employee_private']) {
+      expect((await stored(object, object === 'hr_employee' ? { id } : { employee: id }))!.owner_id ?? null, object).toBeNull();
+    }
+  });
+
+  it('the hand-over of a former employee\'s work leaves their record alone, and moves their reports without an account', async () => {
+    const leaver = await signUpPerson(verify, 'handed@employee-record.test', { name: 'handed', positions: ['hr_employee'] });
+    const successor = await signUpPerson(verify, 'successor@employee-record.test', { name: 'successor', positions: ['hr_employee'] });
+    const id = await employee({ user: leaver.id });
+    const report = await employee({ manager: leaver.id });
+    const { status, body } = await call(admin, 'POST', `/security/users/${leaver.id}/assigned-work/transfer`, { toUserId: successor.id });
+    expect(status).toBe(200);
+    expect((body.data.objects as Rec[]).map((o) => [o.object, o.field, o.updated, o.failed])).toEqual([['hr_employee', 'user', 0, 1], ['hr_employee', 'manager', 1, 0]]);
+    expect(await stored('hr_employee', { id })).toMatchObject({ user: leaver.id, owner_id: leaver.id });
+    expect((await stored('hr_employee', { id: report }))!.manager).toBe(successor.id);
+    for (const path of [EMPLOYEE, PRIVATE]) expect(await ids(successor, path), path).toEqual(path === EMPLOYEE ? [report] : []);
+  });
+
+  it('a deleted record comes back with its private details and the manager of today, and nobody brings back their own', async () => {
+    const person = await signUpPerson(verify, 'back@employee-record.test', { name: 'back', positions: ['hr_employee', 'hr_specialist'] });
+    const id = await employee({ user: person.id });
+    expect((await call(hr, 'DELETE', `${EMPLOYEE}/${id}`)).status).toBe(200);
+    expect(await ids(person, PRIVATE), 'its private details go with it').not.toContain(id);
+    expect((await call(admin, 'POST', '/auth/admin/set-user-manager', { userId: person.id, managerId: manager.id })).status).toBe(200);
+    const entry = ((await call(hr, 'GET', `${EMPLOYEE}/recycle-bin`)).body.data.entries as Rec[]).find((e) => e.recordId === id)!;
+    expect((await call(person, 'POST', `${EMPLOYEE}/recycle-bin/${entry.id}/restore`, {})).status).toBe(403);
+    expect((await call(hr, 'POST', `${EMPLOYEE}/recycle-bin/${entry.id}/restore`, {})).status).toBe(200);
+    expect(await stored('hr_employee', { id })).toMatchObject({ user: person.id, owner_id: person.id, manager: manager.id });
+    expect(await stored('hr_employee_private', { employee: id })).toMatchObject({ owner_id: person.id });
   });
 });
 
@@ -299,6 +379,8 @@ describe('the bank account', () => {
     expect(await notices(title, 4), 'nothing changed').toHaveLength(4);
     expect((await call(hr, 'DELETE', `${BANK}/${made.body.id}`)).status).toBe(200);
     expect(await notices(title, 6)).toHaveLength(6);
+    expect(await restore(hr2, String(made.body.id))).toBe(200);
+    expect(await notices(title, 8), 'restoring counts as creating').toHaveLength(8);
     const texts = JSON.stringify(await verify.rows('sys_inbox_message', { title }));
     expect(texts).not.toContain('999988887777');
     expect(texts).not.toContain('0000111122224567');
@@ -320,16 +402,29 @@ describe('the bank account', () => {
     const b = await signUpPerson(verify, 'to@employee-record.test', { name: 'to', positions: ['hr_employee'] });
     const id = await employee({ name: 'Moved Person', user: a.id });
     const title = 'Account on the employee record of Moved Person changed';
-    expect(await notices(title, 1)).toEqual(people(a));
+    await new Promise((r) => setTimeout(r, 500));
+    expect(await notices(title, 0), 'a new record is no change').toEqual([]);
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { user: null })).status).toBe(200);
-    expect(await notices(title, 2)).toEqual(people(a, a));
+    expect(await notices(title, 1)).toEqual(people(a));
+    expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { user: a.id })).status).toBe(200);
+    expect(await notices(title, 2), 'without a bank account finance is not told').toEqual(people(a, a));
+    expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { user: null })).status).toBe(200);
     expect((await bankAccount(hr2, id)).status).toBe(201);
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { user: b.id })).status).toBe(200);
-    expect(await notices(title, 4)).toEqual(people(a, a, b, finance));
+    expect(await notices(title, 5)).toEqual(people(a, a, a, b, finance));
   });
 });
 
 describe('joining, leaving, coming back', () => {
+  it('refuses a contract that ends before joining', async () => {
+    const early = await call(hr, 'POST', EMPLOYEE, { employee_number: 'EARLY', name: 'Early', hire_date: '2027-01-01', contract_end_date: '2026-12-01' });
+    expect(early.status).toBe(400);
+    expect(JSON.stringify(early.body)).toContain('Contract Ends On must be on or after Joined On.');
+    const id = await employee({ hire_date: '2027-01-01', contract_end_date: '2027-01-01' });
+    expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { contract_end_date: '2026-12-31' })).status).toBe(400);
+    expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { hire_date: '2027-01-02' })).status, 'nor by joining later').toBe(400);
+  });
+
   it('asks for a last day, not before joining, and empties it when they come back', async () => {
     const early = await employee({ last_day: '2026-12-31' });
     expect((await stored('hr_employee', { id: early }))!.last_day ?? null, 'an active one has none').toBeNull();

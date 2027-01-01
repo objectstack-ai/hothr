@@ -3,7 +3,10 @@
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from './_hook-api';
 
-/** The private details belong to the user that the employee's Account names, and stay with their employee. */
+/**
+ * The private details belong to the user that the employee's Account names, and stay
+ * with their employee, who is held until the write is saved (`./employee.hook.ts`).
+ */
 const employeePrivateOwner: Hook = {
   name: 'employee_private_owner',
   object: 'hr_employee_private',
@@ -26,7 +29,8 @@ const employeePrivateOwner: Hook = {
       const message = 'The employee of this record cannot be changed.';
       throw Object.assign(new Error(message), { code: 'CONFLICT', status: 409, userMessage: message });
     }
-    const person = employee ? await api.object('hr_employee').findOne({ where: { id: employee }, fields: ['user'] }) : null;
+    const held = { where: { id: employee ?? '' }, fields: ['user'], lockRows: true };
+    const [person] = employee ? await api.object('hr_employee').find(held) : [];
     input.owner_id = idOf(person?.user);
   },
 };

@@ -6,7 +6,7 @@ import type * as Automation from '@objectstack/spec/automation';
 /**
  * Whoever changes where somebody's money goes is seen: the employee, when they
  * have a user, and every finance manager get a notice when a bank account is
- * created or deleted, and when its holder, bank or number changes. It names the
+ * created, deleted or restored, and when its holder, bank or number changes. It names the
  * employee, ⛔ never the number.
  */
 const notice = (name: string, label: string, description: string, start: { triggerType: string; condition?: ReturnType<typeof P> }): Automation.Flow => ({
@@ -49,7 +49,7 @@ export const BankAccountNoticeFlow = notice(
   'Tell the employee and the finance managers that a bank account was created or changed.',
   {
     triggerType: 'record-after-write',
-    condition: P`previous == null || record.account_number != previous.account_number || record.bank_name != previous.bank_name || record.account_holder != previous.account_holder`,
+    condition: P`previous == null || record.account_number != previous.account_number || record.bank_name != previous.bank_name || record.account_holder != previous.account_holder || record.restored_at != previous.restored_at`,
   },
 );
 

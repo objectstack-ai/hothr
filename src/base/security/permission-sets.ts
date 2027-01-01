@@ -29,6 +29,18 @@ const OWN_RECORD = {
   hr_employee_bank_account: { ...READ, ...OWN },
 };
 
+/**
+ * What they read follows Account and the manager of the record, and nothing else
+ * adds to it: a record shared by hand, by its person or by HR, opens for nobody, so
+ * nothing is left behind when Account changes or somebody stops being HR. Who
+ * reads every record (`viewAllRecords`) is not narrowed by this.
+ */
+const ONLY_OWN_RECORD = [
+  { name: 'hr_employee_own_or_report', label: 'Employees: Own Record and Direct Reports', object: 'hr_employee', operation: 'select' as const, using: 'owner_id == current_user.id || manager == current_user.id' },
+  { name: 'hr_employee_private_own', label: 'Private Details: Own', object: 'hr_employee_private', operation: 'select' as const, using: 'owner_id == current_user.id' },
+  { name: 'hr_employee_bank_account_own', label: 'Bank Accounts: Own', object: 'hr_employee_bank_account', operation: 'select' as const, using: 'owner_id == current_user.id' },
+];
+
 /** Nobody creates a report by hand: Submit for Reimbursement does, with its expenses on it. */
 const noCreate = <T extends { allowCreate: boolean }>(grant: T): T => ({ ...grant, allowCreate: false });
 
@@ -43,6 +55,7 @@ export const HrUserSet = {
   description: 'Every member: records their own expenses and travel requests, and reads the expense standards.',
   isDefault: true,
   fields: OWN_PRIVATE_FIELDS,
+  rowLevelSecurity: ONLY_OWN_RECORD,
   objects: {
     ...OWN_RECORD,
     hr_expense: { ...WRITE, ...OWN },
@@ -67,6 +80,7 @@ export const HrEmployeeSet = {
   label: 'Employee',
   description: 'Records, corrects and deletes their own expenses and travel requests, and attaches the receipts.',
   fields: OWN_PRIVATE_FIELDS,
+  rowLevelSecurity: ONLY_OWN_RECORD,
   objects: {
     ...OWN_RECORD,
     hr_expense: { ...FULL, ...OWN },
@@ -114,12 +128,15 @@ export const HrExpenseAccountantSet = {
 
 const ALL = { ...FULL, viewAllRecords: true, modifyAllRecords: true };
 
-/** Who writes a bank account is narrower than this: `../objects/employee_bank_account.hook.ts`. */
+/**
+ * HR exports the employee list; nobody exports private details or bank accounts.
+ * Who writes a bank account is narrower than this: `../objects/employee_bank_account.hook.ts`.
+ */
 export const HrSpecialistSet = {
   name: 'hr_specialist',
   label: 'HR',
   description: 'Keeps the employee records, private details and bank accounts, and reads all of them in full.',
-  systemPermissions: ['hr_view_identity', 'hr_view_bank_account'],
+  systemPermissions: ['hr_view_identity', 'hr_view_bank_account', 'hr_list_contracts_ending'],
   fields: Object.fromEntries([...Object.keys(OWN_PRIVATE_FIELDS), ...Object.keys(NO_CONTRACT_DATE)].map((f) => [f, { readable: true, editable: true }])),
-  objects: { hr_employee: ALL, hr_employee_private: ALL, hr_employee_bank_account: ALL, sys_activity: READ },
+  objects: { hr_employee: { ...ALL, allowExport: true }, hr_employee_private: ALL, hr_employee_bank_account: ALL, sys_activity: READ },
 };

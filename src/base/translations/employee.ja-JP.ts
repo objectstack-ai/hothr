@@ -32,6 +32,7 @@ export const employee = {
       },
       _validations: {
         employee_last_day_after_joining: { message: '最終勤務日は入社日以降にしてください。' },
+        employee_contract_end_after_joining: { message: '契約終了日は入社日以降にしてください。' },
       },
       _relatedLists: {
         hr_employee_bank_account: { label: '銀行口座' },
@@ -103,6 +104,7 @@ export const employee = {
         bank_name: { label: '銀行名・支店名' },
         account_number: { label: '口座番号' },
         number_entered_by: { label: '口座番号の入力者' },
+        restored_at: { label: '復元日時' },
       },
       _views: {
         all_bank_accounts: {

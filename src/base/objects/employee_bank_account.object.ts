@@ -31,8 +31,10 @@ export const EmployeeBankAccount = ObjectSchema.create({
 
   fields: {
     // The user named by the employee's Account, written by the hook.
+    // PLATFORM-GAP objectstack-ai/objectstack#48021: the edit form draws it although it is hidden.
     owner_id: Field.lookup('sys_user', { label: 'Owner', system: true, readonly: false, required: false, hidden: true }),
-    title: Field.formula({ label: 'Title', returnType: 'text', expression: F`record.employee.?name.orValue('')` }),
+    // Names the record where it is mentioned; a form would repeat Employee in a section of its own.
+    title: Field.formula({ label: 'Title', hidden: true, returnType: 'text', expression: F`record.employee.?name.orValue('')` }),
     employee: Field.lookup('hr_employee', { label: 'Employee', group: 'account', required: true, deleteBehavior: 'restrict' }),
 
     account_holder: Field.text({ label: 'Account Holder', group: 'account', required: true, maxLength: 200 }),
@@ -48,6 +50,8 @@ export const EmployeeBankAccount = ObjectSchema.create({
 
     // Who entered the number that is there now; Account is never filled with them.
     number_entered_by: Field.lookup('sys_user', { label: 'Number Entered By', readonly: true, hidden: true }),
+    // Written when the record comes back from the recycle bin, which starts no flow by itself: the notice reads it.
+    restored_at: Field.datetime({ label: 'Restored At', readonly: true, hidden: true }),
   },
 
   indexes: [{ fields: ['employee'], unique: 'organization' }],

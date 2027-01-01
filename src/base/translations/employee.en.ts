@@ -35,6 +35,7 @@ export const employee = {
       },
       _validations: {
         employee_last_day_after_joining: { message: 'Last Day must be on or after Joined On.' },
+        employee_contract_end_after_joining: { message: 'Contract Ends On must be on or after Joined On.' },
       },
       _relatedLists: {
         hr_employee_bank_account: { label: 'Bank Account' },
@@ -106,6 +107,7 @@ export const employee = {
         bank_name: { label: 'Bank and Branch' },
         account_number: { label: 'Account Number' },
         number_entered_by: { label: 'Number Entered By' },
+        restored_at: { label: 'Restored At' },
       },
       _views: {
         all_bank_accounts: {

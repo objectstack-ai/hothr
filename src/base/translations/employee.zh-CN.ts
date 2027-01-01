@@ -32,6 +32,7 @@ export const employee = {
       },
       _validations: {
         employee_last_day_after_joining: { message: '最后工作日不能早于入职日期。' },
+        employee_contract_end_after_joining: { message: '合同到期日不能早于入职日期。' },
       },
       _relatedLists: {
         hr_employee_bank_account: { label: '银行账户' },
@@ -103,6 +104,7 @@ export const employee = {
         bank_name: { label: '开户行及支行' },
         account_number: { label: '账号' },
         number_entered_by: { label: '账号录入人' },
+        restored_at: { label: '恢复时间' },
       },
       _views: {
         all_bank_accounts: {

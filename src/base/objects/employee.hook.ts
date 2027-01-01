@@ -14,13 +14,18 @@ import type { HookApi } from './_hook-api';
  *   themselves, change their own bank account, and link again.
  * - It is not filled with the user who entered the bank account's number on the
  *   record, for the same reason.
+ * - **The stored Account is judged, held until the write is saved**, because
+ *   `ctx.previous` was read before a write of the same moment was saved. Whoever
+ *   writes private details or a bank account holds the employee too, and always
+ *   first, so nobody is linked to a record beside a bank account of their own, and
+ *   no child record stays with the former user.
  * - While it is filled, every write takes manager and department from the user.
  *   `../flows/employee-follows-user.flow.ts` makes such a write when they change.
  */
 const employeeRules: Hook = {
   name: 'employee_rules',
   object: 'hr_employee',
-  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
+  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete', 'beforeRestore'],
   priority: 100,
   runAs: 'system',
   refusals: {
@@ -52,7 +57,15 @@ const employeeRules: Hook = {
       const id = ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref;
       return id ? String(id) : null;
     };
-    const was = idOf(previous.user);
+    if (String(ctx.event) === 'beforeRestore') {
+      // The stored row is the input, and it cannot be changed here.
+      const back = { ...((input.data as object | undefined) ?? {}), ...input } as Record<string, unknown>;
+      if (person && idOf(back.user) === me) throw refuse('Nobody fills or empties Account with their own user. Another HR person or an administrator does it.', 'FORBIDDEN', 403, 'self');
+      return;
+    }
+    const held = { where: { id: String(previous.id ?? '') }, fields: ['id', 'user'], lockRows: true };
+    const [stored] = previous.id ? await api.object('hr_employee').find(held) : [];
+    const was = idOf((stored ?? previous).user);
     // Deleting the record empties Account too.
     const gone = String(ctx.event) === 'beforeDelete';
     const user = gone ? null : 'user' in input ? idOf(input.user) : was;
@@ -123,4 +136,21 @@ const employeeAccountFollows: Hook = {
   },
 };
 
-export default [employeeRules, employeePrivateCreated, employeeAccountFollows];
+/** A record comes back with the manager and department its user had when it was deleted; this takes those of today. */
+const employeeRestored: Hook = {
+  name: 'employee_restored',
+  object: 'hr_employee',
+  events: ['afterRestore'],
+  priority: 100,
+  runAs: 'system',
+  description: 'Copy the manager and department of the user into a restored employee record.',
+  handler: async (ctx: HookContext) => {
+    const api = ctx.api as HookApi | undefined;
+    const id = (ctx.result as { id?: unknown } | undefined)?.id ?? (ctx.input as { id?: unknown } | undefined)?.id;
+    if (!api || !id) return;
+    const row = await api.object('hr_employee').findOne({ where: { id: String(id) }, fields: ['id', 'user'] });
+    if (row?.user) await api.object('hr_employee').update({ id: String(id), user: row.user }, { where: { id: String(id) } });
+  },
+};
+
+export default [employeeRestored, employeeRules, employeePrivateCreated, employeeAccountFollows];
