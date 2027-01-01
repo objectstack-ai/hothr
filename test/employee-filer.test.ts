@@ -134,6 +134,10 @@ it('the filer reads the employee record and nothing private, in the list, by sea
   for (const path of [PRIVATE, BANK]) expect(((await call(li, 'GET', `${path}?top=200`)).body.records as Rec[]).map((r) => r.employee?.id ?? r.employee), path).not.toContain(ana);
   for (const [path, doc] of [[`${EMPLOYEE}/${ana}`, { job_title: 'Mine' }], [`${EMPLOYEE}/${ana}`, { expense_filer: mark.id }]] as const) expect((await call(li, 'PATCH', path, doc)).status).toBe(403);
 
+  const trail = async (who: Person): Promise<string> => JSON.stringify([(await call(who, 'GET', '/data/sys_activity?top=200')).body, (await call(who, 'GET', '/data/sys_audit_log?top=200')).body]);
+  expect(await trail(dana), 'HR reads it there').toContain('FILER-PRIVATE');
+  expect(await trail(li)).not.toMatch(/FILER-PRIVATE|0000111122224567/);
+
   // Step 6: another filer. Li keeps nothing, and gains nothing by having been one.
   expect((await edit(ana, { expense_filer: ruth.id })).status).toBe(200);
   await new Promise((r) => setTimeout(r, 300));
