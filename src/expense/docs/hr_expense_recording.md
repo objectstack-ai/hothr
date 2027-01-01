@@ -187,8 +187,8 @@ computer: a phone does not offer the export, and in a narrow window it is under 
    Expenses**, **All Expense Reports** or **All Travel Requests**. The list may open on another view, such as
    **My Expenses** or **Reports to Pay**, and the file holds what the open view shows.
 2. Set the filters, for example the month.
-3. Choose **Export as CSV** from the menu **Export** or **Import / Export** above the list. Excel
-   opens the file.
+3. Choose **Export as XLSX** for an Excel file, or **Export as CSV**, from the menu **Export** or
+   **Import / Export** above the list.
 
 The file holds the whole list with its columns. Ticking rows makes no difference.
 
