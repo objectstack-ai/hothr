@@ -74,7 +74,7 @@ on one expense report, and it is submitted at once.
 If the expenses belong to a trip you asked for, choose **Submit for a Trip**
 instead and pick the travel request. It is beside **Submit for Reimbursement** in the
 list; on an expense's own page it is under the three dots. It offers only your own
-**Approved** requests. The report is made and submitted exactly as above, and
+**Approved** and **Closed** requests; a closed one goes back to **Approved**. The report is made and submitted exactly as above, and
 it names the request. A trip can be reported in several reports; a report
 names one request at most. **Submit for Reimbursement** stays one click for an
 expense with no trip.

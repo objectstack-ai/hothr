@@ -369,14 +369,21 @@ const expenseReportLinesFollow: Hook = {
  *     (`expense_line_lock`), and an approved request's estimate is locked.
  *     The request's own Reported Amount is a platform summary of the same
  *     reports.
- *   - **The last paid report closes the trip.** When a report is marked paid
- *     and no other report of its request is still Draft, Submitted or
- *     Approved, an Approved request becomes Closed. A Rejected report does
- *     not hold it open (the card names the three).
+ *   - **The last paid report closes the trip, once the trip is over** (#56).
+ *     When a report is marked paid and no other report of its request is still
+ *     Draft, Submitted or Approved, an Approved request whose end date has passed
+ *     becomes Closed. A Rejected report does not hold it open (the card names the
+ *     three). One paid up before its end date stays Approved for what comes after.
+ *   - **Passed means over for everyone.** The server has no calendar day of the
+ *     traveler, only the UTC clock, as in Mark as Paid. That takes a day as begun
+ *     with the first time zone, UTC+14; this takes one as over with the last,
+ *     UTC-12, so no trip closes on its last day, wherever it is. The end date has
+ *     passed from 12:00 UTC on the day after it.
  *
  * Nothing here refuses: an approver can approve a report over the estimate
- * (AGENTS.md rule 8). That a cancelled or closed request takes no new report
- * is judged where reports are made, in Submit for a Trip.
+ * (AGENTS.md rule 8). That a cancelled request takes no new report, and that a
+ * late one opens a closed request again, is decided where reports are made, in
+ * Submit for a Trip.
  *
  * `runAs: 'system'`: the report's amounts are read-only to people, a request
  * is private to its traveler, and Paid is written by Mark as Paid as the
@@ -390,7 +397,7 @@ const expenseReportRequestTotals: Hook = {
   events: ['afterInsert', 'afterUpdate'],
   priority: 110,
   runAs: 'system',
-  description: 'Give every report of a travel request the request\'s estimate and reported amount, and close an approved request when its last open report is paid.',
+  description: 'Give every report of a travel request the request\'s estimate and reported amount, and close an approved request when its last open report is paid after its end date.',
   handler: async (ctx: HookContext) => {
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
@@ -412,7 +419,7 @@ const expenseReportRequestTotals: Hook = {
     for (const requestId of [...new Set([requestNow, requestWas])].filter(Boolean)) {
       const request = await api.object('hr_expense_request').findOne({
         where: { id: requestId },
-        fields: ['id', 'status', 'estimated_amount'],
+        fields: ['id', 'status', 'estimated_amount', 'end_date'],
       });
       if (!request) continue;
       const reports = await api.object('hr_expense_report').find({
@@ -439,7 +446,9 @@ const expenseReportRequestTotals: Hook = {
           { where: { id } },
         );
       }
-      if (requestId === requestNow && statusMoved && statusNow === 'paid' && request.status === 'approved'
+      const over = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const ended = String(request.end_date ?? '').slice(0, 10) < over;
+      if (requestId === requestNow && statusMoved && statusNow === 'paid' && request.status === 'approved' && ended
         && !reports.some((r) => String(r.id) !== id && OPEN.includes(String(r.status)))) {
         await api.object('hr_expense_request').update({ id: requestId, status: 'closed' }, { where: { id: requestId } });
       }
