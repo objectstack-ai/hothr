@@ -65,7 +65,7 @@ export const zhCN: TranslationData = {
           message: '报销单提交后，由审批人在首页的「审批」中批准或驳回。',
           reasons: {
             decide: { message: '报销单提交后，由审批人在首页的「审批」中批准或驳回。' },
-            pay: { message: '报销单获批准后，由财务用「标记已付款」标记为已付款。' },
+            pay: { message: '报销单获批准后，由报销会计用「标记已付款」标记为已付款。' },
             submit: { message: '报销单只能由花钱的本人提交，别人不能代为提交。' },
           },
         },
@@ -78,7 +78,7 @@ export const zhCN: TranslationData = {
         RECORD_LOCKED: {
           message: '这张报销单不能再修改。',
           reasons: {
-            approved: { message: '报销单{{name}}已批准，不能再修改。由财务标记为已付款。' },
+            approved: { message: '报销单{{name}}已批准，不能再修改。由报销会计标记为已付款。' },
             paid: { message: '报销单{{name}}已付款，不能再修改。' },
             in_review: { message: '报销单{{name}}已经提交，正在等待审批。请先撤回再修改。' },
             moved: { message: '报销单{{name}}刚刚有了变化，因此没有保存。请重新打开查看当前状态。' },
@@ -282,7 +282,7 @@ export const zhCN: TranslationData = {
             payment_reference: { label: '付款参考号' },
           },
           refusals: {
-            FORBIDDEN: { message: '报销单获批准后，只有财务可以把它标记为已付款。' },
+            FORBIDDEN: { message: '报销单获批准后，只有报销会计可以把它标记为已付款。' },
             VALIDATION_FAILED: {
               message: '请打开报销单，再标记为已付款。',
               reasons: {

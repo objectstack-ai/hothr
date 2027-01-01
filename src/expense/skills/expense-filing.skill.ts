@@ -27,7 +27,7 @@ import { defineSkill } from '@objectstack/spec';
  * - **Every step that sends to an approver or cannot be undone** carries
  *   `ai.requiresConfirmation` on its action (`../actions/`), so `run_action`
  *   refuses it (428) unless the person said yes. Mark as Paid carries no `ai`
- *   block: it is finance's, and no assistant is offered it.
+ *   block: it is the expense accountant's, and no assistant is offered it.
  */
 export const ExpenseFilingSkill = defineSkill({
   name: 'expense_filing',

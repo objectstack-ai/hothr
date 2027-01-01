@@ -123,7 +123,7 @@ Request**: the trip's estimate, what has been reported for the trip, and
 whether that is over the estimate. Being over is a sign for the approver,
 not a block: the report can still be approved.
 
-When finance marks a report paid and no other report of the request is still
+When an expense accountant marks a report paid and no other report of the request is still
 draft, submitted or approved, the request becomes **Closed** by itself. A
 cancelled or closed request takes no new report, and the picker does not offer
 it.

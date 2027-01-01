@@ -9,7 +9,7 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *   - **The approval decides.** A person who sets Approved or Rejected is
  *     refused; the report's approval writes them (an administrator may, to
  *     repair a report whose approval cannot run).
- *   - **Finance marks it paid**, and only once it is approved: Mark as Paid
+ *   - **The expense accountant marks it paid**, and only once it is approved: Mark as Paid
  *     (`../actions/expense.actions.ts`) judges the caller and writes as the
  *     system, so a person setting Paid themselves is refused. The date
  *     defaults to today. Nothing is paid out from here; the mark records that
@@ -68,7 +68,7 @@ const expenseReportRules: Hook = {
       status: 403,
       reasons: {
         decide: { message: 'An expense report is approved or rejected by its approvers, under Approvals on the home page, once it is submitted.' },
-        pay: { message: 'An expense report is marked as paid by finance, with Mark as Paid, once it is approved.' },
+        pay: { message: 'An expense report is marked as paid by an expense accountant, with Mark as Paid, once it is approved.' },
         submit: { message: 'An expense report is submitted by the person who spent the money, and by nobody for them.' },
       },
     },
@@ -85,7 +85,7 @@ const expenseReportRules: Hook = {
       status: 409,
       params: ['name'],
       reasons: {
-        approved: { message: 'Expense report {{name}} is approved, so it can no longer be changed. Finance marks it as paid.' },
+        approved: { message: 'Expense report {{name}} is approved, so it can no longer be changed. An expense accountant marks it as paid.' },
         paid: { message: 'Expense report {{name}} is paid, so it can no longer be changed.' },
         in_review: { message: 'Expense report {{name}} has already been submitted and is waiting for approval. Recall it to change it.' },
         moved: { message: 'Expense report {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
@@ -95,7 +95,7 @@ const expenseReportRules: Hook = {
       },
     },
   },
-  description: 'Leave the decision on an expense report to its approval and its payment mark to finance, refuse a report sent with no expenses, keep a decided report as decided and on record, and return a report waiting for approval or rejected to Draft before it is deleted, so its expenses follow it and a restore brings back a Draft.',
+  description: 'Leave the decision on an expense report to its approval and its payment mark to the expense accountant, refuse a report sent with no expenses, keep a decided report as decided and on record, and return a report waiting for approval or rejected to Draft before it is deleted, so its expenses follow it and a restore brings back a Draft.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope (hotcrm#1075), repeated in every handler that refuses: a
     // lowered body has no module scope and `extractHookBody` THROWS on an import.
@@ -211,14 +211,14 @@ const expenseReportRules: Hook = {
       }
       if (moving && status === 'paid') {
         throw Object.assign(refuse(
-          'An expense report is marked as paid by finance, with Mark as Paid, once it is approved.',
+          'An expense report is marked as paid by an expense accountant, with Mark as Paid, once it is approved.',
           'FORBIDDEN',
           403,
         ), { reason: 'pay' });
       }
       if (ctx.event === 'beforeUpdate' && was === 'approved' && changed.length) {
         throw Object.assign(refuse(
-          `Expense report ${name} is approved, so it can no longer be changed. Finance marks it as paid.`,
+          `Expense report ${name} is approved, so it can no longer be changed. An expense accountant marks it as paid.`,
           'RECORD_LOCKED',
           409,
         ), { reason: 'approved', params: { name } });

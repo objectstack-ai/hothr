@@ -42,7 +42,7 @@ what the company paid itself is never in it.
 | --- | --- | --- |
 | **Reimbursement Amount** | Approved reports, paid back or not. | The day of the last approval |
 | **Amount Owed to Employees** | Approved reports that are not marked paid. | None: what is owed now |
-| **Amount Paid Back** | Reports that finance marked paid. | **Paid On**, which finance entered |
+| **Amount Paid Back** | Reports that an expense accountant marked paid. | **Paid On**, which the accountant entered |
 | **Reports to Pay** | The number of approved reports that are not marked paid. One on which the company paid everything is in it too. | None: as of now |
 | **Reports Waiting for Approval** | The number of submitted reports that are not decided yet. | None: as of now |
 | **My Reimbursements** | The Reimbursement Amount of your own reports, and of nobody else's. | The day of the last approval |
