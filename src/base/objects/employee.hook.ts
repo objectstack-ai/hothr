@@ -93,7 +93,10 @@ const employeeRules: Hook = {
     const filer = 'expense_filer' in input ? idOf(input.expense_filer) : null;
     if (person && filer && filer !== idOf((stored ?? previous).expense_filer)) {
       if (user) throw refuse('This person has an account and files their own expenses. A filer is only for somebody without an account.', 'CONFLICT', 409, 'filer_account');
-      if (await api.object('sys_user_position').findOne({ where: { user_id: filer, position: 'hr_specialist', $or: [{ valid_until: null }, { valid_until: { $gt: new Date().toISOString() } }] }, fields: ['id'] })) {
+      // HR by position, or by its permission set given to the user directly.
+      const inForce = { user_id: filer, $or: [{ valid_until: null }, { valid_until: { $gt: new Date().toISOString() } }] };
+      if ((await api.object('sys_user_position').findOne({ where: { ...inForce, position: 'hr_specialist' }, fields: ['id'] }))
+        || (await api.object('sys_user_permission_set').findOne({ where: { ...inForce, permission_set: 'hr_specialist' }, fields: ['id'] }))) {
         throw refuse('Somebody with the HR position cannot be the filer. Choose somebody else.', 'FORBIDDEN', 403, 'filer_hr');
       }
       if (!(await api.object('hr_employee').findOne({ where: { user: filer, status: 'active' }, fields: ['id'] }))) {

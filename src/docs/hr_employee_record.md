@@ -47,7 +47,8 @@ When your bank account is changed, or the **Account** of your record, you get a 
 
 - A manager sees the people who report to them directly, in **My Team**, and not the reports of
   those. There is no directory of the company.
-- A filer sees the people they file for in **Workers I File For**, until HR names somebody else or the
+- A **filer** is the one person HR names to enter the expenses of somebody who has no account. They see the
+  people they file for in **Workers I File For**, until HR names somebody else or the
   person gets an account.
 - Whoever holds a finance position does not see when a contract ends, not on their own
   record, their reports' or that of somebody they file for. Ask HR. An AI assistant may tell them that HotHR does not record

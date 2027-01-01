@@ -42,7 +42,8 @@ Whoever no longer holds the position reads only their own record from then on.
 
 Validating does not find everything, because a row is judged again when it is saved. These mistakes
 are refused only then: a row with an empty **Employee Number** or **Name**, a
-row with your own user as **Account**, and a row with a **Filer** who cannot be one (see below). A filer
+row with your own user as **Account**, a row with both an **Account** and a **Filer**, and a row with a
+**Filer** who cannot be one (see below). A filer
 needs an employee record first, so import the people with an account before the others.
 
 For somebody with an account, the department and manager in the file are replaced by
@@ -73,8 +74,11 @@ employee record, the end of the contract included, and neither the private detai
   otherwise be paid for somebody who does not exist.
 - To change the filer, choose another user. The former one reads nothing of the record any more.
 - When you fill **Account**, **Filer** is emptied: the person files their own expenses from then on.
-- **When a filer leaves the company, name another** for each person they file for. HotHR does not do it, and the former
-  filer reads those records for as long as they can sign in. To find them, filter **All Employees** by **Filer**.
+- **When a filer leaves the company, name another** for each person they file for. The **Status** Left does not change the
+  filer, who reads those records for as long as they can sign in. To find them, filter **All Employees** by **Filer**.
+  Or an administrator hands the work of the filer over to somebody, which **Ban User** offers; that moves **Filer** too.
+
+Entering the expenses follows in a later version.
 
 ## Bank accounts
 
@@ -86,15 +90,15 @@ number.
 
 ## Somebody leaves
 
-Set **Status** to **Left** on the day, with the **Last Day**. The employee, their manager and finance
+Set **Status** to **Left** on the day, with the **Last Day**. The employee, their manager, their filer and finance
 see it at once, so don't set it ahead. The record stays. If they come back, set it to
 **Active** again.
 
 **Left does not switch off the account.** An administrator does that on the user.
 
 When an administrator hands the work of somebody who left to another person, the result names their
-employee record as failed. That is right: the record stays with the person it is
-about.
+own employee record as failed. That is right: the record stays with the person it is
+about. Any other failed line that names **Filer** is for you: the successor cannot be a filer, so name somebody else.
 
 ## Deleting and restoring
 

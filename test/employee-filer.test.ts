@@ -95,6 +95,24 @@ it('the HR position counts until the day it ends', async () => {
   expect((await edit(tom, { expense_filer: former.id })).status).toBe(200);
 });
 
+it('who holds the permission set of HR without the position counts as HR', async () => {
+  const direct = await person('direct', 'hr_employee');
+  await worker({ user: direct.id });
+  const tom = await worker();
+  expect((await edit(tom, { expense_filer: direct.id })).status).toBe(200);
+  expect((await edit(tom, { expense_filer: null })).status).toBe(200);
+  const [{ organization_id }] = (await verify.rows('sys_user_position', { user_id: dana.id })) as [Rec];
+  await verify.seed('sys_user_permission_set', [{ user_id: direct.id, permission_set: 'hr_specialist', organization_id }]);
+  for (const as of [dana, admin]) expect(said(await edit(tom, { expense_filer: direct.id }, as))).toEqual(HR);
+});
+
+it('a worker with a filer, shared by hand, opens for nobody else', async () => {
+  const id = await worker({ expense_filer: mark.id });
+  // The platform takes the share: what it opens is what this is about.
+  expect((await call(dana, 'POST', `${EMPLOYEE}/${id}/shares`, { recipientType: 'user', recipientId: outsider.id, accessLevel: 'read' })).status).toBe(201);
+  expect([await reads(mark, id), await reads(outsider, id)]).toEqual([200, 404]);
+});
+
 it('a filer is an active employee with a record of their own', async () => {
   const tom = await worker();
   expect(said(await edit(tom, { expense_filer: outsider.id }))).toEqual(RECORD);
@@ -196,7 +214,10 @@ it('a worker who comes back from the recycle bin has their filer, and the former
   expect([await filerOf(id), await reads(li, id), await reads(mark, id)]).toEqual([li.id, 200, 404]);
 });
 
-it('the list asks for the workers of its reader, the left ones included', () => {
+it('the field is drawn while Account is empty; the list is for everybody and asks for the workers of its reader, the left ones included', () => {
+  const field = (verify.metadata.items<Rec>('object').find((o) => o.name === 'hr_employee')!.fields as Rec).expense_filer as Rec;
+  expect(field.visibleWhen?.source ?? field.visibleWhen).toBe('!has(record.user) || record.user == null');
   const { config } = verify.metadata.items<Rec>('view').find((v) => v.name === 'hr_employee.i_file_for')!;
   expect(config.filter).toEqual([{ field: 'expense_filer', operator: 'equals', value: '{current_user_id}' }]);
+  expect(config.requiredPermissions ?? []).toEqual([]);
 });

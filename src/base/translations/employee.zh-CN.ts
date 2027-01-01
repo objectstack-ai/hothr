@@ -47,8 +47,8 @@ export const employee = {
           emptyState: { title: '没有人向你汇报', message: '上级是你的人会显示在这里。' },
         },
         i_file_for: {
-          label: '我代交的工人',
-          emptyState: { title: '你没有为任何人代交', message: '没有账号的工人，由人事指定谁来代交费用。' },
+          label: '我代交的员工',
+          emptyState: { title: '你没有为任何人代交', message: '没有账号的员工，由人事指定谁来代交费用。' },
         },
         my_record: {
           label: '我的档案',
