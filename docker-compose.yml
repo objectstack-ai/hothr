@@ -2,7 +2,8 @@
 #
 # Create a .env file next to this compose file (never committed) with
 # POSTGRES_PASSWORD / OS_AUTH_SECRET / OS_SECRET_KEY (generate secrets with
-# `openssl rand -hex 32`), then `docker compose up -d`.
+# `openssl rand -hex 32`), then `docker compose up -d`. If people open HotHR at
+# another address than http://localhost:8080, set it in .env as OS_BASE_URL.
 #
 # Docs: https://objectstack.ai/docs/deployment/self-hosting
 
@@ -12,9 +13,14 @@ services:
     ports:
       - "8080:8080"
     environment:
-      OS_DATABASE_URL: postgres://objectstack:${POSTGRES_PASSWORD}@db:5432/myapp
+      OS_DATABASE_URL: postgres://objectstack:${POSTGRES_PASSWORD}@db:5432/hothr
       OS_AUTH_SECRET: ${OS_AUTH_SECRET}
       OS_SECRET_KEY: ${OS_SECRET_KEY}
+      # Where people open HotHR. Sign-in is refused at any other address.
+      OS_BASE_URL: ${OS_BASE_URL:-http://localhost:8080}
+    volumes:
+      # Receipts and other attachments. The database holds only their names.
+      - uploads:/srv/app/.objectstack/data/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -25,11 +31,11 @@ services:
     environment:
       POSTGRES_USER: objectstack
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: myapp
+      POSTGRES_DB: hothr
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U objectstack -d myapp"]
+      test: ["CMD-SHELL", "pg_isready -U objectstack -d hothr"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -37,3 +43,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:
