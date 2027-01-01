@@ -27,7 +27,7 @@ The **Estimated Amount** is one total for the whole trip, in your
 organization's currency, whoever pays for each part. Name the **Customer** if
 the trip is for a customer. Write
 the plan in **Itinerary** and anything else in **Notes**; attach files in the
-**Files** tab.
+**Attachments** tab.
 
 **Source** says how the record arrived: typed by a person, written by an
 assistant, or imported. **Review Notes** is where an assistant or a rule writes
