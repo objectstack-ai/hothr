@@ -103,16 +103,19 @@ until the approval is decided. To change the plan, choose **Cancel Trip** and
 file a new request.
 
 - **Cancel Trip**: the trip is not happening, or not as planned.
-- **Close**: the trip is over.
+- **Close Trip**: the trip is over. You rarely need it, see *Reporting the trip's
+  expenses*.
 
-**Cancelled** and **Closed** are final.
+Both are under the three dots on the request's page, and ask first. **Cancelled** is
+final. A **Closed** request still takes a late expense, which sets it back to
+**Approved**. Nobody can do that by hand, an administrator included.
 
 Only a **Draft** request can be deleted. Once it is sent it stays on record,
 with its approval and its expense reports: to call off an approved trip,
 choose **Cancel Trip**. A rejected request goes back to **Draft** first. An
 administrator can delete a submitted request whose approval did not open.
 
-**Cancel Trip** and **Close** are buttons for the traveler only. An administrator
+**Cancel Trip** and **Close Trip** are buttons for the traveler only. An administrator
 can cancel or close somebody else's trip through the API, and on no page.
 
 ## Reporting the trip's expenses
@@ -133,10 +136,20 @@ Request**: the trip's estimate, what has been reported for the trip, and
 whether that is over the estimate. Being over is a sign for the approver,
 not a block: the report can still be approved.
 
-When an expense accountant marks a report paid and no other report of the request is still
-draft, submitted or approved, the request becomes **Closed** by itself. A
-cancelled or closed request takes no new report, and the picker does not offer
-it.
+When an expense accountant marks a report paid, the trip's **End Date** has passed and
+no other report of the request is still draft, submitted or approved, the request
+becomes **Closed** by itself. If you report the ticket before the trip, the
+request stays **Approved** once it is paid, for the hotel and the taxi.
+
+- **A late expense.** **Submit for a Trip** also offers your **Closed** requests.
+  Choosing one sets it back to **Approved**, and the payment closes it again. A
+  cancelled request takes no new report, and is not offered.
+- **When the end date has passed.** HotHR does not know your time zone, so it waits
+  until the day is over everywhere in the world: until 20:00 on the next day in China,
+  21:00 in Japan, and 13:00 in Spain, 14:00 in summer.
+- **A request that stays Approved.** Only a payment closes a request by itself. If all
+  its reports were paid before then, or a late report was rejected or deleted, it
+  stays **Approved**. Choose **Close Trip** when nothing more will come.
 
 ## Who sees what
 

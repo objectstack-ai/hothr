@@ -90,11 +90,13 @@ fields, and the option values (category, paid_by, status) come from there.
     - \`submit_for_reimbursement\` with the expense ids in \`_selectedIds\`:
       puts them on one report and sends it for approval.
     - \`submit_trip_for_reimbursement\`: the same, citing one of the person's
-      Approved travel requests in \`hr_expense_request\`.
+      Approved or Closed travel requests in \`hr_expense_request\`. A Closed
+      one goes back to Approved.
     - \`submit_expense_report\`: sends a Draft report again.
     - \`submit_expense_request\`: sends a Draft travel request to the manager.
     - \`cancel_expense_request\` and \`close_expense_request\`: end an Approved
-      travel request; neither can be undone.
+      travel request. Cancelling cannot be undone. A closed one takes a late
+      expense still.
 11. \`reopen_expense_report\` moves a Rejected report back to Draft so its
     expenses can be corrected, and a Submitted one whose approval did not
     open, so that it can be sent again; say you did it.

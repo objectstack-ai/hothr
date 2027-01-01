@@ -258,7 +258,9 @@ export const ExpenseRequest = ObjectSchema.create({
         approved: ['cancelled', 'closed'],
         rejected: ['draft'],
         cancelled: [],
-        closed: [],
+        // A late report opens the trip again. Submit for a Trip alone makes this move:
+        // `expense_request_decision_guard` refuses it to every person (#56).
+        closed: ['approved'],
       },
     },
   ],
