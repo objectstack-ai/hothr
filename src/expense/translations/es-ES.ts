@@ -376,7 +376,7 @@ export const esES: TranslationData = {
         start_date: { label: 'Fecha de inicio' },
         end_date: { label: 'Fecha de fin', help: 'Para un hotel, el día de salida. Déjela vacía para un tramo de un día.' },
         details: { label: 'Detalles', help: 'Asiento, hotel u otras preferencias.' },
-        booking_reference: { label: 'Referencia de reserva', help: 'La confirmación, que escribe tras reservar el viajero, un asistente o quien reserve.' },
+        booking_reference: { label: 'Referencia de reserva', help: 'La confirmación, que escribe tras reservar el viajero o un asistente que actúa en su nombre.' },
       },
       _views: {
         all_itinerary_lines: { label: 'Todas las líneas de itinerario' },
