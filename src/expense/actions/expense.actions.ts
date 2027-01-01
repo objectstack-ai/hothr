@@ -23,6 +23,11 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
       const refOf = (v) => (v && typeof v === 'object' ? String(v.id || '') : String(v || ''));
       const E = ctx.api.object('hr_expense');
       const R = ctx.api.object('hr_expense_report');
+      // The report's title begins with the submitter's name, in full unless it is very long:
+      // the dates after it are never cut off.
+      const me = await ctx.api.object('sys_user').findOne({ where: { id: userId }, fields: ['name', 'email'] });
+      const letters = Array.from(String((me && (String(me.name || '').trim() || me.email)) || '').replace(/\\s+/g, ' ').trim());
+      const submitter = letters.length > 80 ? letters.slice(0, 79).join('').trim() + '…' : letters.join('');
       // All or nothing: the expenses are held and judged, put on a new report and
       // the report submitted in one transaction, so a refused or interrupted call
       // leaves no report.
@@ -87,10 +92,10 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         // One report for the whole selection (hotcrm#3214: there is no
         // longer a project to split it by).
         const days = taken.map((r) => String(r.expense_date || '').slice(0, 10)).filter(Boolean).sort();
-        const title = days.length
+        const dates = days.length
           ? (days[0] === days[days.length - 1] ? days[0] : days[0] + ' – ' + days[days.length - 1])
           : new Date().toISOString().slice(0, 10);
-        const doc = { name: title, owner_id: userId, status: 'draft' };
+        const doc = { name: submitter ? submitter + ' · ' + dates : dates, owner_id: userId, status: 'draft' };
         if (request) doc.hr_expense_request = String(request.id);
         const made = await R.insert(doc);
         for (const row of taken) {
@@ -227,12 +232,18 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
  * hand.
  *
  * Both dispatch shapes: the selection bar of My Expenses dispatches once for
- * the selection (`params._selectedIds`, `../views/expense.view.ts`), the
- * record page once for its record (`recordId`). ⛔ Never declare a
+ * two or more ticked expenses (`params._selectedIds`, `../views/expense.view.ts`),
+ * the record page and a row once for its record (`recordId`). A row is one ticked
+ * expense, a right click, or ⋯ on a phone (#55). ⛔ Never declare a
  * `selectedIds` param.
  *
- * The title is the expenses' date range, which reads the same in every
- * language (a script body is given no locale on 18.5.0). *
+ * The title is the submitter's name and the expenses' date range: who sent it
+ * tells two reports of the same days apart where a title stands alone (Home, a
+ * notice), and it reads the same in every language (#55). No amount: it changes
+ * after a recall, and the title does not. Somebody without a name goes by their
+ * email address, as in the approval itself. The title is a copy, as of the
+ * submission: who sent a report is its Submitted By.
+ *
  * **Refusals** are the codes and reasons of `SUBMIT_REFUSALS`, so the person
  * reads each one in their own language (hotcrm#2759).
  */
@@ -249,9 +260,10 @@ export const SubmitForReimbursementAction: Action = {
     timeoutMs: 20000,
   },
   refusals: SUBMIT_REFUSALS,
-  // The record page of one expense; the selection bar of My Expenses names
-  // it in its own `bulkActionDefs`.
-  locations: ['record_page'],
+  // The record page and the row of one expense; the selection bar of My Expenses
+  // names it in its own `bulkActionDefs`. No `confirmText`: an action has one for
+  // all its places, so it would ask on the record page as well.
+  locations: ['record'],
   variant: 'primary',
   visible: P`has(record.owner_id) && record.owner_id == current_user.id
     && (!has(record.hr_expense_report) || record.hr_expense_report == null || record.hr_expense_report == "")
@@ -309,7 +321,7 @@ export const SubmitTripForReimbursementAction: Action = {
       helpText: 'Your approved travel request these expenses were spent on.',
     },
   ],
-  locations: ['record_page'],
+  locations: ['record'],
   visible: SubmitForReimbursementAction.visible,
   successMessage: 'Submitted for reimbursement against the travel request. Follow it in My Reports.',
   refreshAfter: true,

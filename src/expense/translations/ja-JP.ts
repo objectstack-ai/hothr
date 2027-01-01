@@ -192,6 +192,10 @@ export const jaJP: TranslationData = {
         all_expenses: { label: 'すべての経費' },
         my_expenses: {
           label: '自分の経費',
+          emptyState: {
+            title: '経費はまだありません',
+            message: '「経費を新規作成」を選び、使った内容を入力して領収書を添付してください。次に、その経費で「精算を申請」を選びます。',
+          },
           bulkActions: {
             delete: { label: '削除', confirmLabel: '削除', confirmText: '{{count}} 件の経費を削除しますか？削除したレコードはごみ箱に移り、管理者がそこから復元できます。' },
           },
@@ -254,7 +258,13 @@ export const jaJP: TranslationData = {
       },
       _views: {
         all_expense_reports: { label: 'すべての経費精算書' },
-        my_expense_reports: { label: '自分の精算書' },
+        my_expense_reports: {
+          label: '自分の精算書',
+          emptyState: {
+            title: '経費精算書はまだありません',
+            message: '「経費」を開き、使った経費で「精算を申請」を選んでください。精算書は自動で作成され、ここに表示されます。',
+          },
+        },
         expense_reports_to_approve: {
           label: '承認待ちの精算書',
           emptyState: {
@@ -342,7 +352,13 @@ export const jaJP: TranslationData = {
       },
       _views: {
         all_travel_requests: { label: 'すべての出張申請' },
-        my_travel_requests: { label: '自分の出張申請' },
+        my_travel_requests: {
+          label: '自分の出張申請',
+          emptyState: {
+            title: '出張申請はまだありません',
+            message: '出張の前に申請するには、「出張申請を新規作成」を選び、次に「提出」を選びます。出張申請がなくても経費は精算できます。',
+          },
+        },
         travel_requests_to_approve: {
           label: '承認待ちの出張申請',
           emptyState: {
