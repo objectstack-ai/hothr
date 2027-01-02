@@ -78,7 +78,7 @@ export const zh: HomeText = {
         'Employee record': { name: '员工档案', what: '公司的每个人，不论有没有账号；私密资料只有少数人能看。', page: '/employee/record' },
         'Expenses filed for someone else': { name: '替别人报销', what: '替没有账号的人提交费用。提交的人和花钱的人都不能审批。', page: '/expense/for-workers' },
         Leave: { name: '请假', what: '申请、余额、审批，以及谁不在。' },
-        'Expense figures and asking an AI for them': { name: '费用数字', what: '十个费用数字，每个只有一种算法。', page: '/expense/figures' },
+        'Expense figures and asking an AI for them': { name: '费用数字', what: '十个费用数字，每个只有一种算法，通过你连接的 AI 助手查询。', page: '/expense/figures' },
         'Joining and leaving': { name: '入职和离职', what: '清单、计划的离职日，以及合同或试用期到期前的提醒。' },
       },
       { here: '可以使用', planned: '计划中' },
@@ -90,7 +90,7 @@ export const zh: HomeText = {
   yours: {
     title: '部署在你自己的服务器上',
     parts: [
-      ['你自己的数据库', '所有数据都在你自己运行的 PostgreSQL 里。', '安装', '/zh-Hans/docs/install'],
+      ['你自己的数据库', '数据在你自己运行的 PostgreSQL 里，票据是同一台服务器上的文件。', '安装', '/zh-Hans/docs/install'],
       ['开源', '许可证是标准的 AGPL-3.0，源代码在 GitHub 上。', '查看源代码', site.github],
       ['可以修改', '加一个字段，改一条规则或审批，再用自带的测试检查。', '怎样修改', '/zh-Hans/docs/change'],
     ],

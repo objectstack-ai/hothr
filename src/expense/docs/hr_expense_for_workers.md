@@ -84,17 +84,15 @@ the expenses:
   left then has to be entered again.
 - An employee record with expenses can't be deleted. Set the **Status** to **Left** instead.
 
-## How somebody could be paid for a worker who doesn't exist
+## What finance should watch
 
 HR enters a worker, the worker's manager and the bank account. That is why nobody with the HR position
-files expenses for others: one person alone could otherwise invent a worker and be paid.
+files expenses for others.
 
-**Two people together still could**: HR enters an invented worker with a real bank account, and the
-filer or the manager plays along. HotHR can't see that. So:
+HotHR can't tell whether a worker exists. So:
 
 - **A Finance Manager reads the list of employees now and then**: **Employee Records**, the view **All Employees**.
   Ask about every name you don't know, above all those without an **Account**.
 - Every new or changed bank account is told to the Finance Managers. Read that notice and ask
   when you don't know the person.
-- Don't give somebody the HR position for a day and make them a filer afterwards. HotHR looks at the
-  position they hold now, not at the one they held when they entered the worker.
+- Don't give somebody the HR position for a day and make them a filer afterwards.

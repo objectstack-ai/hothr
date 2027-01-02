@@ -317,7 +317,7 @@ answers about amounts, is in [Figures and Asking an AI](./hr_expense_figures.md)
   attach the receipt, reads the standards and writes what it found into the
   expense's **Review Notes**. It can draft a travel request too. You
   submit yourself: it ends by telling you which button to press and where, because HotHR refuses **Submit for Reimbursement**, **Submit for a
-  Trip** and the other sending buttons to an assistant connected over MCP.
+  Trip** and the other sending buttons to an assistant that you signed in through the browser.
 - **Expense Check**, for the approver and finance: it lists what in a report
   deserves a look (over a standard, a possible duplicate, a missing receipt, a
   trip over its estimate) and changes nothing. It offers a short text you may
@@ -325,3 +325,7 @@ answers about amounts, is in [Figures and Asking an AI](./hr_expense_figures.md)
   paid.
 
 **Mark as Paid** stays a person's: no assistant is offered it.
+
+**Before you give a key away:** an assistant that holds your API key acts with all of your rights and in your name,
+and can also submit expenses. Give a key only to a program that you trust with that. See
+[Figures and Asking an AI](./hr_expense_figures.md).
