@@ -25,7 +25,7 @@ const REJECTED_FOR_A_REASON = P`has(record.rejection_reason) && record.rejection
  *
  * Every report goes to the submitter's manager, or to the manager of the worker
  * it is filed for (`../flows/expense-report-approval.flow.ts`), and from
- * EXPENSE_FINANCE_REVIEW_AMOUNT (on the report's total) to a Finance
+ * the amount that the company set (on the report's total) to a Finance
  * Manager as well, unless one of them decided already. The project path left with Project Delivery
  * (hotcrm#3214).
  *
@@ -294,6 +294,15 @@ export const ExpenseReport = ObjectSchema.create({
       readonly: true,
       visibleWhen: REJECTED_FOR_A_REASON,
       description: 'What the person who rejected it wrote.',
+    }),
+
+    // The company's amount at the moment the report was sent, written by the hook; the
+    // approval compares with this one, so a change does not touch a report that waits (#86).
+    finance_review_amount: Field.currency({
+      label: 'Finance Decides From',
+      group: 'basic',
+      readonly: true,
+      description: 'With this total or more, a Finance Manager decides too. Taken from the company\'s setting when the report was submitted.',
     }),
 
     submitted_date: Field.datetime({ label: 'Submitted On', group: 'basic', readonly: true }),

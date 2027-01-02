@@ -11,7 +11,7 @@ export const HrPositions = [
   {
     name: 'hr_finance_manager',
     label: 'Finance Manager',
-    description: 'Signs off expense reports from 2,000 and those of people with no manager, and keeps the expense standards.',
+    description: 'Signs off expense reports from the amount your company set and those of people with no manager, and keeps the expense standards.',
     permissionSets: ['hr_finance_manager'],
   },
   {

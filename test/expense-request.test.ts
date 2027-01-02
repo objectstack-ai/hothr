@@ -298,7 +298,7 @@ describe('the travel request and the module switches (hotcrm#2578)', () => {
       return walk(((served.item ?? served.data ?? served).navigation ?? []) as Rec[]).map((i) => i.objectName);
     };
     const base = ['hr_employee', 'hr_employee'];
-    const all = ['hr_expense', 'hr_expense_report', 'hr_expense_report', 'hr_expense_request', 'hr_expense_standard', ...base];
+    const all = ['hr_expense', 'hr_expense_report', 'hr_expense_report', 'hr_expense_request', 'hr_expense_standard', 'hr_setting', ...base];
     expect(await entries(), 'switched on').toEqual(all);
     expect((await verify.apiAs(admin, 'PATCH', `${pkg(EXPENSE_ID)}/disable`)).status).toBe(200);
     try {
