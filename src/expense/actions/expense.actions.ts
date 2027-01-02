@@ -500,9 +500,10 @@ export const MarkExpenseReportPaidAction: Action = {
       label: 'Bank Account',
       format: 'table',
       columns: [
+        // First, as a phone cuts the last column off.
+        { path: 'account_number', label: 'Account Number' },
         { path: 'account_holder', label: 'Account Holder' },
         { path: 'bank_name', label: 'Bank and Branch' },
-        { path: 'account_number', label: 'Account Number' },
       ],
     }],
   },
