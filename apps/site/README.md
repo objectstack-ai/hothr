@@ -28,6 +28,7 @@ a link leads nowhere or a file no longer has the shape it reads.
 | The notice, and the banner on every page | the quotation at the top of the README. Both go when it goes | `content/notice.zh.json`; the banner is in `components/document.tsx` |
 | The first page of the documentation | `content/index.md` | `content/index.zh.md` |
 | Installing HotHR | `content/run/install.md` | `content/run/install.zh.md` |
+| The first change; connecting another system | `content/make/first-change.md`, `api.md` | `first-change.zh.md`, `api.zh.md` |
 | The home page | `lib/home/en.tsx` | `lib/home/zh.tsx` |
 
 - **Every page is there in both languages**, and whoever changes one changes both. A page without its Chinese one stops the build.
