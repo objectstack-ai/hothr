@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // hothr.ai on Cloudflare: the files of `out/`, and no Worker code.
+  "name": "hothr-site",
+  "compatibility_date": "2027-01-01",
+  "assets": {
+    "directory": "./out",
+    // The build writes docs/expense/recording.html; the address is /docs/expense/recording.
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // Cloudflare makes the DNS record and the certificate. The site has this one address, so that a search engine finds one.
+  "routes": [{ "pattern": "hothr.ai", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

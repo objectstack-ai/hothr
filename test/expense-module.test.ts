@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -95,10 +95,13 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     expect(((stack.flows ?? []) as Rec[]).map((f) => f.name).sort(), 'per-expense approval retired').toEqual([
       'expense_approver_reassign',
       'expense_report_approval',
+      'expense_report_paid_notice',
+      'expense_report_unpaid_notice',
       'expense_request_approval',
     ]);
     expect(((stack.actions ?? []) as Rec[]).map((a) => a.name)).toEqual([
       'submit_for_reimbursement', 'submit_trip_for_reimbursement', 'submit_expense_report', 'reopen_expense_report', 'mark_expense_report_paid',
+      'mark_expense_reports_paid', 'undo_expense_report_paid',
       'submit_expense_request', 'reopen_expense_request', 'cancel_expense_request', 'close_expense_request',
     ]);
     // The sample standards (hotcrm#3037), once per language, and nothing else.
@@ -167,8 +170,12 @@ describe('the expense module names no project in its flows, conditions, notices 
     }
   });
 
-  it('it sends no notice', () => {
-    expect(stackOf(EXPENSE_ID).emailTemplates ?? []).toEqual([]);
+  it('it sends two notices, of a payment and of one taken back (#59), in four languages', () => {
+    const templates = (stackOf(EXPENSE_ID).emailTemplates ?? []) as Rec[];
+    expect(templates.map((t) => `${t.name} ${t.locale}`)).toEqual(
+      ['hr_expense_report_paid', 'hr_expense_report_unpaid'].flatMap((name) => ['en-US', 'zh-CN', 'ja-JP', 'es-ES'].map((locale) => `${name} ${locale}`)),
+    );
+    expect(JSON.stringify(templates).includes('hr_project')).toBe(false);
   });
 
   it('its translations and manual name no project object or project flow', () => {

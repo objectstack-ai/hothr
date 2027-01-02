@@ -1,0 +1,31 @@
+---
+title: Before You Start — The Company's Currency
+description: For administrators. Where the currency of all amounts is chosen, why to do it before the first expense, and which currencies are not supported yet.
+order: 0
+---
+
+# Before You Start — The Company's Currency
+
+For administrators. Choose the currency first, before anybody records an expense. Every amount in HotHR
+is in this one currency, and a new organization has none: amounts then show as plain numbers, such as
+1,234.50, without a sign.
+
+## Choosing it
+
+1. Open **Setup** → **Company Settings** → **Language & Region**.
+2. Under **Finance**, look at **Default currency**. What stands there at first is only a suggestion, made from
+   your language, and is not saved.
+3. If it is right, choose the button below it, such as **Confirm USD**. If not, type the code of your currency,
+   such as EUR, and choose **Save changes**.
+
+The amount above then reads €1,234.50.
+
+## Changing it later converts nothing
+
+Another currency changes the sign and not the number: €1,234.50 becomes 1,234.50 US dollars, also on expenses that were
+approved or paid long ago. So choose it once, before the first expense.
+
+## Currencies with three decimals
+
+An amount in HotHR has at most two decimals. Currencies with three, such as the Kuwaiti dinar, are **not
+supported yet**: the form lets you type 10.125, and saving it is refused.

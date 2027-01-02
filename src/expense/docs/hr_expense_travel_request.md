@@ -108,7 +108,8 @@ file a new request.
 
 Both are under the three dots on the request's page, and ask first. **Cancelled** is
 final. A **Closed** request still takes a late expense, which sets it back to
-**Approved**. Nobody can do that by hand, an administrator included.
+**Approved**. Nobody can do that by hand, an administrator included; only an administrator who
+takes a wrong payment back opens the request which that payment closed.
 
 Only a **Draft** request can be deleted. Once it is sent it stays on record,
 with its approval and its expense reports: to call off an approved trip,
@@ -144,6 +145,10 @@ request stays **Approved** once it is paid, for the hotel and the taxi.
 - **A late expense.** **Submit for a Trip** also offers your **Closed** requests.
   Choosing one sets it back to **Approved**, and the payment closes it again. A
   cancelled request takes no new report, and is not offered.
+- **A payment marked by mistake.** When an administrator takes it back, a request that a payment
+  closed is **Approved** again, also when another of its reports was paid later: one of them is
+  unpaid. The right payment closes it again. A request that somebody closed with **Close Trip**
+  stays **Closed**, and so does one that a payment closed before HotHR recorded that.
 - **When the end date has passed.** HotHR does not know your time zone, so it waits
   until the day is over everywhere in the world: until 20:00 on the next day in China,
   21:00 in Japan, and 13:00 in Spain, 14:00 in summer.
