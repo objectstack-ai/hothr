@@ -122,7 +122,8 @@ const leaveBalanceRules: Hook = {
       const now = input[number] ?? null;
       const was = stored[number] ?? null;
       const changed = number in input && (now === null || was === null ? now !== was : Number(now) !== Number(was));
-      if (changed && person) input[by] = me;
+      // The platform writes for somebody in Grant for a Year, which names them.
+      if (changed) input[by] = person ? me : input[by] ?? null;
     }
     input.owner_id = employee.user ?? null;
     // ⛔ Only once: an update of several balances hands one and the same input to this hook for each of them.

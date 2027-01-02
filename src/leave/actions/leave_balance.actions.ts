@@ -9,7 +9,8 @@ import type { Action } from '@objectstack/spec/ui';
  * *Granted* is filled, and a number that is there is left alone, so it can be
  * run again for who joined since. Whoever runs it is left out, and it says so.
  *
- * Each balance is saved by itself: a run that is cut off is finished by running it again.
+ * An action writes as the platform, so it says itself who granted, for the notice of
+ * `../flows/balance-notice.flow.ts`. Each balance is saved by itself: a run that is cut off is finished by running it again.
  */
 export const GrantLeaveAction: Action = {
   name: 'grant_leave',
@@ -70,8 +71,8 @@ export const GrantLeaveAction: Action = {
         const mine = have.get(String(person.id)) || [];
         if (mine.some((b) => b.granted !== null && b.granted !== undefined)) { said.kept += 1; continue; }
         if (idOf(person.user) === me) { said.self += 1; continue; }
-        if (mine.length) await B.update({ id: mine[0].id, granted: Number(input.granted) }, { where: { id: mine[0].id } });
-        else await B.insert({ employee: String(person.id), leave_type: leaveType, starts_on: from, ends_on: until, granted: Number(input.granted) });
+        if (mine.length) await B.update({ id: mine[0].id, granted: Number(input.granted), granted_by: me }, { where: { id: mine[0].id } });
+        else await B.insert({ employee: String(person.id), leave_type: leaveType, starts_on: from, ends_on: until, granted: Number(input.granted), granted_by: me });
         said.made += 1;
       }
       return said;

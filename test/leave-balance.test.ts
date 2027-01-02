@@ -88,6 +88,7 @@ describe('the worked example', () => {
   it('1: HR grants a year to everybody but themselves', async () => {
     expect(await grant(P.dana!, { starts_on: '2027-01-01', granted: 10 })).toEqual({ made: 6, kept: 0, self: 1, other: 0 });
     expect(await stored('dana')).toBeUndefined();
+    expect((await stored('sam')).granted_by, 'the action too says who wrote it').toBe(P.dana!.id);
     await create(admin, B, year('dana', 2027, { granted: 10 }));
     expect(await patch(P.dana!, B, (await stored('li')).id, { granted: 5 })).toBe('200');
     expect(await grant(P.dana!, { starts_on: '2027-01-01', granted: 10 }), 'run again').toEqual({ made: 0, kept: 7, self: 0, other: 0 });
@@ -281,16 +282,19 @@ describe('who wrote a balance and then gets the account of its employee', () => 
     const carried = await create(P.dana!, B, year('eve', 2028, { granted: 10 }));
     expect(await patch(P.eve, B, carried, { carried: 2 })).toBe('200');
     await create(P.dana!, B, year('eve', 2029, { granted: 10 }));
+    // By the action: a new balance, and an empty Granted that is filled.
+    await create(P.dana!, B, year('eve', 2031, { note: 'Later' }));
+    for (const of of [2030, 2031]) await grant(P.eve, { starts_on: `${of}-01-01`, granted: 30 });
     // Somebody else's number of the same balance does not hide hers.
     expect(await patch(P.dana!, B, (await stored('eve')).id, { carried: 1 })).toBe('200');
     expect(await told()).toEqual([]);
     expect(await patch(P.dana!, 'hr_employee', E.eve, { user: P.eve.id })).toBe('200');
     const administrator = String((await verify.contextFor(admin)).userId);
-    const list = await until(async () => { const all = await told(); return all.length >= 4 && all; });
+    const list = await until(async () => { const all = await told(); return all.length >= 8 && all; });
     expect(list.map((m) => [m.title, m.user_id]).sort()).toEqual(
-      ['eve · Annual Leave 2027', 'eve · Annual Leave 2028'].flatMap((name) => [administrator, P.dana!.id].map((who) => [`${TITLE} ${name}`, who])).sort());
-    expect((await verify.rows(B, { employee: E.eve })).map((b) => [b.name, b.owner_id]).sort(), 'all three are hers now').toEqual(
-      [2027, 2028, 2029].map((of) => [`eve · Annual Leave ${of}`, P.eve!.id]));
+      [2027, 2028, 2030, 2031].map((of) => `eve · Annual Leave ${of}`).flatMap((name) => [administrator, P.dana!.id].map((who) => [`${TITLE} ${name}`, who])).sort());
+    expect((await verify.rows(B, { employee: E.eve })).map((b) => [b.name, b.owner_id]).sort(), 'all of them are hers now').toEqual(
+      [2027, 2028, 2029, 2030, 2031].map((of) => [`eve · Annual Leave ${of}`, P.eve!.id]));
   });
 
   it('a balance that was in the recycle bin at that moment does not come back', async () => {
