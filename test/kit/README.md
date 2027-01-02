@@ -23,7 +23,7 @@ await app.stop();
 - `app.owner` is the administrator: prepare data as the owner, ⛔ never do the work under test as the owner.
 - These people have no manager, so a Finance Manager (`hr_finance_manager`) decides what they submit.
 - To show what happens when several do the same at once, send the calls together, and again with a short gap between them. One try misses most races.
-- `await app.kill()` ends the server at once, as a power cut does.
+- `await app.kill()` ends the server at once, as a power cut does; `await app.restart()` starts it again on the same database.
 - `app.serverLog()` is what the server printed: look there when a call fails and its answer does not say why.
 - Where the order of two calls decides, set it: `app.database.hold` stops both at one row, `waiting` says when each has arrived, and they go on in that order.
 - `app.database.query` reads the database directly. ⛔ Never write through it.

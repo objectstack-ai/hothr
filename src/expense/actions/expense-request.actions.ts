@@ -16,8 +16,8 @@ import { P } from '@objectstack/spec';
  *   traveler's manager.
  * - **Back to Draft** (Rejected): the request is corrected and sent again, as a
  *   rejected expense report is. On Submitted it is for a request whose approval
- *   did not open (#38); once an approval is open, the platform hides the button and
- *   refuses the write.
+ *   did not open (#38), five minutes after the last change; once an approval is open,
+ *   the platform hides the button and refuses the write.
  * - **Cancel** (Approved): the trip is called off, or its plan changed; a new
  *   plan is a new request, since the planned values lock on approval. Refused once a
  *   report of the trip is paid (#84): that trip is closed.

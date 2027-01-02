@@ -96,9 +96,11 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     expect(((stack.flows ?? []) as Rec[]).map((f) => f.name).sort(), 'per-expense approval retired').toEqual([
       'expense_approver_reassign',
       'expense_report_approval',
+      'expense_report_not_asked',
       'expense_report_paid_notice',
       'expense_report_unpaid_notice',
       'expense_request_approval',
+      'expense_request_not_asked',
     ]);
     expect(((stack.actions ?? []) as Rec[]).map((a) => a.name)).toEqual([
       'submit_for_reimbursement', 'submit_trip_for_reimbursement', 'submit_expense_report', 'reopen_expense_report', 'mark_expense_report_paid',
@@ -171,10 +173,10 @@ describe('the expense module names no project in its flows, conditions, notices 
     }
   });
 
-  it('it sends two notices, of a payment and of one taken back (#59), each also in words for who filed for a worker (#45), in four languages', () => {
+  it('it sends its notices in four languages: of a payment and of one taken back (#59), each also for who filed for a worker (#45), and of a report and a travel request that went back to Draft (#38)', () => {
     const templates = (stackOf(EXPENSE_ID).emailTemplates ?? []) as Rec[];
     expect(templates.map((t) => `${t.name} ${t.locale}`)).toEqual(
-      ['hr_expense_report_paid', 'hr_expense_report_unpaid', 'hr_expense_report_paid_worker', 'hr_expense_report_unpaid_worker'].flatMap((name) => ['en-US', 'zh-CN', 'ja-JP', 'es-ES'].map((locale) => `${name} ${locale}`)),
+      ['hr_expense_report_paid', 'hr_expense_report_unpaid', 'hr_expense_report_paid_worker', 'hr_expense_report_unpaid_worker', 'hr_expense_report_back_to_draft', 'hr_expense_request_back_to_draft'].flatMap((name) => ['en-US', 'zh-CN', 'ja-JP', 'es-ES'].map((locale) => `${name} ${locale}`)),
     );
     expect(JSON.stringify(templates).includes('hr_project')).toBe(false);
   });

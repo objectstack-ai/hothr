@@ -462,8 +462,9 @@ export const SubmitExpenseReportAction: Action = {
  * Reopen a rejected report to correct it (hotcrm#2559): back to Draft, its
  * expenses with it, so they can be changed and the report sent again.
  *
- * Offered on Submitted too, for a report whose approval did not open (#38). Once an
- * approval is open, the platform hides the button and refuses the write.
+ * Offered on Submitted too, for a report whose approval did not open (#38): its hook lets it
+ * through five minutes after the last change. Once an approval is open, the platform hides
+ * the button and refuses the write.
  */
 export const ReopenExpenseReportAction: Action = {
   name: 'reopen_expense_report',

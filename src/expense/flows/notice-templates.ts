@@ -4,20 +4,21 @@ import type { EmailTemplateDefinition } from '@objectstack/spec/system';
 
 /**
  * The words of the expense notices, per language, as in `../../base/flows/notice-templates.ts`.
- * They name the report, the amount and the day, ⛔ never a bank account.
+ * They name the report or trip, the amount and the day, ⛔ never a bank account.
  */
-const notice = (name: string, label: string, words: Record<string, readonly [subject: string, body: string]>, more: NonNullable<EmailTemplateDefinition['variables']> = []): EmailTemplateDefinition[] =>
-  Object.entries(words).map(([locale, [subject, body]]) => ({
-    name, label, locale, subject, bodyText: body, bodyHtml: `<p>${body}</p>`, active: true,
-    variables: [
-      { name: 'number', type: 'string' as const, required: true, description: 'Number of the expense report' },
-      { name: 'amount', type: 'number' as const, required: true, description: 'Amount to pay back' },
-      { name: 'date', type: 'date' as const, required: true, description: 'Day of the payment' },
-      ...more,
-    ],
-  }));
+type Variables = NonNullable<EmailTemplateDefinition['variables']>;
+const PAYMENT: Variables = [
+  { name: 'number', type: 'string', required: true, description: 'Number of the expense report' },
+  { name: 'amount', type: 'number', required: true, description: 'Amount to pay back' },
+  { name: 'date', type: 'date', required: true, description: 'Day of the payment' },
+];
+const NUMBER: Variables = [{ name: 'number', type: 'string', required: true, description: 'Number of the expense report or travel request' }];
+const WORKER: Variables = [...PAYMENT, { name: 'worker', type: 'string', required: true, description: 'The worker who is paid' }];
 
-const WORKER = [{ name: 'worker', type: 'string' as const, required: true, description: 'The worker who is paid' }];
+const notice = (name: string, label: string, words: Record<string, readonly [subject: string, body: string]>, variables = PAYMENT): EmailTemplateDefinition[] =>
+  Object.entries(words).map(([locale, [subject, body]]) => ({
+    name, label, locale, subject, bodyText: body, bodyHtml: `<p>${body}</p>`, active: true, variables,
+  }));
 
 export const expenseNoticeTemplates = [
   ...notice('hr_expense_report_paid', 'Expense Report Paid', {
@@ -45,4 +46,17 @@ export const expenseNoticeTemplates = [
     'ja-JP': ['経費精算書 {{number}} の支払済みが取り消されました', '{{date | date:long}}の{{worker}}さんへの {{amount | number:2}} の支払いは誤って記録されたものです。精算書は承認済みに戻り、支払いを待っています。'],
     'es-ES': ['El informe de gastos {{number}} ya no está marcado como pagado', 'El pago de {{amount | number:2}} a {{worker}} del {{date | date:long}} se marcó por error. El informe está aprobado y espera su pago.'],
   }, WORKER),
+  // Its approval never began, or stopped between two steps: the words are true of both.
+  ...notice('hr_expense_report_back_to_draft', 'Expense Report Back to Draft', {
+    'en-US': ['Expense report {{number}} is a draft again', 'Its approval did not finish. Open it and choose Submit to send it again.'],
+    'zh-CN': ['报销单 {{number}} 已回到草稿', '它的审批没有完成。请打开它，再次提交。'],
+    'ja-JP': ['経費精算書 {{number}} は下書きに戻りました', '承認が完了しませんでした。開いて、もう一度提出してください。'],
+    'es-ES': ['El informe de gastos {{number}} vuelve a ser un borrador', 'Su aprobación no se completó. Ábralo y elija Enviar para enviarlo de nuevo.'],
+  }, NUMBER),
+  ...notice('hr_expense_request_back_to_draft', 'Travel Request Back to Draft', {
+    'en-US': ['Travel request {{number}} is a draft again', 'Its approval did not finish. Open it and choose Submit to send it again.'],
+    'zh-CN': ['出差申请 {{number}} 已回到草稿', '它的审批没有完成。请打开它，再次提交。'],
+    'ja-JP': ['出張申請 {{number}} は下書きに戻りました', '承認が完了しませんでした。開いて、もう一度提出してください。'],
+    'es-ES': ['La solicitud de viaje {{number}} vuelve a ser un borrador', 'Su aprobación no se completó. Ábrala y elija Enviar para enviarla de nuevo.'],
+  }, NUMBER),
 ];
