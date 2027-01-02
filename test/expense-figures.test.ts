@@ -333,3 +333,35 @@ it('an answer says whether it holds every record', async () => {
   // PLATFORM-GAP objectstack-ai/objectstack#47765: the split by department says visible_to_you for finance too, so it is not asserted.
   expect([await scope('zheng'), await scope('zhou'), await scope('lin')]).toEqual(['all_records', 'visible_to_you', 'visible_to_you']);
 });
+
+/**
+ * What the demo company does not hold (#53): a report that waits with an expense the company paid, and
+ * amounts whose sum is not exact in binary. One more employee, who sees nothing but their own reports.
+ *
+ * In cents, rounded: 19.1.0 adds amounts in binary, and answers 0.30000000000000004 for 0.10 + 0.20.
+ * PLATFORM-GAP objectstack-ai/objectstack#47904: compare the amounts themselves once it is in the version used here.
+ */
+describe('a small case beside the demo company', () => {
+  const cents = (amount: number) => Math.round(amount * 100);
+  const mine = async (measure: string) => cents(await total('tang', measure));
+
+  beforeAll(async () => {
+    people.tang = await signUpPerson(stack, 'tang@demo.test', { name: '唐果', positions: ['hr_employee'] });
+    const travel = (amount: number): Line => ['travel', amount, 'employee', '2026-12-03'];
+    await fileReport('Waits', { owner: 'tang', status: 'submitted', submitted: '2026-12-29', lines: [['lodging', 310, 'company', '2026-12-20'], ['meals', 45.5, 'employee', '2026-12-20']] });
+    await fileReport('Owed', { owner: 'tang', status: 'approved', submitted: '2026-12-10', approved: '2026-12-11', lines: [travel(0.1)] });
+    await fileReport('Owed too', { owner: 'tang', status: 'approved', submitted: '2026-12-10', approved: '2026-12-11', lines: [travel(0.2)] });
+    await fileReport('Paid', { owner: 'tang', status: 'paid', submitted: '2026-12-10', approved: '2026-12-11', paid: '2026-12-12', lines: [travel(0.7)] });
+    await fileReport('Paid too', { owner: 'tang', status: 'paid', submitted: '2026-12-10', approved: '2026-12-11', paid: '2026-12-12', lines: [travel(33.33)] });
+  }, 60_000);
+
+  it('what waits counts whoever paid: 310 of the company and 45.50 of the employee', async () => {
+    expect(await mine('pending_amount')).toBe(35550);
+  });
+
+  it('odd cents add up to the cent, and the reimbursement is what is owed plus what was paid', async () => {
+    const [owed, paid, reimbursement, spent] = [await mine('unpaid_amount'), await mine('paid_amount'), await mine('reimbursement_amount'), await mine('expense_amount')];
+    expect({ owed, paid, reimbursement, spent }).toEqual({ owed: 30, paid: 3403, reimbursement: 3433, spent: 3433 });
+    expect(reimbursement).toBe(owed + paid);
+  });
+});
