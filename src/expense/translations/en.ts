@@ -146,6 +146,7 @@ export const en: TranslationData = {
           },
         },
         approver: { label: 'Approver' },
+        first_approver: { label: 'First Approver' },
         rejection_reason: { label: 'Reason for Rejection', help: 'What the person who rejected it wrote.' },
         submitted_date: { label: 'Submitted On' },
         approved_date: { label: 'Approved On' },

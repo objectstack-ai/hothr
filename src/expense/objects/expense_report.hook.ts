@@ -8,7 +8,8 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *
  *   - **The approval decides.** A person who sets Approved or Rejected is
  *     refused; the report's approval writes them (an administrator may, to
- *     repair a report whose approval cannot run).
+ *     repair a report whose approval cannot run, and never their own: nor do they become the
+ *     owner of one that was sent).
  *   - **The expense accountant marks it paid**, and only once it is approved: Mark as Paid
  *     (`../actions/expense.actions.ts`) judges the caller and writes as the
  *     system, so a person setting Paid themselves is refused. The date
@@ -18,13 +19,14 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *     (`../actions/expense-payment.actions.ts`), and in no other way: that button also
  *     empties the date and the reference. Approved On stays the day it was approved.
  *   - **Only its owner submits it**, administrators included: who submitted it
- *     is who the approval keeps out.
+ *     is who the approval keeps out. For the same reason the report holds only its owner's expenses.
  *   - **A report for a worker is sent by their filer** (docs/phases/03/design.md):
  *     the user named on the employee record now, with an active record of their own
  *     and without the HR position, and only while the worker has no account. Judged
  *     whoever writes.
  *   - **Pay To is taken once**, when the report is made, or when it next moves for
- *     one that has none: the worker's name, or the name of who submits it.
+ *     one that has none: the worker's name, or the name of who submits it. A Draft of
+ *     their own that an administrator gives a new owner takes the new one's name.
  *   - **A draft has no approver.** Recalled or reopened, it is the submitter's
  *     alone again; its approval names the next one when it is sent.
  *   - **A report is sent with its expenses.** Submitting one with none is
@@ -82,11 +84,13 @@ const expenseReportRules: Hook = {
     FORBIDDEN: {
       message: 'An expense report is approved or rejected by its approvers, under Approvals on the home page, once it is submitted.',
       status: 403,
-      params: ['worker'],
+      params: ['worker', 'name'],
       reasons: {
         decide: { message: 'An expense report is approved or rejected by its approvers, under Approvals on the home page, once it is submitted.' },
         pay: { message: 'An expense report is marked as paid by an expense accountant, with Mark as Paid, once it is approved.' },
         undo: { message: 'A paid expense report goes back to Approved when an administrator chooses Undo Mark as Paid, and in no other way.' },
+        own: { message: 'Nobody decides their own expense report, administrators included. Another administrator can make this change.' },
+        foreign: { message: 'Expense report {{name}} has expenses of somebody else, so it cannot be sent.' },
         submit: { message: 'An expense report is submitted by the person who spent the money, and by nobody for them.' },
         not_filer: { message: 'You do not file expenses for {{worker}} any more, so this report cannot be sent. You can delete it.' },
         hr_position: { message: 'Somebody with the HR position sends no expenses for somebody else.' },
@@ -227,7 +231,7 @@ const expenseReportRules: Hook = {
     if (person && !admin) {
       // Fields the platform or this hook writes are not a person's change.
       const DERIVED = ['id', 'created_at', 'created_by', 'updated_at', 'updated_by', 'report_number',
-        'total_amount', 'reimbursable_amount', 'approver', 'submitted_date', 'approved_date',
+        'total_amount', 'reimbursable_amount', 'approver', 'first_approver', 'submitted_date', 'approved_date',
         'request_estimated_amount', 'request_reported_amount', 'request_over_estimate', 'rejection_reason'];
       const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
       const changed = Object.keys(input).filter((k) => !DERIVED.includes(k) && !same(input[k], previous[k]));
@@ -267,6 +271,18 @@ const expenseReportRules: Hook = {
         'FORBIDDEN',
         403,
       ), { reason: 'undo' });
+    }
+
+    const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
+    const me = String(ctx.user?.id ?? '');
+    const owners = [previous.owner_id, 'owner_id' in input || previous.id ? input.owner_id : me].map(idOf);
+    const takes = ctx.event === 'beforeUpdate' && was !== 'draft' && owners[1] === me && owners[0] !== me;
+    if (person && (takes || (moving && ['approved', 'rejected', 'paid'].includes(status) && owners.includes(me)))) {
+      throw Object.assign(refuse(
+        'Nobody decides their own expense report, administrators included. Another administrator can make this change.',
+        'FORBIDDEN',
+        403,
+      ), { reason: 'own' });
     }
 
     // Somebody is asked to approve it, or may be in a moment: an approval is pending, was just decided, or may still be opening.
@@ -311,16 +327,20 @@ const expenseReportRules: Hook = {
       ), { reason: 'under_way', params: { name: title } });
     }
 
-    if (ctx.event === 'beforeUpdate' && moving && (status === 'draft' || status === 'submitted')) input.approver = null;
+    if (ctx.event === 'beforeUpdate' && moving && (status === 'draft' || status === 'submitted')) {
+      input.approver = null;
+      input.first_approver = null;
+    }
 
-    const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
     const ownerId = idOf(previous.owner_id ?? input.owner_id);
     const workerId = idOf(previous.filed_for ?? input.filed_for);
     const worker = api && workerId && (moving || ctx.event === 'beforeInsert')
       ? await api.object('hr_employee').findOne({ where: { id: workerId }, fields: ['name', 'user', 'expense_filer'] })
       : null;
-    if (api && (moving || ctx.event === 'beforeInsert') && !previous.pay_to) {
-      const payee = workerId ? worker : ownerId ? await api.object('sys_user').findOne({ where: { id: ownerId }, fields: ['name', 'email'] }) : null;
+    const handedOver = ctx.event === 'beforeUpdate' && was === 'draft' && !workerId && idOf(input.owner_id) !== '' && idOf(input.owner_id) !== ownerId;
+    const payeeId = handedOver ? idOf(input.owner_id) : ownerId;
+    if (api && (handedOver || ((moving || ctx.event === 'beforeInsert') && !previous.pay_to))) {
+      const payee = workerId ? worker : payeeId ? await api.object('sys_user').findOne({ where: { id: payeeId }, fields: ['name', 'email'] }) : null;
       input.pay_to = (String(payee?.name ?? '').trim() || String(payee?.email ?? '')).slice(0, 200) || null;
     }
 
@@ -360,6 +380,11 @@ const expenseReportRules: Hook = {
           'VALIDATION_FAILED',
           400,
         ), { reason: 'no_expenses', params: { name } });
+      }
+      if (api && id && ownerId && (await api.object('hr_expense').find({
+        where: { hr_expense_report: id, owner_id: { $ne: ownerId } }, fields: ['id'], top: 1,
+      })).length) {
+        throw Object.assign(refuse(`Expense report ${name} has expenses of somebody else, so it cannot be sent.`, 'FORBIDDEN', 403), { reason: 'foreign', params: { name } });
       }
       input.submitted_date = new Date().toISOString();
       input.rejection_reason = null;

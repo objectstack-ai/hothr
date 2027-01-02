@@ -188,7 +188,7 @@ describe('one approval is enough', () => {
     await financeManagers();
     const head = await newcomer('head');
     const { tenantId } = await verify.contextFor(admin);
-    await verify.seed('sys_user_permission_set', [{ user_id: head.id, permission_set: 'organization_admin', organization_id: tenantId }]);
+    await verify.seed('sys_user_permission_set', [{ user_id: head.id, permission_set: 'organization_admin_no_bypass', organization_id: tenantId }]);
     await setManager(spender, head);
     const id = await submit(spender);
     await act(head, id, 'approve');
@@ -303,6 +303,32 @@ describe('the finance step follows', () => {
     await financeManagers(other);
     await act(finance, id, 'approve');
     await financeFollows(id, finance, other);
+  });
+
+  it.each([
+    ['their manager', () => setManager(spender, finance)],
+    ['asked for want of a manager', () => setManager(spender, null)],
+  ] as const)('the only Finance Manager, whose dates have passed, decided first as %s: an administrator decides', async (_, prepare) => {
+    await takeAll();
+    await give(finance, { valid_until: inDays(-1) });
+    await prepare();
+    const id = await submit(spender);
+    await act(finance, id, 'approve');
+    await financeFollows(id, finance, adminPerson);
+  });
+
+  it('a Finance Manager is away and hands their approvals to the manager who decided first: somebody else decides', async () => {
+    await financeManagers(finance);
+    await setManager(spender, manager);
+    const delegation = await ok(call(finance, 'POST', '/data/sys_approval_delegation', {
+      delegator_id: finance.id, delegate_id: manager.id, valid_from: inDays(-1), valid_until: inDays(1), reason: 'Away in test',
+    }));
+    const id = await submit(spender);
+    await act(manager, id, 'approve');
+    const open = await pending(id);
+    await systemUpdate(verify, 'sys_approval_delegation', { id: (delegation.record ?? delegation).id, valid_until: inDays(-0.5) });
+    expect(JSON.stringify(open.pending_approvers)).not.toContain(manager.id);
+    await financeFollows(id, manager, finance);
   });
 
   it('on a Finance Manager\'s own report, and is never theirs', async () => {

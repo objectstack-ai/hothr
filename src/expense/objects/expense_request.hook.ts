@@ -8,7 +8,8 @@ import type { HookApi } from '../../base/objects/_hook-api';
  * expense report (`./expense_report.hook.ts`): submitting starts an approval, which writes
  * Approved or Rejected when the approver decides. A person who sets either
  * status is refused, so nobody approves a trip by editing the record; an
- * administrator may, to repair a request whose approval cannot run.
+ * administrator may, to repair a request whose approval cannot run, and never
+ * their own: nor do they become the traveler of one that was sent.
  *
  * Only the traveler submits it, and a draft has no approver, as on the report.
  *
@@ -43,6 +44,7 @@ const expenseRequestDecisionGuard: Hook = {
       message: 'A travel request is approved or rejected by its approver, under Approvals on the home page, once it is submitted.', status: 403,
       reasons: {
         submit: { message: 'A travel request is submitted by its traveler, and by nobody for them.' },
+        own: { message: 'Nobody decides their own travel request, administrators included. Another administrator can make this change.' },
         reopen: { message: 'A closed travel request goes back to Approved when its traveler submits a late expense for it with Submit for a Trip, or when an administrator undoes the payment that closed it, and in no other way.' },
       },
     },
@@ -158,7 +160,19 @@ const expenseRequestDecisionGuard: Hook = {
       ), { reason: 'reopen' });
     }
     const filedClosed = ctx.event === 'beforeInsert' && status === 'closed';
-    if (person && (status === 'approved' || status === 'rejected' || filedClosed) && status !== previous.status) {
+    const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
+    const me = String(ctx.user?.id ?? '');
+    const owners = [previous.owner_id, 'owner_id' in input || previous.id ? input.owner_id : me].map(idOf);
+    const decides = (status === 'approved' || status === 'rejected' || filedClosed) && status !== previous.status;
+    const takes = ctx.event === 'beforeUpdate' && previous.status !== 'draft' && owners[1] === me && owners[0] !== me;
+    if (person && admin && (takes || (decides && owners.includes(me)))) {
+      throw Object.assign(refuse(
+        'Nobody decides their own travel request, administrators included. Another administrator can make this change.',
+        'FORBIDDEN',
+        403,
+      ), { reason: 'own' });
+    }
+    if (person && decides) {
       if (!admin) {
         throw refuse(
           'A travel request is approved or rejected by its approver, under Approvals on the home page, once it is submitted.',
