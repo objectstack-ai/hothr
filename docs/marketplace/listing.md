@@ -13,7 +13,7 @@ HotHR works alone. It needs no CRM, no ERP and no other app.
   in another currency, the original amount is kept beside the amount that is paid back. HotHR marks an expense without a receipt, and
   a receipt number that was used before. Neither mark stops anything.
 - **Approval.** Selected expenses are sent together as one report. The manager of the employee decides. From a total that you set,
-  2,000 to begin with, a Finance Manager decides as well, unless one of them gave the first approval. Nobody approves their own report, an administrator included.
+  2,000 to begin with, a Finance Manager decides as well, unless one of them gave the first approval. Two approvals come from two people. Nobody approves their own report, an administrator included.
 - **Payment back.** The Expense Accountant sees what is to be paid, to whom and to which bank account, and marks reports as paid, one or
   several at once. The employee gets a notice.
 - **Employee records.** One for each person, with or without an account: department, manager, dates, private details and bank account.
@@ -82,6 +82,12 @@ None. HotHR connects to no other service, and asks for no key or password when i
   in the company's currency. Currencies with three decimals, such as the Kuwaiti dinar, are not supported yet.
 - **A server of your own.** An installed app does not start the services it needs. Before you install HotHR, the app that your ObjectStack server runs has to name them
   itself: `requires: ['automation', 'triggers', 'auth', 'ui', 'approvals', 'sharing']`. Without them a report is submitted, and nobody is asked to approve it.
+- **The Free plan runs nothing on a schedule.** On a server of your own it does, unless you turned that off. Three checks of HotHR run on a schedule:
+  - *An expense report* whose approval was interrupted goes back to **Draft** within about ten minutes, and its owner gets a notice. On the Free plan it stays **Submitted**
+    and nobody is asked. Its owner opens it, chooses **Back to Draft** once five minutes have passed, and submits it again.
+  - *A travel request* whose approval was interrupted: the same, with the same way out.
+  - *Employee records* are compared each night with the manager and the department of the user. A change of those reaches the record at once without this check. If
+    one did not, HR opens the record, changes something and saves: HotHR then takes both from the user again.
 - **Several payments at once.** Before you mark several reports as paid, the window shows how many there are, and not their total.
 - **Leave** and **checklists for joining and leaving** are not there yet.
 - **Left out on purpose:** payroll, social insurance and income tax, attendance devices, recruiting and performance reviews.
