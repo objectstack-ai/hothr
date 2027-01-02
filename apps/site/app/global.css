@@ -51,6 +51,16 @@ p:lang(zh) { text-wrap: pretty; }
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+/* A screen of the app, drawn as the app draws it: always light. */
+.screen {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 10px;
+}
+.dark .screen { filter: brightness(0.92); }
+
 a:focus-visible,
 button:focus-visible {
   outline: 2px solid var(--color-hot);

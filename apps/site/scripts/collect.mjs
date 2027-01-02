@@ -12,13 +12,14 @@
 //   README.md                         what it does, trying, changing → /docs/what, /docs/try, /docs/change
 //                                     and the quotation at its top   → the home page, a banner on every page, /docs, /docs/what
 //   docs/ROADMAP.md                   the parts and their state      → .collected/home.json
+//   docs/images/                      the screenshots                → /images
 //   content/                          the pages only the site has; content/run/ is for whoever runs the server, content/make/ for whoever changes HotHR
 //
 // The same pages in Simplified Chinese → /zh-Hans/docs/…, from <page>.zh.md beside the English one.
 //
 // It stops with a message when a file is missing or no longer has the shape it reads. A page that is quietly missing would be worse.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { documented, sectionOf } from './released.mjs';
@@ -242,6 +243,10 @@ for (const { text, from, docs } of written)
     if (!href.startsWith(docs)) fail(`${from}: ${href} does not begin with ${docs}`);
     if (!addresses.has(href.replace('/zh-Hans', ''))) fail(`${from}: ${href} leads to no page`);
   }
+
+// ── The pictures ────────────────────────────────────────────────────────────
+rmSync(join(site, 'public/images'), { recursive: true, force: true });
+cpSync(join(repo, 'docs/images'), join(site, 'public/images'), { recursive: true });
 
 // ── The roadmap ─────────────────────────────────────────────────────────────
 // The first table names the parts. The ones after it are about releases.
