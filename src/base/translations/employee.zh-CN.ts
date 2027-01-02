@@ -135,7 +135,7 @@ export const employee = {
           reasons: {
             self: { message: '任何人都不能把自己的用户填入“账号”或从中清除。请由另一位人事或管理员来做。' },
             own_record: { message: '任何人都不能删除或恢复自己的员工档案。请由另一位人事或管理员来做。' },
-            filer_hr: { message: '担任人事职位的人不能做费用代交人，请选择别人。' },
+            filer_hr: { message: '担任人事岗位的人不能做费用代交人，请选择别人。' },
           },
         },
         CONFLICT: {
