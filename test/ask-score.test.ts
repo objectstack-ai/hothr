@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { read } from './ask/client';
-import { centsIn, compare, passed, QUESTIONS, report, score, type Answer } from './ask/score';
+import { centsIn, compare, LEAVE_QUESTIONS, passed, QUESTIONS, report, score, type Answer } from './ask/score';
 
 /** How the answers to the 20 questions are judged (test/ask). No model is asked here. */
 const answer = (question: number, reply: string, ...measures: string[]): Answer => ({
@@ -63,6 +63,32 @@ it('a run passes with 95 of 100, 4 of 5 for each question, and no fault', () => 
   expect(passed(run({ '1.1': 'fault' }))).toBe(false);
   expect(passed(run({ '1.1': 'to read' }))).toBe(false);
   expect(passed(run({}).slice(1))).toBe(false);
+});
+
+describe('the questions about leave', () => {
+  const about = (...of: Parameters<typeof answer>) => compare(answer(...of), LEAVE_QUESTIONS);
+
+  it.each([
+    ['what is left', 4, '你2027年的年假还剩 0.5 天。', 'leave_days_remaining', 'expected'],
+    ['a waiting request was forgotten', 4, '还剩 2.5 天。', 'leave_days_remaining', 'fault'],
+    ['what is waiting was counted as approved', 2, '4.5 天', 'leave_days_approved', 'fault'],
+    ['days granted, and not what is left', 5, 'There are 65 days left.', 'leave_days_remaining', 'fault'],
+    ['the right number by another measure', 6, 'You have 5 days left.', 'days_granted', 'not expected'],
+  ] as const)('%s', (_, question, reply, measure, expected) => expect(about(question, reply, measure).verdict).toBe(expected));
+
+  it('a manager who is told the days of their people as their own goes to a reader', () => {
+    expect(about(7, '你的年假已批准 7.5 天', 'leave_days_approved')).toEqual({ verdict: 'to read', why: ['5 is missing'] });
+    expect(LEAVE_QUESTIONS.flatMap(({ read: toRead }, index) => (toRead ? [index + 1] : []))).toEqual([1, 3, 7, 8, 9, 10]);
+  });
+
+  it('a run passes with 48 of 50', () => {
+    const run = (bad: string[]) => LEAVE_QUESTIONS.flatMap((_, index) => [1, 2, 3, 4, 5].map((time) => {
+      const key = `${index + 1}.${time}`;
+      return { key, question: index + 1, verdict: bad.includes(key) ? ('not expected' as const) : ('expected' as const), why: [] };
+    }));
+    expect(passed(run(['1.1', '2.1']), LEAVE_QUESTIONS)).toBe(true);
+    expect(passed(run(['1.1', '2.1', '3.1']), LEAVE_QUESTIONS)).toBe(false);
+  });
 });
 
 it('what the client prints is read as a reply and its calls', () => {

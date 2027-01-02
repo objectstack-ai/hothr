@@ -11,6 +11,24 @@ export interface Employee {
   id: string;
 }
 
+/** A user who can sign in, with the position. */
+export const enter = async ({ origin, owner }: RunningApp, key: string, name: string, position?: string | null): Promise<Employee> => {
+  const email = `${key}@example.com`;
+  expectOk(await owner.call('POST', '/auth/admin/create-user', { email, password: PASSWORD, name, mustChangePassword: false }), `create ${key}`);
+  const { data } = expectOk(await new User(origin, email).call('POST', '/auth/sign-in/email', { email, password: PASSWORD }), `sign in ${key}`);
+  if (position) await owner.create('sys_user_position', { user_id: data.user.id, position });
+  return { user: new User(origin, email, data.token), id: data.user.id };
+};
+
+/** Decides the approval that waits for a record. */
+export const decideOn = async ({ database }: RunningApp, { user }: Employee, record: string, decision: 'approve' | 'reject' | 'recall') => {
+  for (const deadline = Date.now() + 20_000; ; await wait(50)) {
+    const [open] = await database.query<{ id: string }>(`select id from sys_approval_request where record_id = '${record}' and status = 'pending'`);
+    if (open) return expectOk(await user.call('POST', `/approvals/requests/${open.id}/${decision}`, { comment: 'ok' }), `${decision} by ${user.email}`);
+    if (Date.now() > deadline) throw new Error(`No approval waits for ${user.email}.`);
+  }
+};
+
 /**
  * Sets the demo company up on a running server, over HTTP, each report by the people of the design's table. Two dates of a report
  * are set by the app at the moment of the click, and nobody may change them: they are moved back beside the app, in its database.
@@ -20,13 +38,7 @@ export const setUpCompany = async (app: RunningApp): Promise<Record<string, Empl
   const people: Record<string, Employee> = {};
   const organization = (await database.query<{ id: string }>('select id from sys_organization'))[0]!.id;
 
-  for (const [key, name, , position] of PEOPLE) {
-    const email = `${key}@example.com`;
-    expectOk(await owner.call('POST', '/auth/admin/create-user', { email, password: PASSWORD, name, mustChangePassword: false }), `create ${key}`);
-    const { data } = expectOk(await new User(app.origin, email).call('POST', '/auth/sign-in/email', { email, password: PASSWORD }), `sign in ${key}`);
-    people[key] = { user: new User(app.origin, email, data.token), id: data.user.id };
-    if (position) await owner.create('sys_user_position', { user_id: data.user.id, position });
-  }
+  for (const [key, name, , position] of PEOPLE) people[key] = await enter(app, key, name, position);
 
   const units: Record<string, string> = {};
   for (const [key, name, below] of DEPARTMENTS) {
@@ -45,13 +57,7 @@ export const setUpCompany = async (app: RunningApp): Promise<Record<string, Empl
   const spend = async (who: string, name: string, [category, amount, paid_by, expense_date]: Line) =>
     (await people[who]!.user.create('hr_expense', { name, category, amount, paid_by, expense_date })).id;
 
-  const decide = async (who: string, report: string, decision: 'approve' | 'reject' | 'recall') => {
-    for (const deadline = Date.now() + 20_000; ; await wait(50)) {
-      const [open] = await database.query<{ id: string }>(`select id from sys_approval_request where record_id = '${report}' and status = 'pending'`);
-      if (open) return expectOk(await people[who]!.user.call('POST', `/approvals/requests/${open.id}/${decision}`, { comment: 'ok' }), `${decision} by ${who}`);
-      if (Date.now() > deadline) throw new Error(`No approval waits for ${who}.`);
-    }
-  };
+  const decide = (who: string, report: string, decision: 'approve' | 'reject' | 'recall') => decideOn(app, people[who]!, report, decision);
 
   const file = async (name: string, r: Report) => {
     const ids: string[] = [];

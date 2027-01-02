@@ -4,7 +4,9 @@ import { defineStack, type ObjectStackDefinition } from '@objectstack/spec';
 
 import { withFlowStepEnglish } from '../base/translations/_flow-step-english';
 import { CancelLeaveRequestAction, EndLeaveEarlyAction, GrantLeaveAction, ReopenLeaveRequestAction, SubmitLeaveRequestAction } from './actions';
+import { HrLeaveManual } from './books';
 import { leaveTypeSeeds } from './data';
+import { LeaveApprovedDataset, LeaveRemainingDataset } from './datasets';
 import {
   LeaveApproverReassignFlow, LeaveBalanceOwnWriterNoticeFlow, LeaveCancelledNoticeFlow, LeaveEndedEarlyNoticeFlow, LeaveFollowsEmployeeFlow,
   LeaveNightlyFlow, LeaveRequestApprovalFlow, LeaveRequestNotAskedFlow, leaveNoticeTemplates,
@@ -47,6 +49,8 @@ export const leaveStack: ObjectStackDefinition = defineStack({
   sharingRules: [LeaveApproverReadSharingRule, LeaveManagerReadSharingRule],
   flows: leaveFlows,
   emailTemplates: leaveNoticeTemplates,
+  books: [HrLeaveManual],
+  datasets: [LeaveApprovedDataset, LeaveRemainingDataset],
   data: leaveTypeSeeds,
   translations: [LeaveTranslations, withFlowStepEnglish(LeaveFlowStepTranslations, leaveFlows)],
 });

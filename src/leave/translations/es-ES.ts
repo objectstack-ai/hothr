@@ -260,4 +260,41 @@ export const esES: TranslationData = {
       approvals: { approver_review: { label: 'Revisión del responsable' } },
     },
   },
+  datasets: {
+    hr_leave_approved: {
+      label: 'Permisos aprobados',
+      description: 'Días de permiso aprobados, según el mes del primer día. Recursos Humanos y los administradores ven a todos. Un responsable ve lo suyo y los permisos de quienes dependen directamente de él. Los demás, también finanzas, ven solo lo suyo.',
+      dimensions: {
+        leave_type: { label: 'Tipo de permiso', description: 'La clase de permiso, con el nombre que le dio la empresa, como vacaciones o enfermedad. Unas clases cuentan días laborables y otras días naturales.' },
+        first_day: { label: 'Primer día', description: 'El primer día del permiso. Todos sus días cuentan ahí, también los del mes o del año siguiente.' },
+      },
+      measures: {
+        leave_days_approved: { label: 'Días de permiso aprobados', description: 'Días de los permisos aprobados, todos en el mes del primer día. Incluye los permisos que aún no han empezado, así que puede ser más de lo disfrutado hasta hoy. No incluye lo pendiente, rechazado ni cancelado. Pregunte por tipo de permiso: unos cuentan días laborables y otros días naturales. Incluye a todas las personas cuyos permisos puede ver quien pregunta; un responsable, también a quienes dependen directamente de él.' },
+      },
+    },
+    hr_leave_remaining: {
+      label: 'Saldos de días',
+      description: 'Días de permiso que quedan y de qué se componen, para los tipos que descuentan de un saldo. Recursos Humanos y los administradores ven a todos. Los demás, también un responsable, ven solo lo suyo.',
+      dimensions: {
+        leave_type: { label: 'Tipo de permiso', description: 'La clase de permiso, con el nombre que le dio la empresa. Solo están las que descuentan de un saldo; la baja por enfermedad no suele estar.' },
+        leave_year: { label: 'Inicio del año de vacaciones', description: 'El primer día del año de vacaciones, como el 1 de enero o el 1 de abril. Lo que queda de un año ya terminado no son días que se puedan tomar.' },
+      },
+      measures: {
+        leave_days_remaining: { label: 'Días de permiso restantes', description: 'Lo que aún se puede pedir: lo concedido y lo traspasado del año anterior, menos lo que pasó al año siguiente, lo aprobado y lo pendiente. Pregunte por el inicio del año de vacaciones: lo que queda de un año pasado no son días que se puedan tomar. Incluye a todas las personas cuyo saldo puede ver quien pregunta, también a quien ya dejó la empresa.' },
+        days_available: { label: 'Días concedidos y traspasados', description: 'Todos los días del año de vacaciones, antes de restar lo disfrutado o lo que pasó al año siguiente.' },
+        days_granted: { label: 'Días concedidos', description: 'Días que concedió Recursos Humanos, sin los traspasados del año anterior.' },
+        days_carried_over: { label: 'Días traspasados del año anterior', description: 'Días que vienen del año de vacaciones anterior. Cuentan en lo que queda de este año y ya no en lo que queda del anterior.' },
+        days_moved_on: { label: 'Días pasados al año siguiente', description: 'Días que pasaron al año de vacaciones siguiente.' },
+        days_used: { label: 'Días descontados de saldos', description: 'Días de permisos aprobados que descuentan de un saldo, por año de vacaciones. Para todos los permisos aprobados, use Días de permiso aprobados.' },
+        days_waiting: { label: 'Días retenidos por solicitudes pendientes', description: 'Días de solicitudes que descuentan de un saldo y aún no están decididas. No incluye los permisos pendientes de otros tipos.' },
+      },
+    },
+  },
+  books: {
+    hr_leave_manual: {
+      label: 'Manual de permisos de HotHR',
+      description: 'El calendario laboral con el que se empieza, conceder los días, pedir un permiso, quién lo aprueba, quién ve qué y qué cuenta cada cifra.',
+      groups: { leave: { label: 'Permisos' } },
+    },
+  },
 };
