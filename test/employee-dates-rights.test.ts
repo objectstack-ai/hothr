@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { MCPServerPlugin } from '@objectstack/mcp';
 import { bootStackOnce, type VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
+import { HrEmployeeSet, HrUserSet } from '../src/base/security/permission-sets';
 import { BOOT, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
@@ -152,6 +153,10 @@ const QUESTIONS: [string, (as: Name, field: string, value: string) => Promise<An
   ['a sort, the other way', (as, field) => ask(as, 'GET', `${EMPLOYEE}?sort=-${field}`)],
   ['a group', (as, field) => ask(as, 'POST', `${EMPLOYEE}/query`, { groupBy: [field], aggregations: [count] })],
   ['a minimum', (as, field) => ask(as, 'POST', `${EMPLOYEE}/query`, { aggregations: [{ function: 'min', field, alias: 'n' }] })],
+  ['a figure of their own', (as, field) => ask(as, 'POST', '/analytics/dataset/query', {
+    dataset: { name: 'mine', label: 'Mine', object: 'hr_employee', dimensions: [{ name: 'by', label: 'By', field }], measures: [{ name: 'people', label: 'People', aggregate: 'count' }] },
+    selection: { dimensions: ['by'], measures: ['people'] },
+  })],
   ['a count with a filter', (as, field, value) => ask(as, 'POST', `${EMPLOYEE}/query`, { where: { [field]: value }, aggregations: [count] })],
 ];
 
@@ -305,6 +310,14 @@ describe('the other doors', () => {
       }
     }
   });
+});
+
+// Everybody in the company holds the set of every member, so above it is that one alone which shuts. The set of
+// Employee holds the same, for somebody to whom an administrator gives it where the other was taken away.
+it('both sets for everybody withhold them', () => {
+  for (const set of [HrUserSet, HrEmployeeSet]) {
+    for (const field of WITHHELD) expect((set.fields as Rec)[`hr_employee.${field}`], `${set.name}: ${field}`).toMatchObject({ readable: false });
+  }
 });
 
 describe('nobody else writes one of the three', () => {

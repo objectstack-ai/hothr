@@ -187,7 +187,7 @@ export const Employee = ObjectSchema.create({
   ],
 
   // No comments: the person, their manager and finance would read what HR writes.
-  // PLATFORM-GAP objectstack-ai/objectstack, to be filed: the search over everything sorts each
+  // PLATFORM-GAP objectstack-ai/objectstack, not filed yet: the search over everything sorts each
   // object by Updated At, and stops as a whole, for every object, when its reader may not read
   // that field here. So employees are not in it; the search of each list still finds them.
   enable: { trackHistory: true, files: false, feeds: false, apiEnabled: true, searchable: false },
