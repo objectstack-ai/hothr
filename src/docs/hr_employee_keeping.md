@@ -105,11 +105,12 @@ number.
 ## Somebody leaves
 
 Enter the **Planned Last Day** as soon as you know it. Only HR and administrators can read it, also their own and each other's.
+Once HR starts a checklist for the leaving, everybody with a task on it reads the day in their task.
 In the night after that day the status becomes **Left** by itself. If the person stays, empty it.
 
 Administrators of the organization, and everybody with the permission set **Viewer**, can read the system's log of
-notices and of automatic steps. They see there that somebody is leaving, and about when; and whose contract or probation
-ends, and when. Who should not know this must not get either.
+notices and of automatic steps. They see there that somebody is leaving, and about when; whose contract or probation
+ends, and when; and for whom a checklist was started. Who should not know this must not get either.
 
 If somebody cannot be set to **Left** at night, HR gets one notice for that planned day. Open the record, and set it yourself.
 
