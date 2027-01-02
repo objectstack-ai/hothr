@@ -12,24 +12,32 @@ What is built, in which order. The rules for the work are in [AGENTS.md](../AGEN
 
 ## Releases
 
-**Decided** by the product owner on 2027-01-01 at 15:40 UTC, on a decision card, by choosing 「按建议，先做请假」: 1.0 is phases 1 to 3, leave comes next, and the checklists for joining and leaving
-after it. 1.0 waits neither for the acceptance of asking an AI nor for receipts that are locked after approval (objectstack#47668).
+**Decided** by the product owner on 2027-01-01 at 15:40 UTC, on a decision card, by choosing 「按建议，先做请假」: 0.1 is phases 1 to 3, leave comes next, and the checklists for joining and leaving
+after it. The first release waits neither for the acceptance of asking an AI nor for receipts that are locked after approval (objectstack#47668).
 
 **Agreed** by him on 2027-01-02 at 00:21 UTC, on a decision card, by choosing 「都同意」: the releases below. Where they come from: the
 [comparison with other systems](phases/comparison.md), and walking through the app as its users.
 
 | Release | What | Why at this place |
 | --- | --- | --- |
-| **1.0** | Phases 1 to 3, the expense figures of phase 5, and the cards #54 to #59 | Somebody travels and is paid back, and so is a worker without an account. Released when the acceptance of the three phases lists nothing as failed |
-| **1.1** | Leave, as agreed in [#63](https://github.com/objectstack-ai/hothr/pull/63), with the three changes of the comparison | Every employee uses it |
-| **1.2** | Checklists for joining and leaving, a planned last day, a notice before a contract or a probation ends, who still reports to somebody who leaves, and the approved leave after their last day | HR uses it, a few times a month. The last point shows only where leave is switched on |
-| **1.3** | Expenses, second round: the original amount and currency of an expense. To be decided in its design: a sign for an expense over a limit, and sending one expense back. Both would reverse an earlier decision | Useful, and nobody is stopped without it. The original amount is missed first by who travels abroad. The other two change how a report is approved, so they come when 1.0 has been in use for a while |
+| **0.1** | Phases 1 to 3, the expense figures of phase 5, the cards #54 to #59, and what companies in other countries need: the company sets the amount from which finance decides, the original amount and currency of an expense, a manual that begins with the currency | Somebody travels and is paid back, and so is a worker without an account. Released when the acceptance of the three phases lists nothing as failed |
+| **0.2** | Leave, as agreed in [#63](https://github.com/objectstack-ai/hothr/pull/63), with the three changes of the comparison | Every employee uses it |
+| **0.3** | Checklists for joining and leaving, a planned last day, a notice before a contract or a probation ends, who still reports to somebody who leaves, the approved leave after their last day, and a notice when the data of somebody who left is to be deleted | HR uses it, a few times a month. What is about leave shows only where leave is switched on |
+| **0.4** | Expenses, second round: an optional tax amount. To be decided in its design: a sign for an expense over a limit, and sending one expense back. Both would reverse an earlier decision | Useful, and nobody is stopped without it. It changes how a report is approved, so it comes when 0.1 has been in use for a while |
 
-1.2 and 1.3 each need a design that the product owner agrees to.
+**The first release is 0.1**, not 1.0: 「第一个版本不应该是 0.1 吗」 (the product owner, 2027-01-02, 00:35 UTC). What was agreed as 1.0 to 1.3 is 0.1 to 0.4 here, with the same content and order.
+
+**For companies in any country** (「我们的平台要考虑全球需求哦」, 2027-01-02, 00:21 UTC) he chose 「都加」 on a decision card at 00:35 UTC: the additions to 0.1, 0.3 and 0.4. The rules are in the
+[comparison](phases/comparison.md#customers-in-any-country).
+
+0.3 and 0.4 each need a design that the product owner agrees to.
 
 **Only when a customer asks:** annual leave by years of service (first in line), carried days that expire, a sign when a medical note is missing, leave in hours, money paid in
 advance, mileage and daily allowances, paid reports into accounting software, approved expenses into HotPSA. The department stored on a report comes before a
 dashboard ([phase 5](phases/05/design.md)).
+
+**Once the platform can do it:** a working calendar on the employee record, for companies with offices in several countries and for people who work part of the week (objectstack#48124); the
+decimals of the company's currency (objectstack#48129).
 
 Not planned: payroll, social insurance and income tax, attendance devices, recruiting, performance reviews.
 

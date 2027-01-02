@@ -9,8 +9,8 @@ list of fields is taken over. The links are to the pages that were read. The pro
 
 ## Result
 
-- **Nothing found here has to go into 1.0.** What 1.0 lacked most is already in the cards #54 to #59. One thing is lost until it is built: the original
-  amount of an expense in another currency. Until 1.3 it is readable on the receipt only, which whoever uploaded it can still delete ([objectstack#47668](https://github.com/objectstack-ai/objectstack/issues/47668)).
+- **Nothing found here has to go into 0.1.** What 0.1 lacked most is already in the cards #54 to #59. One thing is lost until it is built: the original
+  amount of an expense in another currency. Until 0.4 it is readable on the receipt only, which whoever uploaded it can still delete ([objectstack#47668](https://github.com/objectstack-ai/objectstack/issues/47668)).
 - **Leave**: three changes to the design agreed on 2027-01-01. They were agreed to on their own.
 - **Joining and leaving** gets three points more than planned.
 - **Expenses** get a second round after that. Two of its parts would reverse earlier decisions, which are named below.
@@ -23,7 +23,7 @@ list of fields is taken over. The links are to the pages that were read. The pro
 | Giving out the days | Many people at once: [Frappe HR](https://docs.frappe.io/hr/leave-control-panel), filtered by department or employment type, and skipping who has some already; [Odoo](https://www.odoo.com/documentation/19.0/applications/hr/time_off/allocations.html), by company, department or tag; [Feishu](https://www.feishu.cn/hc/zh-CN/articles/857260854587), by an Excel list | *Grant for a Year*, for everybody active | keep, **add** a choice of employment types (change 2) |
 | Days left at the end of the year | Carried over up to a limit: [Frappe HR](https://docs.frappe.io/hr/leave-management/help-articles/how-do-i-set-up-carry-forward-and-expiry-of-unused-leave.md), where HR starts it; [Odoo](https://www.odoo.com/documentation/19.0/applications/hr/time_off/accrual_plans.html) and [Personio](https://support.personio.de/hc/en-us/articles/34330701068701-Create-time-off-policies), by rule | HR adds them to next year's number, by hand or by import | **change** (change 3) |
 | Carried days that expire | the same three, and [Feishu](https://www.feishu.cn/hc/zh-CN/articles/360036164273) and [WeCom](https://developer.work.weixin.qq.com/document/path/93375) for granted days | none | later |
-| The period of a balance | dated periods that need not be a calendar year: [Frappe HR](https://docs.frappe.io/hr/leave-application), [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off_allocation.html) | the calendar year | keep, as agreed. It is the costliest thing to change later: whoever counts the leave year from another month has to say so before 1.1 |
+| The period of a balance | dated periods that need not be a calendar year: [Frappe HR](https://docs.frappe.io/hr/leave-application), [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off_allocation.html) | the calendar year | the calendar year was agreed. It is the costliest thing to change later, so the design of leave ([#63](https://github.com/objectstack-ai/hothr/pull/63)) asks again |
 | No calendar for the days | [Frappe HR](https://docs.frappe.io/hr/leave-management/help-articles/why-does-my-leave-application-ask-for-a-holiday-list-assignment.md) saves the application and refuses to submit it without a holiday list | the same | keep |
 | Who fills the calendar | Holidays come with the product or per country: [Feishu](https://www.feishu.cn/hc/zh-CN/articles/465885747073), [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html), [Frappe HR](https://docs.frappe.io/hr/holiday-list) | an administrator enters or imports them | keep. A wish to the platform, not filed yet |
 | A holiday entered later | [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html) counts the requests again and tells the employee | the days stand, HR corrects | keep. A number that changes by itself after approval surprises more than it helps |
@@ -90,7 +90,7 @@ Who and which numbers the tests use is written into the worked example of the de
 | --- | --- | --- | --- |
 | Over the company's limit | the system compares, and warns or blocks: [Zoho Expense](https://www.zoho.com/expense/help/managing-policies/category-limits/) calls it a violation, [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-categories-rules) and [SAP Concur](https://learning.sap.com/courses/setting-up-optional-configurations-in-concur-expense-standard-edition/configuring-audit-rules) | standards are read by people and an assistant, never compared | **second round**, to be decided: a sign for limits per expense, without blocking. It would reverse the rule that no standard is compared (2026-11-16: the product is not a policy engine), and covers little: most standards are per night or day, and whom they apply to is in words |
 | One wrong expense of ten | [Zoho Expense](https://www.zoho.com/in/expense/help/reports/approving-reports/) rejects that one and approves the rest; [Frappe HR](https://docs.frappe.io/hr/expense-claim) lets the approver lower the amount | the whole report goes back | **second round**, to be decided: send one expense back. It would reverse the decision that a report is judged as a whole. Not lowering an amount: the employee should agree to it |
-| Foreign currency | a currency on the expense: [Frappe HR](https://docs.frappe.io/hr/expense-claim), [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-create-expenses) | the employee converts, and the original amount is lost | keep the original amount and currency beside ours. No rates. Agreed for 1.3; see [below](#customers-in-any-country) for 1.0 |
+| Foreign currency | a currency on the expense: [Frappe HR](https://docs.frappe.io/hr/expense-claim), [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-create-expenses) | the employee converts, and the original amount is lost | keep the original amount and currency beside ours. No rates. Agreed for 0.4; see [below](#customers-in-any-country) for 0.1 |
 | Duplicates, missing receipts | [Expensify](https://help.expensify.com/articles/new-expensify/reports-and-expenses/Duplicate-Detection) holds a duplicate until somebody decides; a missing receipt is a violation in [Zoho Expense](https://www.zoho.com/expense/kb/expenses/expense-policy-violation/) | agreed, #58 | keep |
 | A trip and its estimate | over the estimate tells and does not block: [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-travel-requisitions) | the same | keep |
 | Money paid in advance | [Frappe HR](https://docs.frappe.io/hr/employee-advance), [Zoho Expense](https://www.zoho.com/expense/api/v1/employee-advances/), with what is given back | none | when a customer asks: it is a part of its own |
@@ -117,29 +117,27 @@ Who and which numbers the tests use is written into the worked example of the de
 
 ## Customers in any country
 
-**Proposal, not agreed.** Jack on 2027-01-02, 00:21 UTC: 「我们的平台要考虑全球需求哦」. The comparison above asked what others do. This asks what stops a company in another
-country from using HotHR. Leave is checked in its own design ([#63](https://github.com/objectstack-ai/hothr/pull/63)). Nothing here has been tried on the running app;
-that comes before a card is written.
+**Agreed on 2027-01-02 at 00:35 UTC**, on a decision card, by choosing 「都加」. Jack had said at 00:21 UTC: 「我们的平台要考虑全球需求哦」. The comparison above asked what others
+do. This asks what stops a company in another country from using HotHR. Leave is checked in its own design ([#63](https://github.com/objectstack-ai/hothr/pull/63)).
 
-It changes what was agreed the same day in one point, and adds to 1.0: the original amount of an expense moves from 1.3 to 1.0, and 1.0 gets the other rows
-marked so. The listing (#61) waits for them.
+It moves the original amount of an expense from 0.4 to 0.1, and adds to 0.1 the other rows marked so.
 
 | What | Today | What goes wrong | Proposal |
 | --- | --- | --- | --- |
-| The total from which a Finance Manager decides too | 2,000 in whatever currency the company has, fixed in the code | 2,000 yen is a few lunches, so nearly every report goes to finance; 2,000 Kuwaiti dinars is so much that nearly none does | **1.0**: the company sets the amount |
-| Decimals of an amount | at most two, for every currency | dinars have [three](https://docs.adyen.com/development-resources/currency-codes), so an employee cannot enter what was spent; yen have none, and 10.50 is accepted | **1.0**: the decimals of the company's currency. If the platform cannot tell a rule which currency that is, it is filed there, and the manual says that currencies with three decimals are not supported yet |
-| A receipt in another currency | the employee converts, and only the result is kept | nobody can check the conversion, and what was filed before cannot be completed later | **1.0**, from 1.3: the original amount and currency beside ours. No exchange rates |
-| The company's currency | the platform starts without one, and amounts show no sign | everybody reads a number of something | **1.0**: the manual begins with choosing it under Setup |
-| The bank account of an employee | holder, bank and branch, number | a payment in the US, the UK, India, Australia or Canada needs [a code of the bank](https://help.revolut.com/en-CL/help/sending-money-to-a-bank-account-or-card/issues-with-transfers/what-recipient-account-details-are-required-for-transfers/) besides; an IBAN fits today | **1.0**: the help text of *Bank and Branch* asks for the code where the country uses one. Fields of their own when payments are exported to a bank |
-| Tax on an expense | not kept | a company in the EU [can ask for VAT back](https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive/vat-refunds_en) that it paid in another member state, and the accountant reads it from each receipt again | **1.3**: an optional *Tax Amount*, a part of *Amount* and not added to it, for the accountant only and in no figure. It can wait, because the receipt shows it |
-| Data of people who left | HR deletes it by hand; the manual says that the time differs by country | in the EU a company [should set a time after which it erases or reviews data](https://commission.europa.eu/law/law-topic/data-protection/rules-business-and-organisations/principles-gdpr/how-long-can-data-be-kept-and-it-necessary-update-it_en) | **1.2**: the company sets the time, and HR gets a notice when it is over. Nothing is deleted by itself |
+| The total from which a Finance Manager decides too | 2,000 in whatever currency the company has, fixed in the code | 2,000 yen is a few lunches, so nearly every report goes to finance; 2,000 Kuwaiti dinars is so much that nearly none does | **0.1**: the company sets the amount |
+| Decimals of an amount | at most two, for every currency | dinars have [three](https://docs.adyen.com/development-resources/currency-codes), so an employee cannot enter what was spent; yen have none, and 10.50 is accepted | **0.1**: the manual says that currencies with three decimals are not supported yet. The decimals of the company's currency follow with the platform ([objectstack#48129](https://github.com/objectstack-ai/objectstack/issues/48129)): it gives an app no rule for them, and reading its table of settings from ours would be a way around it |
+| A receipt in another currency | the employee converts, and only the result is kept | nobody can check the conversion, and what was filed before cannot be completed later | **0.1**, from 0.4: the original amount and currency beside ours. No exchange rates |
+| The company's currency | the platform starts without one, and amounts show no sign | everybody reads a number of something | **0.1**: the manual begins with choosing it under Setup |
+| The bank account of an employee | holder, bank and branch, number | a payment in the US, the UK, India, Australia or Canada needs [a code of the bank](https://help.revolut.com/en-CL/help/sending-money-to-a-bank-account-or-card/issues-with-transfers/what-recipient-account-details-are-required-for-transfers/) besides; an IBAN fits today | **0.1**: the help text of *Bank and Branch* asks for the code where the country uses one. Fields of their own when payments are exported to a bank |
+| Tax on an expense | not kept | a company in the EU [can ask for VAT back](https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive/vat-refunds_en) that it paid in another member state, and the accountant reads it from each receipt again | **0.4**: an optional *Tax Amount*, a part of *Amount* and not added to it, for the accountant only and in no figure. It can wait, because the receipt shows it |
+| Data of people who left | HR deletes it by hand; the manual says that the time differs by country | in the EU a company [should set a time after which it erases or reviews data](https://commission.europa.eu/law/law-topic/data-protection/rules-business-and-organisations/principles-gdpr/how-long-can-data-be-kept-and-it-necessary-update-it_en) | **0.3**: the company sets the time, and HR gets a notice when it is over. Nothing is deleted by itself |
 | The sample standards | 400 a night, 100 a day | mean nothing in yen | keep: they are samples, and the manual says to replace them |
 | Mileage and daily allowances | worked out by hand, entered as an amount | nobody is stopped | when a customer asks, as agreed |
 | Several currencies for several companies of a group; more languages than the four | one currency; English, Chinese, Japanese, Spanish | a group needs an organization per company; others read English | when a customer asks |
 
 Fits already: one field for the whole name, an address as free text, *National ID*, *Passport* or *Other* as the document, and no number of a tax or social insurance office.
 
-### Rules for the cards of 1.0
+### Rules for the cards of 0.1
 
 **The amount from which finance decides**
 
@@ -147,15 +145,31 @@ Fits already: one field for the whole name, an address as free text, *National I
 - It starts at 2,000. It cannot be empty. 0 means that every report goes to finance.
 - A report takes the amount of the moment it is sent, and keeps it while it waits. Recalled and sent again, it takes the one of then.
 - Who decides, and that nobody is asked twice (#23), stays as it is. Every text that says 2,000 says "the amount your company set": the position, the steps of the approval, the manual.
-- To try first: whether the approval can read an amount that is not fixed in the code.
+- Kept in a record of its own. One for each organization, which nobody deletes.
 
 **The original amount**
 
-- Both fields or neither. The currency is one of the list of ISO codes, and not the company's own.
+- An original amount without a currency is refused. A currency without an amount is emptied when the expense is saved, because the form fills in the company's
+  currency by itself. The currency is one of the list of ISO codes.
 - *Amount* stays what is paid back, in the company's currency, typed by the employee. Nothing is computed from the original, and no figure counts it.
 - The approver and finance see it beside *Amount*. It is locked with the expense once the report is sent.
 - The same for an expense filed for a worker and for an import.
-- To try first: the currency of a record as the platform offers it, without a stored home amount.
+- The platform's currency of a record (`currencyMode: 'record'`), without a stored home amount.
+
+### What was tried
+
+On 2027-01-02, on 19.1.0, with a throwaway change of `7bf22e6`, through REST on SQLite. Not tried: the screens, an import, PostgreSQL.
+
+| Claim | Result |
+| --- | --- |
+| The approval compares with an amount stored on the report when it is sent | yes: 500 sent at 300 still went to finance after the amount was raised to 100,000 |
+| 5,000 when finance decides from 100,000; 1 when it decides from 0 | approved by the manager alone; went to finance |
+| An employee changes the company's amount, or the one on their report | refused, both |
+| 12.50 EUR beside an amount of the company's currency | saved |
+| 12.50 without a currency; with `XX1` | refused, both. The first refusal is written for developers, so a rule of our own has to say it first |
+| A currency without an amount | saved, so the rule above is ours to write |
+| A hook learns the company's currency | only by reading the platform's own table of settings |
+| 10.125 as an amount, in dinars | refused by our rule of two decimals |
 
 ## Not compared
 
