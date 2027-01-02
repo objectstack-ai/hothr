@@ -75,7 +75,7 @@ export const en = {
         'Employee record': { name: 'Employee record', what: 'Everyone in the company, with or without an account, and private details that only a few can read.', page: '/employee/record' },
         'Expenses filed for someone else': { name: 'Expenses for someone else', what: 'For a worker without an account. Neither the one who files nor the one who spent may approve.', page: '/expense/for-workers' },
         Leave: { name: 'Leave', what: 'Requests, balances, approval, and who is away.' },
-        'Expense figures and asking an AI for them': { name: 'Expense figures', what: 'Ten figures about expenses, each with one definition.', page: '/expense/figures' },
+        'Expense figures and asking an AI for them': { name: 'Expense figures', what: 'Ten figures about expenses, each with one definition, through an AI assistant that you connect.', page: '/expense/figures' },
         'Joining and leaving': { name: 'Joining and leaving', what: 'Checklists, a planned last day, and notices before a contract or a probation ends.' },
       },
       { here: 'can be used', planned: 'planned' },
@@ -87,7 +87,7 @@ export const en = {
   yours: {
     title: 'On your own server',
     parts: [
-      ['Your own database', 'Everything is in a PostgreSQL that you run.', 'Install it', '/docs/install'],
+      ['Your own database', 'The data is in a PostgreSQL that you run, and the receipts are files on the same server.', 'Install it', '/docs/install'],
       ['Open source', 'The licence is the standard AGPL-3.0, and the source is on GitHub.', 'Read the source', site.github],
       ['Made to be changed', 'Add a field, change a rule or an approval, and check it with the tests that come with it.', 'Change it', '/docs/change'],
     ] as [name: string, what: string, how: string, href: string][],
