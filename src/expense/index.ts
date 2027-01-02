@@ -1,15 +1,19 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { defineStack, type ObjectStackDefinition } from '@objectstack/spec';
 
 import { HrExpenseManual } from './books';
 import {
   SubmitForReimbursementAction, SubmitTripForReimbursementAction, SubmitExpenseReportAction, ReopenExpenseReportAction, MarkExpenseReportPaidAction,
+  MarkExpenseReportsPaidAction, UndoExpenseReportPaidAction,
   SubmitExpenseRequestAction, ReopenExpenseRequestAction, CancelExpenseRequestAction, CloseExpenseRequestAction,
 } from './actions';
 import { ExpensePaymentDataset, ExpenseSpendDataset } from './datasets';
 import { expenseStandards, expenseStandardsZhCN } from './data';
-import { ExpenseReportApprovalFlow, ExpenseRequestApprovalFlow, ExpenseApproverReassignFlow } from './flows';
+import {
+  ExpenseReportApprovalFlow, ExpenseRequestApprovalFlow, ExpenseApproverReassignFlow,
+  ExpenseReportPaidNoticeFlow, ExpenseReportUnpaidNoticeFlow, expenseNoticeTemplates,
+} from './flows';
 import { Expense, ExpenseReport, ExpenseRequest, ExpenseRequestLine, ExpenseStandard } from './objects';
 import { expenseNavigation } from './navigation';
 import { expenseHook, expenseReportHook, expenseRequestHook, expenseRequestLineHook } from './objects/hooks';
@@ -22,7 +26,9 @@ import { ExpenseFlowStepTranslations } from './translations/flow-steps';
 import { withFlowStepEnglish } from '../base/translations/_flow-step-english';
 import { ExpenseReportViews, ExpenseRequestLineViews, ExpenseRequestViews, ExpenseStandardViews, ExpenseViews } from './views';
 
-export const expenseFlows = [ExpenseReportApprovalFlow, ExpenseRequestApprovalFlow, ExpenseApproverReassignFlow];
+export const expenseFlows = [
+  ExpenseReportApprovalFlow, ExpenseRequestApprovalFlow, ExpenseApproverReassignFlow, ExpenseReportPaidNoticeFlow, ExpenseReportUnpaidNoticeFlow,
+];
 
 /**
  * `app.objectstack.hothr.expense`: travel and expenses (「费用报销」), a
@@ -56,10 +62,12 @@ export const expenseStack: ObjectStackDefinition = defineStack({
   views: [ExpenseViews, ExpenseReportViews, ExpenseRequestViews, ExpenseRequestLineViews, ExpenseStandardViews],
   actions: [
     SubmitForReimbursementAction, SubmitTripForReimbursementAction, SubmitExpenseReportAction, ReopenExpenseReportAction, MarkExpenseReportPaidAction,
+    MarkExpenseReportsPaidAction, UndoExpenseReportPaidAction,
     SubmitExpenseRequestAction, ReopenExpenseRequestAction, CancelExpenseRequestAction, CloseExpenseRequestAction,
   ],
   sharingRules: [ExpenseApproverEditSharingRule, ExpenseReportApproverEditSharingRule, ExpenseRequestApproverEditSharingRule],
   flows: expenseFlows,
+  emailTemplates: expenseNoticeTemplates,
   books: [HrExpenseManual],
   datasets: [ExpenseSpendDataset, ExpensePaymentDataset],
   skills: [ExpenseFilingSkill, ExpenseCheckSkill],

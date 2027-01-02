@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 /** The expense module's list views (hotcrm#2556, hotcrm#2559, hotcrm#2578, hotcrm#2579, hotcrm#2616). */
 export { ExpenseViews } from './expense.view';

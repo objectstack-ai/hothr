@@ -186,9 +186,28 @@ locked with the expense once the platform supports it.
 
 An approved report appears in **Expense Reports**, in the view **Reports to
 Pay**, on which the menu opens for an **Expense Accountant**. Once the employee
-has been paid back, the accountant opens the report, chooses **Mark as Paid** and enters
-the date and, if there is one, the payment's reference. An accountant does this for
+has been paid back, the accountant opens the report and chooses **Mark as Paid**. In the list it
+is there too: right-click the report on a computer, tap the three dots beside it on a phone. The window shows whom to pay (**Pay To**), how much (**To Pay
+Back**) and the **Bank Account** of the employee record. **No rows to display** under Bank
+Account means that HotHR has no bank account for this person, or no employee record: the
+report can still be marked. **Paid On** starts as today; change it if the money went out on
+another day, and add the payment's reference if there is one. An accountant does this for
 their own report too, once somebody else has approved it.
+
+**Several reports at once.** Tick them in **Reports to Pay** (on a phone, choose **Select**
+under the three dots at the top of the list first) and choose **Mark as Paid** in the bar.
+They all get one date and one reference; **Paid On** left empty is today. The next page says
+how many reports there are and lists the first five, then how many more; **Run** marks them, and the answer says the total.
+
+- The **Sum** under **To Pay Back** adds up every report in the list, not the ticked ones. To
+  see the total of what you are about to mark before you mark it, filter the list down to those
+  reports, on a computer, and tick them all. The window does not show the total yet.
+- All or none: if one of them was paid in the meantime, none is marked and the message names it.
+  When it ends with **Nothing was marked as paid.**, that is so, also if the line above it says
+  that some records may already have been changed.
+
+The employee gets a notice with the number of the report, the amount and the date, in their
+own language. The notice never holds the bank account.
 
 Only an Expense Accountant has the button, so your company needs somebody in
 that position. For a **Finance Manager**, who approves, **Expense Reports** opens on
@@ -198,6 +217,12 @@ Somebody who holds both positions can do both, also on the same report.
 The date can't be in the future. This records the payment; it moves no money and posts
 nothing. A paid report can no longer be changed, and its expenses stay
 **Approved**.
+
+**A wrong mark.** Only an administrator takes it back, however long ago it was: **Undo Mark as
+Paid**, under the three dots on the report's page. The report is **Approved** again and waits in
+**Reports to Pay**. **Paid On** and **Payment Reference** are emptied; the history on the tab
+**Activity** keeps both, with who took the mark back. The employee gets a notice. A travel request that a payment
+closed is **Approved** again, see *Travel requests*.
 
 ## Taking a list to Excel
 
@@ -249,7 +274,7 @@ answers about amounts, is in [Figures and Asking an AI](./hr_expense_figures.md)
   number or the same date, amount and merchant, gives you a one-time link to
   attach the receipt, reads the standards and writes what it found into the
   expense's **Review Notes**. It can draft a travel request too. You
-  submit yourself: HotHR refuses **Submit for Reimbursement**, **Submit for a
+  submit yourself: it ends by telling you which button to press and where, because HotHR refuses **Submit for Reimbursement**, **Submit for a
   Trip** and the other sending buttons to an assistant connected over MCP.
 - **Expense Check**, for the approver and finance: it lists what in a report
   deserves a look (over a standard, a possible duplicate, a missing receipt, a

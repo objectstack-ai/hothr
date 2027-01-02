@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import type { TranslationData } from '@objectstack/spec/system';
 
@@ -106,7 +106,10 @@ export const employee = {
         title: { label: 'タイトル' },
         employee: { label: '従業員' },
         account_holder: { label: '口座名義' },
-        bank_name: { label: '銀行名・支店名' },
+        bank_name: {
+          label: '銀行名・支店名',
+          help: '銀行のある国で銀行を示すコードが使われている場合は、ここに併記します。例：米国の routing number、英国の sort code、インドの IFSC。IBAN は「口座番号」に入力します。',
+        },
         account_number: { label: '口座番号' },
         number_entered_by: { label: '口座番号の入力者' },
         restored_at: { label: '復元日時' },
