@@ -90,7 +90,7 @@ Who and which numbers the tests use is written into the worked example of the de
 | --- | --- | --- | --- |
 | Over the company's limit | the system compares, and warns or blocks: [Zoho Expense](https://www.zoho.com/expense/help/managing-policies/category-limits/) calls it a violation, [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-categories-rules) and [SAP Concur](https://learning.sap.com/courses/setting-up-optional-configurations-in-concur-expense-standard-edition/configuring-audit-rules) | standards are read by people and an assistant, never compared | **second round**, to be decided: a sign for limits per expense, without blocking. It would reverse the rule that no standard is compared (2026-11-16: the product is not a policy engine), and covers little: most standards are per night or day, and whom they apply to is in words |
 | One wrong expense of ten | [Zoho Expense](https://www.zoho.com/in/expense/help/reports/approving-reports/) rejects that one and approves the rest; [Frappe HR](https://docs.frappe.io/hr/expense-claim) lets the approver lower the amount | the whole report goes back | **second round**, to be decided: send one expense back. It would reverse the decision that a report is judged as a whole. Not lowering an amount: the employee should agree to it |
-| Foreign currency | a currency on the expense: [Frappe HR](https://docs.frappe.io/hr/expense-claim), [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-create-expenses) | the employee converts, and the original amount is lost | **second round**: keep the original amount and currency beside ours. No rates |
+| Foreign currency | a currency on the expense: [Frappe HR](https://docs.frappe.io/hr/expense-claim), [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-create-expenses) | the employee converts, and the original amount is lost | keep the original amount and currency beside ours. No rates. Agreed for 1.3; see [below](#customers-in-any-country) for 1.0 |
 | Duplicates, missing receipts | [Expensify](https://help.expensify.com/articles/new-expensify/reports-and-expenses/Duplicate-Detection) holds a duplicate until somebody decides; a missing receipt is a violation in [Zoho Expense](https://www.zoho.com/expense/kb/expenses/expense-policy-violation/) | agreed, #58 | keep |
 | A trip and its estimate | over the estimate tells and does not block: [Business Central](https://learn.microsoft.com/en-us/dynamics365/business-central/expense-management/expense-management-travel-requisitions) | the same | keep |
 | Money paid in advance | [Frappe HR](https://docs.frappe.io/hr/employee-advance), [Zoho Expense](https://www.zoho.com/expense/api/v1/employee-advances/), with what is given back | none | when a customer asks: it is a part of its own |
@@ -114,6 +114,48 @@ Who and which numbers the tests use is written into the worked example of the de
 | Leave after the last day | [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html) cancels it | HR has to think of it | **joining and leaving**: an item of the checklist names it |
 | Tasks with a person and a day | [Frappe HR](https://docs.frappe.io/hr/employee-separation), from a template | planned | keep the plan |
 | What changed from which day | [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/hr_version.html), [BambooHR](https://documentation.bamboohr.com/docs/table-name-fields.md), [Frappe HR](https://docs.frappe.io/hr/employee-transfer) | the change history: who, when, what | later. Until then a closed month by department changes when somebody moves, as the design of [phase 5](05/design.md) says; the department stored on a report comes before a dashboard |
+
+## Customers in any country
+
+**Proposal, not agreed.** Jack on 2027-01-02, 00:21 UTC: 「我们的平台要考虑全球需求哦」. The comparison above asked what others do. This asks what stops a company in another
+country from using HotHR. Leave is checked in its own design ([#63](https://github.com/objectstack-ai/hothr/pull/63)). Nothing here has been tried on the running app;
+that comes before a card is written.
+
+It changes what was agreed the same day in one point, and adds to 1.0: the original amount of an expense moves from 1.3 to 1.0, and 1.0 gets the other rows
+marked so. The listing (#61) waits for them.
+
+| What | Today | What goes wrong | Proposal |
+| --- | --- | --- | --- |
+| The total from which a Finance Manager decides too | 2,000 in whatever currency the company has, fixed in the code | 2,000 yen is a few lunches, so nearly every report goes to finance; 2,000 Kuwaiti dinars is so much that nearly none does | **1.0**: the company sets the amount |
+| Decimals of an amount | at most two, for every currency | dinars have [three](https://docs.adyen.com/development-resources/currency-codes), so an employee cannot enter what was spent; yen have none, and 10.50 is accepted | **1.0**: the decimals of the company's currency. If the platform cannot tell a rule which currency that is, it is filed there, and the manual says that currencies with three decimals are not supported yet |
+| A receipt in another currency | the employee converts, and only the result is kept | nobody can check the conversion, and what was filed before cannot be completed later | **1.0**, from 1.3: the original amount and currency beside ours. No exchange rates |
+| The company's currency | the platform starts without one, and amounts show no sign | everybody reads a number of something | **1.0**: the manual begins with choosing it under Setup |
+| The bank account of an employee | holder, bank and branch, number | a payment in the US, the UK, India, Australia or Canada needs [a code of the bank](https://help.revolut.com/en-CL/help/sending-money-to-a-bank-account-or-card/issues-with-transfers/what-recipient-account-details-are-required-for-transfers/) besides; an IBAN fits today | **1.0**: the help text of *Bank and Branch* asks for the code where the country uses one. Fields of their own when payments are exported to a bank |
+| Tax on an expense | not kept | a company in the EU [can ask for VAT back](https://taxation-customs.ec.europa.eu/taxation/vat/vat-directive/vat-refunds_en) that it paid in another member state, and the accountant reads it from each receipt again | **1.3**: an optional *Tax Amount*, a part of *Amount* and not added to it, for the accountant only and in no figure. It can wait, because the receipt shows it |
+| Data of people who left | HR deletes it by hand; the manual says that the time differs by country | in the EU a company [should set a time after which it erases or reviews data](https://commission.europa.eu/law/law-topic/data-protection/rules-business-and-organisations/principles-gdpr/how-long-can-data-be-kept-and-it-necessary-update-it_en) | **1.2**: the company sets the time, and HR gets a notice when it is over. Nothing is deleted by itself |
+| The sample standards | 400 a night, 100 a day | mean nothing in yen | keep: they are samples, and the manual says to replace them |
+| Mileage and daily allowances | worked out by hand, entered as an amount | nobody is stopped | when a customer asks, as agreed |
+| Several currencies for several companies of a group; more languages than the four | one currency; English, Chinese, Japanese, Spanish | a group needs an organization per company; others read English | when a customer asks |
+
+Fits already: one field for the whole name, an address as free text, *National ID*, *Passport* or *Other* as the document, and no number of a tax or social insurance office.
+
+### Rules for the cards of 1.0
+
+**The amount from which finance decides**
+
+- Kept once per organization and changed by an administrator. The Finance Managers get a notice of each change, with the old and the new amount.
+- It starts at 2,000. It cannot be empty. 0 means that every report goes to finance.
+- A report takes the amount of the moment it is sent, and keeps it while it waits. Recalled and sent again, it takes the one of then.
+- Who decides, and that nobody is asked twice (#23), stays as it is. Every text that says 2,000 says "the amount your company set": the position, the steps of the approval, the manual.
+- To try first: whether the approval can read an amount that is not fixed in the code.
+
+**The original amount**
+
+- Both fields or neither. The currency is one of the list of ISO codes, and not the company's own.
+- *Amount* stays what is paid back, in the company's currency, typed by the employee. Nothing is computed from the original, and no figure counts it.
+- The approver and finance see it beside *Amount*. It is locked with the expense once the report is sent.
+- The same for an expense filed for a worker and for an import.
+- To try first: the currency of a record as the platform offers it, without a stored home amount.
 
 ## Not compared
 
