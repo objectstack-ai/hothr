@@ -30,6 +30,16 @@ export const EmployeeViews = defineView({
       sort: BY_NUMBER,
       emptyState: { title: 'Nobody reports to you', message: 'People whose manager you are appear here.' },
     },
+    i_file_for: {
+      type: 'grid',
+      name: 'i_file_for',
+      label: 'Workers I File For',
+      data: DATA, exportOptions: EXPORT,
+      columns: columns('employee_number', 'name', 'job_title', 'department', 'manager', 'status'),
+      filter: [{ field: 'expense_filer', operator: 'equals', value: '{current_user_id}' }],
+      sort: BY_NUMBER,
+      emptyState: { title: 'You file for nobody', message: 'HR names who files the expenses of a worker without an account.' },
+    },
     my_record: {
       type: 'grid',
       name: 'my_record',
