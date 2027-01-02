@@ -51,16 +51,29 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
       },
       expense_report_paid_notice: {
         label: '通知：报销单已付款',
-        nodes: { start: { label: '开始（报销单已付款）' }, tell: { label: '通知员工' }, end: { label: '结束' } },
+        nodes: { start: { label: '开始（报销单已付款）' }, tell: { label: '通知员工' }, tell_filer: { label: '通知费用代交人' }, end: { label: '结束' } },
       },
       expense_report_unpaid_notice: {
         label: '通知：付款标记已撤销',
-        nodes: { start: { label: '开始（付款标记已撤销）' }, tell: { label: '通知员工' }, end: { label: '结束' } },
+        nodes: { start: { label: '开始（付款标记已撤销）' }, tell: { label: '通知员工' }, tell_filer: { label: '通知费用代交人' }, end: { label: '结束' } },
       },
       expense_report_approval: {
         nodes: {
           start: { label: '开始（提交了报销单）' },
+          for_worker: { label: '代员工提交？' },
+          get_worker: { label: '读取员工档案' },
+          get_manager: { label: '读取上级' },
           check_manager: { label: '有上级？' },
+          first_for_worker: { label: '代员工提交？' },
+          first_get_worker: { label: '读取员工档案' },
+          first_stamp_account: { label: '记录员工的账号' },
+          first_get_decision: { label: '读取是谁批准的' },
+          first_by_worker: { label: '是员工本人批准的？' },
+          finance_for_worker: { label: '代员工提交？' },
+          finance_get_worker: { label: '读取员工档案' },
+          finance_stamp_account: { label: '记录员工的账号' },
+          finance_get_decision: { label: '读取是谁批准的' },
+          finance_by_worker: { label: '是员工本人批准的？' },
           check_amount: { label: '合计 2000 或以上？' },
           end: { label: '结束' },
           stamp_approver: { label: '记录上级为审批人' },
@@ -77,6 +90,7 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
       expense_request_approval: {
         nodes: {
           start: { label: '开始（提交了出差申请）' },
+          get_manager: { label: '读取上级' },
           check_manager: { label: '有上级？' },
           end: { label: '结束' },
           get_rejection: { label: '查询驳回原因' },
@@ -132,16 +146,29 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
       },
       expense_report_paid_notice: {
         label: '通知：経費精算書の支払い',
-        nodes: { start: { label: '開始（経費精算書の支払い）' }, tell: { label: '従業員に通知' }, end: { label: '終了' } },
+        nodes: { start: { label: '開始（経費精算書の支払い）' }, tell: { label: '従業員に通知' }, tell_filer: { label: '経費の代行者に通知' }, end: { label: '終了' } },
       },
       expense_report_unpaid_notice: {
         label: '通知：支払済みの取り消し',
-        nodes: { start: { label: '開始（支払済みの取り消し）' }, tell: { label: '従業員に通知' }, end: { label: '終了' } },
+        nodes: { start: { label: '開始（支払済みの取り消し）' }, tell: { label: '従業員に通知' }, tell_filer: { label: '経費の代行者に通知' }, end: { label: '終了' } },
       },
       expense_report_approval: {
         nodes: {
           start: { label: '開始（精算書の申請時）' },
+          for_worker: { label: '従業員の代行？' },
+          get_worker: { label: '従業員の記録を取得' },
+          get_manager: { label: '上長を取得' },
           check_manager: { label: '上長がいる？' },
+          first_for_worker: { label: '従業員の代行？' },
+          first_get_worker: { label: '従業員の記録を取得' },
+          first_stamp_account: { label: '従業員のアカウントを記録' },
+          first_get_decision: { label: '承認した人を取得' },
+          first_by_worker: { label: '従業員本人が承認した？' },
+          finance_for_worker: { label: '従業員の代行？' },
+          finance_get_worker: { label: '従業員の記録を取得' },
+          finance_stamp_account: { label: '従業員のアカウントを記録' },
+          finance_get_decision: { label: '承認した人を取得' },
+          finance_by_worker: { label: '従業員本人が承認した？' },
           check_amount: { label: '合計 2000 以上？' },
           end: { label: '終了' },
           stamp_approver: { label: '上長を承認者として記録' },
@@ -158,6 +185,7 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
       expense_request_approval: {
         nodes: {
           start: { label: '開始（出張申請の申請時）' },
+          get_manager: { label: '上長を取得' },
           check_manager: { label: '上長がいる？' },
           end: { label: '終了' },
           get_rejection: { label: '却下の理由を取得' },
@@ -213,16 +241,29 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
       },
       expense_report_paid_notice: {
         label: 'Aviso: informe de gastos pagado',
-        nodes: { start: { label: 'Inicio (informe de gastos pagado)' }, tell: { label: 'Avisar al empleado' }, end: { label: 'Fin' } },
+        nodes: { start: { label: 'Inicio (informe de gastos pagado)' }, tell: { label: 'Avisar al empleado' }, tell_filer: { label: 'Avisar a quien presenta los gastos' }, end: { label: 'Fin' } },
       },
       expense_report_unpaid_notice: {
         label: 'Aviso: pago marcado deshecho',
-        nodes: { start: { label: 'Inicio (pago marcado deshecho)' }, tell: { label: 'Avisar al empleado' }, end: { label: 'Fin' } },
+        nodes: { start: { label: 'Inicio (pago marcado deshecho)' }, tell: { label: 'Avisar al empleado' }, tell_filer: { label: 'Avisar a quien presenta los gastos' }, end: { label: 'Fin' } },
       },
       expense_report_approval: {
         nodes: {
           start: { label: 'Inicio (informe enviado)' },
+          for_worker: { label: '¿Para un trabajador?' },
+          get_worker: { label: 'Obtener la ficha del trabajador' },
+          get_manager: { label: 'Obtener el responsable' },
           check_manager: { label: '¿Tiene responsable?' },
+          first_for_worker: { label: '¿Para un trabajador?' },
+          first_get_worker: { label: 'Obtener la ficha del trabajador' },
+          first_stamp_account: { label: 'Registrar la cuenta del trabajador' },
+          first_get_decision: { label: 'Obtener quién aprobó' },
+          first_by_worker: { label: '¿Lo aprobó el trabajador?' },
+          finance_for_worker: { label: '¿Para un trabajador?' },
+          finance_get_worker: { label: 'Obtener la ficha del trabajador' },
+          finance_stamp_account: { label: 'Registrar la cuenta del trabajador' },
+          finance_get_decision: { label: 'Obtener quién aprobó' },
+          finance_by_worker: { label: '¿Lo aprobó el trabajador?' },
           check_amount: { label: '¿Total de 2000 o más?' },
           end: { label: 'Fin' },
           stamp_approver: { label: 'Registrar al responsable como aprobador' },
@@ -239,6 +280,7 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
       expense_request_approval: {
         nodes: {
           start: { label: 'Inicio (solicitud de viaje enviada)' },
+          get_manager: { label: 'Obtener el responsable' },
           check_manager: { label: '¿Tiene responsable?' },
           end: { label: 'Fin' },
           get_rejection: { label: 'Obtener el motivo del rechazo' },

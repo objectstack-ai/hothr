@@ -200,7 +200,8 @@ export const ExpensePaymentDataset = defineDataset({
       aggregate: 'sum',
       field: 'reimbursable_amount',
       format: '0,0.00',
-      filter: { owner_id: '{current_user_id}', status: { $in: ['approved', 'paid'] } },
+      // Without what they filed for a worker, who is paid instead of them.
+      filter: { owner_id: '{current_user_id}', filed_for: null, status: { $in: ['approved', 'paid'] } },
       synonyms: ['我的报销金额', '我的报销', '我报销的', '我垫付的', 'my reimbursement amount', 'my reimbursements'],
       description: 'The reimbursement amount of the person who asks, and of nobody else: what they paid themselves on their own approved reports, by the day of approval, paid back or not.',
     },
@@ -210,7 +211,7 @@ export const ExpensePaymentDataset = defineDataset({
       aggregate: 'sum',
       field: 'reimbursable_amount',
       format: '0,0.00',
-      filter: { owner_id: '{current_user_id}', status: 'approved' },
+      filter: { owner_id: '{current_user_id}', filed_for: null, status: 'approved' },
       synonyms: ['Amount Owed to Me', '欠我的报销款', '没拿到的报销款', '没到账的报销款', '我没拿到的报销款', '我的待付款金额', 'owed to me', 'owe me', 'my unpaid reimbursements'],
       description: 'What the company owes the person who asks, and nobody else: what they paid themselves on their own approved reports that are not marked paid.',
     },
