@@ -52,6 +52,7 @@ const employeeDates: Hook = {
       }
     }
 
+    // ./employee.hook.ts holds the same row already; this one does not count on it.
     const held = { where: { id: String(previous.id ?? '') }, lockRows: true };
     const [stored] = previous.id ? await api.object('hr_employee').find(held) : [];
     const was = stored ?? previous;

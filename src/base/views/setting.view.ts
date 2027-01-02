@@ -20,7 +20,7 @@ export const SettingViews = defineView({
     ],
     emptyState: {
       title: 'Nothing is set yet',
-      message: `HotHR starts with these: a Finance Manager decides from ${EXPENSE_FINANCE_REVIEW_AMOUNT.toLocaleString('en-US')}, and the first notice comes 60 days before a contract ends and 30 before a probation does. Choose New to set those of your company.`,
+      message: `HotHR starts with these: a Finance Manager decides from ${EXPENSE_FINANCE_REVIEW_AMOUNT.toLocaleString('en-US')}, and the first notice comes 60 days before a contract ends and 30 before a probation does. Choose New HR Setting to set those of your company.`,
     },
   },
 });

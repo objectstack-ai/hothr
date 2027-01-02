@@ -22,7 +22,7 @@ export const SettingTranslations: TranslationBundle = {
           only_one: { label: 'Only One' },
         },
         _views: {
-          hr_settings: { label: 'HR Settings', emptyState: { title: 'Nothing is set yet', message: 'HotHR starts with these: a Finance Manager decides from 2,000, and the first notice comes 60 days before a contract ends and 30 before a probation does. Choose New to set those of your company.' } },
+          hr_settings: { label: 'HR Settings', emptyState: { title: 'Nothing is set yet', message: 'HotHR starts with these: a Finance Manager decides from 2,000, and the first notice comes 60 days before a contract ends and 30 before a probation does. Choose New HR Setting to set those of your company.' } },
         },
         _validations: {
           setting_finance_amount_decimals: { message: 'The amount can have at most two decimals.' },
@@ -54,7 +54,7 @@ export const SettingTranslations: TranslationBundle = {
           only_one: { label: '唯一' },
         },
         _views: {
-          hr_settings: { label: '人事设置', emptyState: { title: '还没有设定', message: 'HotHR 的初始值是：合计 2,000 起由财务主管审批；第一次通知在合同到期前 60 天、试用期结束前 30 天发出。点“新建”，设定你们公司自己的数值。' } },
+          hr_settings: { label: '人事设置', emptyState: { title: '还没有设定', message: 'HotHR 的初始值是：合计 2,000 起由财务主管审批；第一次通知在合同到期前 60 天、试用期结束前 30 天发出。点“新建人事设置”，设定你们公司自己的数值。' } },
         },
         _validations: {
           setting_finance_amount_decimals: { message: '金额最多两位小数。' },
@@ -94,7 +94,7 @@ export const SettingTranslations: TranslationBundle = {
           only_one: { label: '唯一' },
         },
         _views: {
-          hr_settings: { label: '人事設定', emptyState: { title: 'まだ何も設定されていません', message: 'HotHR の初期値は次のとおりです。財務管理者は合計 2,000 から承認し、最初の通知は契約終了の 60 日前、試用期間終了の 30 日前に届きます。「新規」を選んで、会社の値を設定してください。' } },
+          hr_settings: { label: '人事設定', emptyState: { title: 'まだ何も設定されていません', message: 'HotHR の初期値は次のとおりです。財務管理者は合計 2,000 から承認し、最初の通知は契約終了の 60 日前、試用期間終了の 30 日前に届きます。「人事設定を新規作成」を選んで、会社の値を設定してください。' } },
         },
         _validations: {
           setting_finance_amount_decimals: { message: '金額は小数点以下2桁までです。' },
@@ -119,7 +119,7 @@ export const SettingTranslations: TranslationBundle = {
   'es-ES': {
     objects: {
       hr_setting: {
-        label: 'Ajustes de Recursos Humanos',
+        label: 'Ajuste de Recursos Humanos',
         pluralLabel: 'Ajustes de Recursos Humanos',
         description: 'Lo que la empresa fija una vez para HotHR: un único registro, a cargo de Recursos Humanos y los administradores',
         fields: {
@@ -134,7 +134,7 @@ export const SettingTranslations: TranslationBundle = {
           only_one: { label: 'Único' },
         },
         _views: {
-          hr_settings: { label: 'Ajustes de Recursos Humanos', emptyState: { title: 'Todavía no hay nada fijado', message: 'HotHR empieza así: un responsable financiero decide desde 2.000, y el primer aviso llega 60 días antes del fin de un contrato y 30 antes del de un periodo de prueba. Elija Nuevo para fijar los valores de su empresa.' } },
+          hr_settings: { label: 'Ajustes de Recursos Humanos', emptyState: { title: 'Todavía no hay nada fijado', message: 'HotHR empieza así: un responsable financiero decide desde 2.000, y el primer aviso llega 60 días antes del fin de un contrato y 30 antes del de un periodo de prueba. Elija Nuevo Ajuste de Recursos Humanos para fijar los valores de su empresa.' } },
         },
         _validations: {
           setting_finance_amount_decimals: { message: 'El importe admite como máximo dos decimales.' },

@@ -237,6 +237,7 @@ describe('who is HR and who an administrator, at that moment', () => {
     await person('Owner', []);
     const [member] = await verify.rows('sys_member', { user_id: who.Owner!.id });
     await systemUpdate(verify, 'sys_member', { id: member!.id, role: 'owner' });
+    await verify.seed('sys_user_permission_set', [{ user_id: who.Owner!.id, permission_set: 'organization_admin', organization_id: organization }]);
     await person('Head');
     const head = await employee('Head', { user: who.Head!.id });
     await employee('Report of Head', { manager: who.Head!.id });
