@@ -263,13 +263,13 @@ export const esES: TranslationData = {
   datasets: {
     hr_leave_approved: {
       label: 'Permisos aprobados',
-      description: 'Días de permiso aprobados, según el mes del primer día. Recursos Humanos y los administradores ven a todos. Un responsable ve lo suyo y los permisos de quienes dependen directamente de él. Los demás, también finanzas, ven solo lo suyo.',
+      description: 'Días de permiso aprobados, según el mes del primer día. Recursos Humanos y los administradores ven a todos. Un responsable ve lo suyo y los permisos de quienes dependen directamente de él. Los demás, también finanzas, ven solo lo suyo. No sume tipos de permiso distintos: unos cuentan días laborables y otros días naturales.',
       dimensions: {
         leave_type: { label: 'Tipo de permiso', description: 'La clase de permiso, con el nombre que le dio la empresa, como vacaciones o enfermedad. Unas clases cuentan días laborables y otras días naturales.' },
         first_day: { label: 'Primer día', description: 'El primer día del permiso. Todos sus días cuentan ahí, también los del mes o del año siguiente.' },
       },
       measures: {
-        leave_days_approved: { label: 'Días de permiso aprobados', description: 'Días de los permisos aprobados, todos en el mes del primer día. Incluye los permisos que aún no han empezado, así que puede ser más de lo disfrutado hasta hoy. No incluye lo pendiente, rechazado ni cancelado. Pregunte por tipo de permiso: unos cuentan días laborables y otros días naturales. Incluye a todas las personas cuyos permisos puede ver quien pregunta; un responsable, también a quienes dependen directamente de él.' },
+        leave_days_approved: { label: 'Días de permiso aprobados', description: 'Días de los permisos aprobados, todos en el mes del primer día. Incluye los permisos que aún no han empezado, así que puede ser más de lo disfrutado hasta hoy. No incluye lo pendiente, rechazado ni cancelado. Pregunte por tipo de permiso y no sume tipos distintos: unos cuentan días laborables y otros días naturales. Incluye a todas las personas cuyos permisos puede ver quien pregunta; un responsable, también a quienes dependen directamente de él.' },
       },
     },
     hr_leave_remaining: {

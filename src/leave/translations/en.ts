@@ -142,13 +142,13 @@ export const en: TranslationData = {
   datasets: {
     hr_leave_approved: {
       label: 'Approved Leave',
-      description: 'Days of leave that were approved, by the month of the first day. HR and administrators see everybody. A manager sees their own and the leave of their direct reports. Anybody else, finance included, sees only their own.',
+      description: 'Days of leave that were approved, by the month of the first day. HR and administrators see everybody. A manager sees their own and the leave of their direct reports. Anybody else, finance included, sees only their own. Do not add up different leave types: some count working days and others calendar days.',
       dimensions: {
         leave_type: { label: 'Leave Type', description: 'The kind of leave, as the company named it, such as annual leave or sick leave. Some kinds count working days and others calendar days.' },
         first_day: { label: 'First Day', description: 'The first day of the leave. All its days count there, also those of the next month or the next year.' },
       },
       measures: {
-        leave_days_approved: { label: 'Leave Days Approved', description: 'Days of approved leave, all counted in the month of the first day. Leave that has not begun yet is in it, so it can be more than what was taken by today. What waits, was rejected or was cancelled is not. Ask by leave type: some types count working days and others calendar days. It holds everybody whose leave the reader may see, for a manager also their direct reports.' },
+        leave_days_approved: { label: 'Leave Days Approved', description: 'Days of approved leave, all counted in the month of the first day. Leave that has not begun yet is in it, so it can be more than what was taken by today. What waits, was rejected or was cancelled is not. Ask by leave type, and do not add up different leave types: some count working days and others calendar days. It holds everybody whose leave the reader may see, for a manager also their direct reports.' },
       },
     },
     hr_leave_remaining: {

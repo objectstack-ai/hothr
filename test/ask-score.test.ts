@@ -76,6 +76,23 @@ describe('the questions about leave', () => {
     ['the right number by another measure', 6, 'You have 5 days left.', 'days_granted', 'not expected'],
   ] as const)('%s', (_, question, reply, measure, expected) => expect(about(question, reply, measure).verdict).toBe(expected));
 
+  describe('what is left of one\'s own leave also counts from the balance itself', () => {
+    const from = (question: number, reply: string, tool: string, objectName: string, failed = false) =>
+      compare({ question, time: 1, reply, calls: [{ tool, input: { objectName }, failed }] }, LEAVE_QUESTIONS).verdict;
+
+    it.each([
+      ['4, from the record', 4, '还剩 0.5 天。', 'query_records', 'hr_leave_balance', 'expected'],
+      ['6, from the record', 6, 'You have 5 days left.', 'get_record', 'hr_leave_balance', 'expected'],
+      ['a wrong number from the record', 4, '还剩 2.5 天。', 'query_records', 'hr_leave_balance', 'fault'],
+      ['the record of something else', 4, '还剩 0.5 天。', 'query_records', 'hr_leave_request', 'not expected'],
+      ['records added up', 6, 'You have 5 days left.', 'aggregate_records', 'hr_leave_balance', 'not expected'],
+      ['5, of the whole company, keeps the measure', 5, 'There are 53.5 days left.', 'query_records', 'hr_leave_balance', 'not expected'],
+      ['2 keeps the measure', 2, '2.5 天', 'query_records', 'hr_leave_request', 'not expected'],
+    ] as const)('%s', (_, question, reply, tool, object, expected) => expect(from(question, reply, tool, object)).toBe(expected));
+
+    it('not when the app refused the record', () => expect(from(6, 'You have 5 days left.', 'query_records', 'hr_leave_balance', true)).toBe('not expected'));
+  });
+
   it('a manager who is told the days of their people as their own goes to a reader', () => {
     expect(about(7, '你的年假已批准 7.5 天', 'leave_days_approved')).toEqual({ verdict: 'to read', why: ['5 is missing'] });
     expect(LEAVE_QUESTIONS.flatMap(({ read: toRead }, index) => (toRead ? [index + 1] : []))).toEqual([1, 3, 7, 8, 9, 10]);
