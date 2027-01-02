@@ -36,6 +36,13 @@ const submitRefusals = {
   },
 };
 
+/** What the person reads when a report went out with a sign (#58): one set for both submits. */
+const submitOutcomes = {
+  no_receipt: 'Enviado. Gastos sin recibo: {{ result.no_receipt }}. Todavía puedes adjuntarlo en el gasto.',
+  number_repeated: 'Enviado. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Si es un error, retira el informe en Mis informes.',
+  both_signs: 'Enviado. Gastos sin recibo: {{ result.no_receipt }}. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Para corregirlo, retira el informe en Mis informes.',
+};
+
 export const esES: TranslationData = {
   // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
   packages: {
@@ -164,6 +171,10 @@ export const esES: TranslationData = {
         },
         merchant: { label: 'Comercio' },
         receipt_number: { label: 'Número de recibo' },
+        receipt_count: { label: 'Recibos', help: 'Cuántos archivos hay adjuntos.' },
+        no_receipt: { label: 'Sin recibo', help: 'Este gasto no tiene nada adjunto.' },
+        receipt_number_repeated: { label: 'Número ya usado', help: 'El número de recibo figura también en otro gasto.' },
+        receipt_key: { label: 'Número de recibo para comparar' },
         source: {
           label: 'Origen',
           help: 'Escrito por una persona, por un agente o importado.',
@@ -212,12 +223,17 @@ export const esES: TranslationData = {
         expense_amount_decimals: { message: 'El importe admite como máximo dos decimales.' },
       },
       _actions: {
-        submit_for_reimbursement: { label: 'Enviar para reembolso', successMessage: 'Enviado para reembolso. Síguelo en Mis informes.', refusals: submitRefusals },
+        submit_for_reimbursement: { label: 'Enviar para reembolso', successMessage: 'Enviado para reembolso. Síguelo en Mis informes.', outcomeMessages: submitOutcomes, refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: 'Enviar para un viaje',
           description: 'Rinde estos gastos en una de tus solicitudes de viaje aprobadas o cerradas.',
           submitText: 'Enviar',
           successMessage: 'Enviado para reembolso con la solicitud de viaje. Síguelo en Mis informes.',
+          outcomeMessages: submitOutcomes,
+          notices: {
+            no_receipt: { body: 'Este gasto no tiene recibo.' },
+            number_repeated: { body: 'El número de recibo de este gasto figura también en otro gasto.' },
+          },
           refusals: submitRefusals,
           params: {
             hr_expense_request: { label: 'Solicitud de viaje', helpText: 'Tu solicitud de viaje a la que corresponden estos gastos, aprobada o cerrada. Una cerrada vuelve a Aprobada.' },
@@ -236,6 +252,8 @@ export const esES: TranslationData = {
         customer: { label: 'Cliente', help: 'El cliente para el que fue el gasto, si lo hay.' },
         total_amount: { label: 'Total' },
         reimbursable_amount: { label: 'A reembolsar', help: 'Los gastos que pagó el propio empleado.' },
+        expenses_without_receipt: { label: 'Sin recibo', help: 'Cuántos gastos no tienen nada adjunto.' },
+        expenses_with_repeated_number: { label: 'Número ya usado', help: 'Cuántos gastos tienen un número de recibo que figura también en otro gasto.' },
         status: {
           label: 'Estado',
           options: {
