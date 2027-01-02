@@ -148,7 +148,7 @@ it reaches:
 | | Signed in through the browser | With a key |
 | --- | --- | --- |
 | Expenses, expense reports, travel requests and the figures above | what you may see | what you may see |
-| Employee records, private details, bank accounts, and how many people work here | nothing, whoever you are | what you may see |
+| Employee records, private details, bank accounts, how many people work here, and leave | nothing, whoever you are | what you may see |
 | Recording an expense, drafting a travel request | yes | yes |
 | Submitting, and cancelling or closing a trip | no: you press the button in HotHR, such as **Submit for Reimbursement** or **Submit** | it can |
 | Approving, and marking a report paid | no | it can, where you may |

@@ -179,7 +179,7 @@ export const jaJP: TranslationData = {
       _relatedLists: { hr_leave_document: { label: '書類' } },
       _views: {
         all_leave: { label: 'すべての休暇' },
-        my_leave: { label: '自分の休暇', emptyState: { title: '休暇の申請はまだありません', message: '「新規」をクリックし、日付を入力して保存してから「提出」をクリックします。' } },
+        my_leave: { label: '自分の休暇', emptyState: { title: '休暇の申請はまだありません', message: '「休暇申請を新規作成」をクリックし、日付を入力して保存してから「提出」をクリックします。' } },
         team_calendar: { label: 'チームのカレンダー' },
         team_leave: { label: '自分のチーム' },
         everybody_calendar: { label: 'カレンダー' },

@@ -265,6 +265,6 @@ const parts = rows.map(([, what, now]) => ({
 }));
 
 write('version.json', JSON.stringify({ version, state }));
-write('home.json', JSON.stringify({ notice, chineseNotice, parts }, null, 2));
+write('home.json', JSON.stringify({ notice, chineseNotice, parts, pages: [...addresses].sort() }, null, 2));
 
 console.log(`collect: the documentation of ${released ? tag : 'this working tree'}: ${addresses.size} pages in two languages, ${[...chapters.values()].flat().length} of them of the manual`);
