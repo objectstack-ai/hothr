@@ -69,12 +69,14 @@ OS_AUTH_SECRET=$(openssl rand -hex 32)
 OS_SECRET_KEY=$(openssl rand -hex 32)
 OS_BASE_URL=http://localhost:4010
 OS_LOCALIZATION_CURRENCY=CNY
+OS_SANDBOX_HOOK_TIMEOUT_MS=2000
 END
 )
 ```
 
 - **密钥只生成一次**，并保管好 `.env` 文件。不要再次运行这条命令：新的密钥打不开已有数据库里加密保存的内容。
 - **网址。** 大家只能在 `OS_BASE_URL` 写的网址登录。如果不用 `http://localhost:4010`，而是用别的网址，例如 `http://hr.example.internal:4010`，现在就用 `nano .env` 写进去。只要是从服务器以外的电脑上使用，就需要这样改。
+- **每一步有两秒。** `OS_SANDBOX_HOOK_TIMEOUT_MS=2000` 让 HotHR 自动完成的每一步最多用两秒，例如撤回报销单后把其中的费用改回草稿。没有这一行，上限只有四分之一秒，服务器忙的时候，一步可能做到一半就被中断。
 - **开发专用：** ⚠️ 绝不要在这个目录里运行 `pnpm dev`。用它启动的 HotHR 有一个密码公开的管理员。
 
 构建 HotHR，用不了一分钟，然后回到你自己的用户。快结束时会显示 *Build complete*。后面让你运行 `os deploy` 的提示是给开发者看的。
