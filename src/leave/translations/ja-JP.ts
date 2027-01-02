@@ -29,6 +29,67 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    leave_request_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'ほかの人の休暇を入力できるのは人事だけです。',
+          reasons: {
+            others: { message: 'ほかの人の休暇を入力できるのは人事だけです。' },
+            decide: { message: '休暇申請は承認者がホームの「承認」で決めます。' },
+            assistant: { message: 'アシスタントは休暇申請を承認に提出できません。申請する本人が申請のページで「提出」を押してください。' },
+            assistant_cancel: { message: 'アシスタントは休暇を取り消せません。本人が申請のページで「休暇を取り消す」を押してください。' },
+            started: { message: 'この休暇はすでに始まっています。変更は人事が行います。' },
+            started_own: { message: 'この休暇はすでに始まっていて、ご自身のものです。変更はほかの人事担当者か管理者が行います。' },
+          },
+        },
+        RECORD_LOCKED: { message: '削除できるのは下書きだけです。代わりに休暇を取り消してください。' },
+        CONFLICT: {
+          message: 'この休暇申請は保存できません。',
+          reasons: {
+            no_record: { message: 'あなたの従業員記録がまだありません。人事が作成します。' },
+            employee_fixed: { message: '申請の従業員は変更できません。' },
+            born_draft: { message: '申請は下書きから始まります。' },
+            sent_already: { message: 'この申請はすでに提出されています。' },
+            only_draft: { message: '変更できるのは下書きだけです。承認済みの休暇は人事が早めに終了します。' },
+            longer: { message: '「早めに終了」で休暇を延ばすことはできません。日数を増やすには、別の休暇を申請してください。' },
+            under_way: { message: 'この申請は提出または決定された直後のため、下書きに戻しませんでした。五分後にもう一度開いてください。' },
+            status: { message: '状態をこのように変更することはできません。' },
+            inactive: { message: '{{type}}は使われていません。別の休暇の種類を選んでください。' },
+            joined: { message: '{{employee}}さんの入社日は{{day}}です。休暇はそれより前に始められません。' },
+            last_day: { message: '{{employee}}さんの最終勤務日は{{day}}です。休暇はそれより後に終われません。' },
+          },
+        },
+      },
+    },
+    leave_request_fits: {
+      refusals: {
+        CONFLICT: {
+          message: 'この休暇申請は提出できません。',
+          reasons: {
+            year_ends: { message: '休暇年度は{{day}}に終わります。その後の日は別に申請してください。' },
+            not_granted: { message: '{{day}}の{{type}}はまだ付与されていません。付与は人事が行います。' },
+            no_calendar: { message: 'この期間の勤務カレンダーがまだありません。管理者が「設定」で入力します。' },
+            calendar_ends: { message: '勤務カレンダーは{{day}}までです。その後の日は管理者が「設定」で入力します。' },
+            no_days: { message: 'この申請には勤務日がありません。' },
+            overlap: { message: '{{name}}（{{from}}から{{until}}まで）と重なっています。' },
+            too_many: { message: '{{type}}を{{days}}日使いますが、{{until}}までの残りは{{left}}日です。' },
+          },
+        },
+      },
+    },
+    leave_document_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: '休暇に書類を追加できるのは本人と人事だけです。',
+          reasons: {
+            others: { message: '休暇に書類を追加できるのは本人と人事だけです。' },
+            sent: { message: 'この休暇は提出済みです。書類の変更や削除は人事が行います。' },
+            sent_own: { message: 'ご自身の休暇で、提出済みです。書類の変更や削除はほかの人事担当者が行います。' },
+          },
+        },
+        CONFLICT: { message: '書類を別の休暇に移すことはできません。' },
+      },
+    },
   },
   objects: {
     hr_leave_type: {
@@ -105,6 +166,8 @@ export const jaJP: TranslationData = {
         reason: { label: 'メモ' },
         balance: { label: '残高' },
         status: { label: 'ステータス', options: { draft: '下書き', submitted: '提出済み', approved: '承認済み', rejected: '却下', cancelled: '取消済み' } },
+        company_today: { label: '今日' },
+        rejection_reason: { label: '却下の理由', help: '却下した人が書いた内容です。' },
         submitted_by: { label: '提出者' },
         approver: { label: '承認者' },
         manager: { label: '上司' },
@@ -126,6 +189,20 @@ export const jaJP: TranslationData = {
         end_leave_early: {
           label: '早めに終了',
           params: { end_date: { label: '最終日' }, ends_midday: { label: '正午まで' } },
+          refusals: {
+            FORBIDDEN: {
+              message: '休暇を早めに終了できるのは人事だけです。',
+              reasons: {
+                own: { message: 'ご自身の休暇は、ほかの人事担当者か管理者が変更します。' },
+              },
+            },
+            CONFLICT: {
+              message: '早めに終了できるのは承認済みの休暇だけです。',
+              reasons: {
+                before: { message: '新しい最終日が初日より前です。代わりに休暇を取り消してください。' },
+              },
+            },
+          },
         },
       },
     },

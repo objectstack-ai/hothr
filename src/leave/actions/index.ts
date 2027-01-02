@@ -2,4 +2,4 @@
 
 /** The leave module's actions. */
 export { GrantLeaveAction } from './leave_balance.actions';
-export { leaveRequestActions } from './leave_request.actions';
+export { CancelLeaveRequestAction, EndLeaveEarlyAction, ReopenLeaveRequestAction, SubmitLeaveRequestAction } from './leave_request.actions';

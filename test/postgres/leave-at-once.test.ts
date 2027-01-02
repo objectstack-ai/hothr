@@ -88,6 +88,27 @@ test('the days of a request are changed while it is sent: what was judged is wha
   }
 });
 
+test('a type is switched off its balance while leave of it is sent: one of both', async () => {
+  const type = (await hr.user.create('hr_leave_type', { name: 'Switched at Once' })).id;
+  await hr.user.create('hr_leave_balance', { employee, leave_type: type, starts_on: '2027-01-01', ends_on: '2027-12-31', granted: 5 });
+  const id = await ask(type, '2027-09-06', '2027-09-07');
+  // The send has read the type and waits for the balances; the switch comes meanwhile.
+  const letGo = await app.database.hold('lock table hr_leave_balance in access exclusive mode');
+  let sending: Promise<Answer>;
+  let switching: Promise<Answer>;
+  try {
+    sending = send(id);
+    await app.database.waiting(1);
+    switching = hr.user.call('PATCH', `/data/hr_leave_type/${type}`, { uses_balance: false });
+    await app.database.waiting(2);
+  } finally {
+    await letGo();
+  }
+  const answers = await Promise.all([sending, switching]);
+  expect(answers.map((answer) => answer.ok), JSON.stringify(answers)).toEqual([true, false]);
+  await clear(id);
+});
+
 test('one request is sent twice: one approval', async () => {
   const id = await ask(sick, '2027-11-01', '2027-11-02');
   expect(ok(await inOrder(() => send(id), () => send(id)))).toBe(1);

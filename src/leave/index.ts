@@ -3,9 +3,12 @@
 import { defineStack, type ObjectStackDefinition } from '@objectstack/spec';
 
 import { withFlowStepEnglish } from '../base/translations/_flow-step-english';
-import { GrantLeaveAction, leaveRequestActions } from './actions';
+import { CancelLeaveRequestAction, EndLeaveEarlyAction, GrantLeaveAction, ReopenLeaveRequestAction, SubmitLeaveRequestAction } from './actions';
 import { leaveTypeSeeds } from './data';
-import { LeaveBalanceOwnWriterNoticeFlow, LeaveFollowsEmployeeFlow, LeaveRequestApprovalFlow, leaveNoticeTemplates } from './flows';
+import {
+  LeaveApproverReassignFlow, LeaveBalanceOwnWriterNoticeFlow, LeaveCancelledNoticeFlow, LeaveEndedEarlyNoticeFlow, LeaveFollowsEmployeeFlow,
+  LeaveNightlyFlow, LeaveRequestApprovalFlow, LeaveRequestNotAskedFlow, leaveNoticeTemplates,
+} from './flows';
 import { leaveNavigation } from './navigation';
 import { LeaveBalance, LeaveDocument, LeaveRequest, LeaveType } from './objects';
 import { leaveBalanceHook, leaveDocumentHook, leaveRequestHook, leaveTypeHook } from './objects/hooks';
@@ -14,7 +17,10 @@ import { LeaveTranslations } from './translations';
 import { LeaveFlowStepTranslations } from './translations/flow-steps';
 import { LeaveBalanceViews, LeaveRequestViews, LeaveTypeViews } from './views';
 
-export const leaveFlows = [LeaveRequestApprovalFlow, LeaveFollowsEmployeeFlow, LeaveBalanceOwnWriterNoticeFlow];
+export const leaveFlows = [
+  LeaveRequestApprovalFlow, LeaveApproverReassignFlow, LeaveRequestNotAskedFlow, LeaveFollowsEmployeeFlow, LeaveNightlyFlow,
+  LeaveCancelledNoticeFlow, LeaveEndedEarlyNoticeFlow, LeaveBalanceOwnWriterNoticeFlow,
+];
 
 /**
  * `app.objectstack.hothr.leave`: leave, a `type: 'module'` package that adds its
@@ -37,7 +43,7 @@ export const leaveStack: ObjectStackDefinition = defineStack({
   objects: [LeaveType, LeaveBalance, LeaveRequest, LeaveDocument],
   hooks: [leaveTypeHook, leaveBalanceHook, leaveRequestHook, leaveDocumentHook].flat(),
   views: [LeaveRequestViews, LeaveBalanceViews, LeaveTypeViews],
-  actions: [...leaveRequestActions, GrantLeaveAction],
+  actions: [SubmitLeaveRequestAction, ReopenLeaveRequestAction, CancelLeaveRequestAction, EndLeaveEarlyAction, GrantLeaveAction],
   sharingRules: [LeaveApproverReadSharingRule, LeaveManagerReadSharingRule],
   flows: leaveFlows,
   emailTemplates: leaveNoticeTemplates,

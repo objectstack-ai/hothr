@@ -3,9 +3,10 @@
 import { composeStacks } from '@objectstack/spec';
 import { createHotHrAppStack } from '../../src/base';
 import { ExpenseReportNotAskedFlow, ExpenseRequestNotAskedFlow } from '../../src/expense/flows';
+import { LeaveRequestNotAskedFlow } from '../../src/leave/flows';
 
-/** The app as it is shipped, looking every second for what was quiet for two seconds, instead of five minutes: for `submit-interrupted.test.ts`. */
-for (const flow of [ExpenseReportNotAskedFlow, ExpenseRequestNotAskedFlow]) {
+/** The app as it is shipped, looking every second for what was quiet for two seconds, instead of five minutes: for the tests in which the server stops. */
+for (const flow of [ExpenseReportNotAskedFlow, ExpenseRequestNotAskedFlow, LeaveRequestNotAskedFlow]) {
   flow.nodes = JSON.parse(JSON.stringify(flow.nodes).replaceAll('5m', '2s')) as typeof flow.nodes;
   flow.nodes[0]!.config = { schedule: { type: 'interval', intervalMs: 1000 } };
 }

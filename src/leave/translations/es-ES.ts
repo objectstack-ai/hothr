@@ -37,6 +37,67 @@ export const esES: TranslationData = {
         },
       },
     },
+    leave_request_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'Solo RR. HH. introduce permisos de otras personas.',
+          reasons: {
+            others: { message: 'Solo RR. HH. introduce permisos de otras personas.' },
+            decide: { message: 'La solicitud la decide su aprobador, en Aprobaciones de la página de inicio.' },
+            assistant: { message: 'Un asistente no envía un permiso para aprobación. Lo envía la persona que lo pide, con «Enviar», en la página de la solicitud.' },
+            assistant_cancel: { message: 'Un asistente no cancela un permiso. Lo hace una persona, con «Cancelar permiso», en la página de la solicitud.' },
+            started: { message: 'Este permiso ya ha empezado. Lo cambia RR. HH.' },
+            started_own: { message: 'Este permiso ya ha empezado y es suyo. Lo cambia otra persona de RR. HH. o un administrador.' },
+          },
+        },
+        RECORD_LOCKED: { message: 'Solo se elimina un borrador. Cancele el permiso en su lugar.' },
+        CONFLICT: {
+          message: 'Esta solicitud de permiso no se puede guardar.',
+          reasons: {
+            no_record: { message: 'Aún no hay un registro de empleado suyo. Lo crea RR. HH.' },
+            employee_fixed: { message: 'El empleado de una solicitud no cambia nunca.' },
+            born_draft: { message: 'Una solicitud empieza como borrador.' },
+            sent_already: { message: 'Esta solicitud ya se envió.' },
+            only_draft: { message: 'Solo se cambia un borrador. RR. HH. termina antes un permiso aprobado.' },
+            longer: { message: 'Terminar antes nunca alarga un permiso. Para más días, pida otro permiso.' },
+            under_way: { message: 'Esta solicitud se acaba de enviar o decidir, así que no volvió a borrador. Ábrala de nuevo en cinco minutos.' },
+            status: { message: 'Este cambio de estado no es posible.' },
+            inactive: { message: '{{type}} ya no se usa. Elija otro tipo de permiso.' },
+            joined: { message: '{{employee}} se incorporó el {{day}}. El permiso no puede empezar antes.' },
+            last_day: { message: 'El último día de {{employee}} es el {{day}}. El permiso no puede terminar después.' },
+          },
+        },
+      },
+    },
+    leave_request_fits: {
+      refusals: {
+        CONFLICT: {
+          message: 'Esta solicitud de permiso no se puede enviar.',
+          reasons: {
+            year_ends: { message: 'El año de permisos termina el {{day}}. Pida los días posteriores en otra solicitud.' },
+            not_granted: { message: 'Aún no se ha concedido {{type}} para el {{day}}. Lo hace RR. HH.' },
+            no_calendar: { message: 'Aún no hay calendario laboral para estos días. Un administrador lo introduce en Configuración.' },
+            calendar_ends: { message: 'El calendario laboral llega hasta el {{day}}. Un administrador introduce los días posteriores en Configuración.' },
+            no_days: { message: 'No hay ningún día laborable en esta solicitud.' },
+            overlap: { message: 'Se solapa con {{name}}, del {{from}} al {{until}}.' },
+            too_many: { message: 'No quedan suficientes días de {{type}}: esta solicitud usa {{days}} y quedan {{left}} hasta el {{until}}.' },
+          },
+        },
+      },
+    },
+    leave_document_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'Solo el empleado y RR. HH. añaden documentos a un permiso.',
+          reasons: {
+            others: { message: 'Solo el empleado y RR. HH. añaden documentos a un permiso.' },
+            sent: { message: 'Este permiso ya se envió. RR. HH. cambia o quita un documento.' },
+            sent_own: { message: 'Es su propio permiso y ya se envió. Otra persona de RR. HH. cambia o quita un documento.' },
+          },
+        },
+        CONFLICT: { message: 'Un documento se queda con su permiso.' },
+      },
+    },
   },
   objects: {
     hr_leave_type: {
@@ -123,6 +184,8 @@ export const esES: TranslationData = {
         reason: { label: 'Nota' },
         balance: { label: 'Saldo' },
         status: { label: 'Estado', options: { draft: 'Borrador', submitted: 'Enviada', approved: 'Aprobada', rejected: 'Rechazada', cancelled: 'Cancelada' } },
+        company_today: { label: 'Hoy' },
+        rejection_reason: { label: 'Motivo del rechazo', help: 'Lo que escribió quien la rechazó.' },
         submitted_by: { label: 'Enviada por' },
         approver: { label: 'Aprobador' },
         manager: { label: 'Responsable' },
@@ -147,6 +210,20 @@ export const esES: TranslationData = {
         end_leave_early: {
           label: 'Terminar antes',
           params: { end_date: { label: 'Último día' }, ends_midday: { label: 'Termina a mediodía' } },
+          refusals: {
+            FORBIDDEN: {
+              message: 'Solo RR. HH. termina antes un permiso.',
+              reasons: {
+                own: { message: 'Otra persona de RR. HH. o un administrador cambia su propio permiso.' },
+              },
+            },
+            CONFLICT: {
+              message: 'Solo un permiso aprobado se termina antes.',
+              reasons: {
+                before: { message: 'El nuevo último día es anterior al primero. Cancele el permiso en su lugar.' },
+              },
+            },
+          },
         },
       },
     },

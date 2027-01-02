@@ -29,6 +29,67 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    leave_request_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: '只有人事能替别人录入休假。',
+          reasons: {
+            others: { message: '只有人事能替别人录入休假。' },
+            decide: { message: '休假申请由审批人决定，请在首页的「审批」中处理。' },
+            assistant: { message: '助手不能把休假申请送去审批。请申请人在申请页面点「提交」。' },
+            assistant_cancel: { message: '助手不能取消休假。请本人在申请页面点「取消休假」。' },
+            started: { message: '这次休假已经开始，请由人事来改。' },
+            started_own: { message: '这次休假已经开始，而且是你本人的。请由另一位人事或管理员来改。' },
+          },
+        },
+        RECORD_LOCKED: { message: '只有草稿能删除。请改为取消休假。' },
+        CONFLICT: {
+          message: '这份休假申请不能保存。',
+          reasons: {
+            no_record: { message: '你还没有员工档案，请由人事建立。' },
+            employee_fixed: { message: '申请的员工不能更改。' },
+            born_draft: { message: '申请总是从草稿开始。' },
+            sent_already: { message: '这份申请已经提交过了。' },
+            only_draft: { message: '只有草稿能改。已批准的休假由人事提前结束。' },
+            longer: { message: '「提前结束」不能延长休假。需要更多天数时，请另外申请。' },
+            under_way: { message: '这份申请刚刚提交或审批过，因此没有退回草稿。请五分钟后再打开。' },
+            status: { message: '不能这样更改状态。' },
+            inactive: { message: '{{type}}已经停用，请选择其他假期类型。' },
+            joined: { message: '{{employee}}于 {{day}} 入职，休假不能早于这一天。' },
+            last_day: { message: '{{employee}}的最后工作日是 {{day}}，休假不能晚于这一天。' },
+          },
+        },
+      },
+    },
+    leave_request_fits: {
+      refusals: {
+        CONFLICT: {
+          message: '这份休假申请不能提交。',
+          reasons: {
+            year_ends: { message: '这个假期年度到 {{day}} 为止。之后的日子请另外申请。' },
+            not_granted: { message: '{{day}} 的{{type}}还没有发放，请由人事发放。' },
+            no_calendar: { message: '这些日子还没有工作日历，请管理员在「设置」中录入。' },
+            calendar_ends: { message: '工作日历只到 {{day}}。之后的日子请管理员在「设置」中录入。' },
+            no_days: { message: '这份申请里没有工作日。' },
+            overlap: { message: '与{{name}}（{{from}} 到 {{until}}）重叠。' },
+            too_many: { message: '这次需要 {{days}} 天{{type}}，而到 {{until}} 为止只剩 {{left}} 天。' },
+          },
+        },
+      },
+    },
+    leave_document_rules: {
+      refusals: {
+        FORBIDDEN: {
+          message: '只有员工本人和人事能为休假添加材料。',
+          reasons: {
+            others: { message: '只有员工本人和人事能为休假添加材料。' },
+            sent: { message: '这次休假已经提交，材料由人事来改或删除。' },
+            sent_own: { message: '这是你本人的休假，而且已经提交。材料请由另一位人事来改或删除。' },
+          },
+        },
+        CONFLICT: { message: '材料不能转到另一次休假。' },
+      },
+    },
   },
   objects: {
     hr_leave_type: {
@@ -105,6 +166,8 @@ export const zhCN: TranslationData = {
         reason: { label: '备注' },
         balance: { label: '余额' },
         status: { label: '状态', options: { draft: '草稿', submitted: '已提交', approved: '已批准', rejected: '已驳回', cancelled: '已取消' } },
+        company_today: { label: '今天' },
+        rejection_reason: { label: '驳回理由', help: '驳回人所写的理由。' },
         submitted_by: { label: '提交人' },
         approver: { label: '审批人' },
         manager: { label: '上级' },
@@ -126,6 +189,20 @@ export const zhCN: TranslationData = {
         end_leave_early: {
           label: '提前结束',
           params: { end_date: { label: '最后一天' }, ends_midday: { label: '到中午结束' } },
+          refusals: {
+            FORBIDDEN: {
+              message: '只有人事能提前结束休假。',
+              reasons: {
+                own: { message: '你本人的休假请由另一位人事或管理员来改。' },
+              },
+            },
+            CONFLICT: {
+              message: '只有已批准的休假能提前结束。',
+              reasons: {
+                before: { message: '新的最后一天早于第一天。请改为取消休假。' },
+              },
+            },
+          },
         },
       },
     },
