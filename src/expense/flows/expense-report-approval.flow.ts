@@ -34,6 +34,10 @@ type FlowNode = Flow['nodes'][number];
  * user is read again and written into `filed_for_user`, which each finance
  * step leaves out, and an approval the worker gave does not count: finance is asked again.
  *
+ * PLATFORM-GAP objectstack-ai/objectstack#48248: the platform tells the filer "Your Expense Report
+ * <worker> … was approved". The flow could tell them itself (`outcomeNotice`), but only for every
+ * report, and the platform then makes up for no notice that fails.
+ *
  * ## No manager
  *
  * A submitter with no manager on their user record (or whose manager is
