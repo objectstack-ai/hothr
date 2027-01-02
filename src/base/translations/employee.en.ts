@@ -50,6 +50,7 @@ export const employee = {
       _relatedLists: {
         hr_employee_bank_account: { label: 'Bank Account' },
         hr_employee_private: { label: 'Private Details' },
+        hr_checklist: { label: 'Checklists' },
         hr_expense: { label: 'Filed Expenses' },
         hr_expense_report: { label: 'Filed Reports' },
       },

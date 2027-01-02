@@ -19,6 +19,7 @@ export const zhCN: TranslationData = {
       navigation: {
         group_expenses: { label: '差旅报销' },
         group_leave: { label: '休假' },
+        group_checklist: { label: '入职与离职' },
         nav_employees: { label: '员工档案' },
         nav_my_record: { label: '员工档案' },
         nav_settings: { label: '人事设置' },

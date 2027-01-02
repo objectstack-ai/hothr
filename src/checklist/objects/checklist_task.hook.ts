@@ -1,0 +1,140 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
+
+import type { Hook, HookContext } from '@objectstack/spec/data';
+import type { HookApi } from '../../base/objects/_hook-api';
+
+/**
+ * When a task is finished, and who reads it (docs/phases/06/design.md). What its person may change is in the
+ * permission sets (`../../base/security/permission-sets.ts`).
+ *
+ * - Nobody finishes a task before the list is started, and nothing changes once it is cancelled.
+ * - **The owner follows *Assigned To*** once the list is started, in the same write: the former person reads the
+ *   task no longer. Before, it has none (`./checklist_task.object.ts`).
+ * - The employee is held first, then the list, as in `./checklist.hook.ts`: the last two tasks that are done in one
+ *   moment, or a task that is added in it, are judged one after the other.
+ * - What the list does with its tasks is written by the platform, and is right already.
+ */
+const checklistTaskRules: Hook = {
+  name: 'checklist_task_rules',
+  object: 'hr_checklist_task',
+  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
+  priority: 100,
+  runAs: 'system',
+  refusals: {
+    CONFLICT: {
+      message: 'This task cannot be saved.',
+      status: 409,
+      reasons: {
+        not_started: { message: 'Start the checklist first.' },
+        cancelled: { message: 'This checklist was cancelled. Make a new one.' },
+        born_open: { message: 'A new task is open.' },
+        fixed: { message: 'A task stays with its checklist.' },
+        another: { message: 'This person has another checklist of this kind that is not finished. Finish or cancel it first.' },
+      },
+    },
+  },
+  description: 'When a task is finished, and who reads it.',
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope, repeated in every handler that refuses: a lowered body
+    // has no module scope.
+    function refuse(message: string, reason: string): Error {
+      return Object.assign(new Error(message), { code: 'CONFLICT', status: 409, userMessage: message, reason });
+    }
+    const api = ctx.api as HookApi | undefined;
+    const me = String(ctx.user?.id ?? '');
+    if (!api || !me || ctx.session?.isSystem) return;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const fresh = String(ctx.event) === 'beforeInsert';
+    const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
+    const day = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value ?? '')).trim().slice(0, 10);
+    const id = idOf(previous.checklist) || idOf(input.checklist);
+    const L = api.object('hr_checklist');
+    const known = id ? await L.findOne({ where: { id }, fields: ['id', 'employee'] }) : null;
+    // The platform says that the field is empty, or that there is no such list.
+    if (!known) return;
+    const held = { where: { id: idOf(known.employee) }, fields: ['id', 'name'], top: 1, lockRows: true };
+    const [employee] = await api.object('hr_employee').find(held);
+    const row = { where: { id }, top: 1, lockRows: true };
+    const [list] = await L.find(row);
+    if (!list || !employee || String(ctx.event) === 'beforeDelete') return;
+    const stored = fresh ? {} : (await api.object('hr_checklist_task').findOne({ where: { id: String(previous.id) } })) ?? previous;
+
+    if (!fresh && 'checklist' in input && idOf(input.checklist) !== idOf(stored.checklist)) throw refuse('A task stays with its checklist.', 'fixed');
+    if (list.status === 'cancelled') throw refuse('This checklist was cancelled. Make a new one.', 'cancelled');
+    const started = Boolean(list.started_at);
+    const was = String(stored.status ?? 'open');
+    const status = String(input.status ?? was);
+    if (fresh && status !== 'open') throw refuse('A new task is open.', 'born_open');
+    if (!fresh && status !== was) {
+      if (!started) throw refuse('Start the checklist first.', 'not_started');
+      input.done_by = status === 'open' ? null : me;
+      input.done_on = status === 'open' ? null : new Date().toISOString();
+    }
+    // A list that was completed is under way again, and only one of a kind is.
+    if (list.status === 'completed' && status === 'open' && (fresh || was !== 'open')) {
+      const other = await L.findOne({ where: { employee: employee.id, kind: list.kind, status: { $in: ['preparing', 'under_way'] }, id: { $ne: id } }, fields: ['id'] });
+      if (other) throw refuse('This person has another checklist of this kind that is not finished. Finish or cancel it first.', 'another');
+    }
+    if (fresh || (status === 'open' && was !== 'open')) {
+      input.employee_name = employee.name;
+      input.day = day(list.day);
+    }
+
+    if (fresh || 'assigned_to' in input || 'owner_id' in input) {
+      const had = idOf(stored.assigned_to);
+      const holder = 'assigned_to' in input || fresh ? idOf(input.assigned_to) || idOf(list.prepared_by) || me : had;
+      input.assigned_to = holder;
+      input.owner_id = started ? holder : null;
+      if (started && (fresh || holder !== had)) {
+        input.given_key = holder !== me && status === 'open' ? `${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}` : null;
+        input.given_at = new Date().toISOString();
+        input.given_by = me;
+      }
+    }
+  },
+};
+
+/**
+ * When no task is open, the list is Completed, and Under Way again once one is. Counted after the write, in
+ * its transaction, while the list is held. A restored task fits the list of today.
+ */
+const checklistTaskCompletes: Hook = {
+  name: 'checklist_task_completes',
+  object: 'hr_checklist_task',
+  events: ['afterInsert', 'afterUpdate', 'afterDelete', 'afterRestore'],
+  priority: 100,
+  runAs: 'system',
+  description: 'Complete a checklist whose tasks are all finished, and open it again with a task.',
+  handler: async (ctx: HookContext) => {
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const event = String(ctx.event);
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
+    // The list counts what it writes itself.
+    if (!person && event !== 'afterRestore') return;
+    if (event === 'afterUpdate' && !('status' in input)) return;
+    const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const result = (ctx.result ?? {}) as Record<string, unknown>;
+    const T = api.object('hr_checklist_task');
+    const task = event === 'afterDelete' ? previous : await T.findOne({ where: { id: idOf(previous.id) || idOf(result.id) || idOf(input.id) } });
+    const row = { where: { id: idOf(task?.checklist) }, top: 1, lockRows: true };
+    const [list] = task?.checklist ? await api.object('hr_checklist').find(row) : [];
+    if (!task || !list) return;
+    if (event === 'afterRestore') {
+      const closed = list.status === 'cancelled' && task.status === 'open';
+      await T.update(
+        { id: String(task.id), owner_id: list.started_at ? idOf(task.assigned_to) || null : null, ...(closed ? { status: 'not_needed', at_cancel: 'finished' } : {}) },
+        { where: { id: String(task.id) } },
+      );
+    }
+    if (!['under_way', 'completed'].includes(String(list.status))) return;
+    const open = await T.count({ where: { checklist: list.id, status: 'open' } });
+    const status = open ? 'under_way' : 'completed';
+    if (status !== list.status) await api.object('hr_checklist').update({ id: String(list.id), status }, { where: { id: String(list.id) } });
+  },
+};
+
+export default [checklistTaskRules, checklistTaskCompletes];

@@ -88,14 +88,18 @@ export const NIGHTLY = { id: 'start', type: 'start', label: 'Start (every night)
 /**
  * For each record that `find` put into `vars.LIST`: these steps, and one that fails is left for the
  * next night. They end at `ID_done`. `failed` are steps for one that failed, and end at `ID_refused`.
+ * `each` is what one record is called, in its variable and in the name of its step.
  */
-export const eachOne = (id: string, list: string, label: string, nodes: unknown[], edges: unknown[], failed: { nodes: unknown[]; edges: unknown[] } = { nodes: [], edges: [] }) => ({
+export const eachOne = (
+  id: string, list: string, label: string, nodes: unknown[], edges: unknown[],
+  failed: { nodes: unknown[]; edges: unknown[] } = { nodes: [], edges: [] }, each = { variable: 'employee', label: 'One Employee' },
+) => ({
   id, type: 'loop', label,
   config: {
-    collection: raw(`vars.${list}`), iteratorVariable: 'employee',
+    collection: raw(`vars.${list}`), iteratorVariable: each.variable,
     body: {
       nodes: [{
-        id: `${id}_one`, type: 'try_catch', label: 'One Employee',
+        id: `${id}_one`, type: 'try_catch', label: each.label,
         config: {
           try: { nodes: [...nodes, { id: `${id}_done`, type: 'assignment', label: 'Done', config: { assignments: { checked: true } } }], edges },
           catch: { nodes: [...failed.nodes, { id: `${id}_refused`, type: 'assignment', label: 'Left for the Next Night', config: { assignments: { checked: false } } }], edges: failed.edges },

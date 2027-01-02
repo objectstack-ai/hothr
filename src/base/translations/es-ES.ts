@@ -19,6 +19,7 @@ export const esES: TranslationData = {
       navigation: {
         group_expenses: { label: 'Viajes y gastos' },
         group_leave: { label: 'Vacaciones y permisos' },
+        group_checklist: { label: 'Altas y bajas' },
         nav_employees: { label: 'Fichas de empleados' },
         nav_my_record: { label: 'Fichas de empleados' },
         nav_settings: { label: 'Ajustes de Recursos Humanos' },
