@@ -99,9 +99,10 @@ on one expense report, and it is submitted at once.
   submitted. One that cannot has no such button. Among several, it is left out, and
   the window says how many are. If one was put on a report in the meantime, nothing
   is submitted and the message names it.
-- The report's **Title** is your name and the expenses' dates, such as *Ann Meyer ·
-  2026-12-30 – 2026-12-31*, so that whoever decides tells two people's reports apart,
-  and finance finds yours by searching for your name. You can
+- The report's **Title** is your name, the report's number and the expenses' dates, such as
+  *Ann Meyer · ER-0012 · 2026-12-30 – 2026-12-31*, so that whoever decides or pays tells two
+  reports apart, and finance finds yours by searching for your name or the number. Reports made before
+  this version keep their title. You can
   change it while the report is a **Draft**. **Total** adds every
   expense on it; **To Pay Back** adds only the ones you paid yourself.
 
@@ -166,7 +167,7 @@ appears under **Approvals** on their home page; they can open each expense on
 it. For a report of a trip, the approval page says whether the trip is **Over the
 Trip Estimate**, this report included. When another report of the trip is sent,
 withdrawn or rejected in the meantime, the page marks the amount as **Changed** and shows the
-current one. It also says **Trip Cancelled** when that is so, marked **Changed** if that was after the
+current one. Below the amounts it also says **Trip Cancelled** when that is so, marked **Changed** if that was after the
 report was sent: the report can still be approved. A report that goes to the Finance Managers leaves **Approver** blank
 and is under the Approvals of each of them.
 When an administrator reassigns that step from Approvals, or the approver

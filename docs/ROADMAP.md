@@ -4,7 +4,7 @@ What is built, in which order. The rules for the work are in [AGENTS.md](../AGEN
 
 | | What | State |
 | --- | --- | --- |
-| 1 | **Travel and expenses**, copied from HotCRM 7.2.0 with its tests | done in the first pull request |
+| 1 | **Travel and expenses**, copied from HotCRM 7.2.0 with its tests | built and [accepted](https://github.com/objectstack-ai/hothr/issues/62#issuecomment-8301088489) on 2027-01-02 |
 | 2 | **Employee record** in the base package: also for people who have no account; private fields (identity number, address, bank account) with rights of their own; a position for HR that reads no expenses | [designed](phases/02/design.md), built and [accepted](phases/02/acceptance.md) |
 | 3 | **Expenses filed for someone else**, such as a worker with no account: neither the one who files nor the one who spent may approve | [designed](phases/03/design.md), built and [accepted](phases/03/acceptance.md) |
 | 4 | **Leave**: requests, balances, approval, who is away | [design](phases/04/design.md) agreed on 2027-01-02. Developed after 0.1, which contains 1 to 3 |
@@ -13,10 +13,10 @@ What is built, in which order. The rules for the work are in [AGENTS.md](../AGEN
 
 ## Releases
 
-**Decided** by the product owner on 2027-01-01 at 15:40 UTC, on a decision card, by choosing 「按建议，先做请假」: 0.1 is phases 1 to 3, leave comes next, and the checklists for joining and leaving
+**Decided** by the product owner on 2027-01-01 at 15:40 UTC: 0.1 is phases 1 to 3, leave comes next, and the checklists for joining and leaving
 after it. The first release waits neither for the acceptance of asking an AI nor for receipts that are locked after approval (objectstack#47668).
 
-**Agreed** by him on 2027-01-02 at 00:21 UTC, on a decision card, by choosing 「都同意」: the releases below. Where they come from: the
+**Agreed** by the product owner on 2027-01-02 at 00:21 UTC: the releases below. Where they come from: the
 [comparison with other systems](phases/comparison.md), and walking through the app as its users.
 
 | Release | What | Why at this place |
@@ -26,9 +26,10 @@ after it. The first release waits neither for the acceptance of asking an AI nor
 | **0.3** | Checklists for joining and leaving, a planned last day, a notice before a contract or a probation ends, who still reports to somebody who leaves, the approved leave after their last day, and a notice when the data of somebody who left is to be deleted | HR uses it, a few times a month. What is about leave shows only where leave is switched on |
 | **0.4** | Expenses, second round: an optional tax amount. To be decided in its design: a sign for an expense over a limit, and sending one expense back. Both would reverse an earlier decision | Useful, and nobody is stopped without it. It changes how a report is approved, so it comes when 0.1 has been in use for a while |
 
-**The first release is 0.1**, not 1.0: 「第一个版本不应该是 0.1 吗」 (the product owner, 2027-01-02, 00:35 UTC). What was agreed as 1.0 to 1.3 is 0.1 to 0.4 here, with the same content and order.
+**The first release is 0.1**, not 1.0, as the product owner decided on 2027-01-02 at 00:35 UTC. What was agreed as 1.0 to 1.3 is 0.1 to 0.4 here, with the same content and order.
 
-**For companies in any country** (「我们的平台要考虑全球需求哦」, 2027-01-02, 00:21 UTC) he chose 「都加」 on a decision card at 00:35 UTC: the additions to 0.1, 0.3 and 0.4. The rules are in the
+**For companies in any country**: HotHR has to serve companies all over the world, as the product owner said on 2027-01-02 at 00:21 UTC. At 00:35 UTC the product owner decided
+that all the additions proposed for this go into 0.1, 0.3 and 0.4. The rules are in the
 [comparison](phases/comparison.md#customers-in-any-country).
 
 0.3 and 0.4 each need a design that the product owner agrees to.
