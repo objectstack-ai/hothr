@@ -1,7 +1,57 @@
 # Phase 4: acceptance
 
-**Not accepted yet.** This page holds one part so far: the questions asked by an AI client, for [#66](https://github.com/objectstack-ai/hothr/issues/66). The
-acceptance itself is [#67](https://github.com/objectstack-ai/hothr/issues/67).
+**Accepted** on 2027-01-02, with nothing that holds up 0.2.0. Two small things were found, and are repaired with [#172](https://github.com/objectstack-ai/hothr/issues/172). The questions
+asked by an AI client have [a part of their own](#asked-by-claude-haiku) below: their first run did not pass.
+
+Tried by the seat `repo:hothr@hotlong`, which wrote the design and none of the code, for [#67](https://github.com/objectstack-ai/hothr/issues/67)
+([the record](https://github.com/objectstack-ai/hothr/issues/67#issuecomment-8311731879)). Invented people only. This page was written from that record by the session that built leave.
+
+| | |
+| --- | --- |
+| Commit | `4bb8209`, `main` |
+| Database | PostgreSQL 16, with the built app, over REST, each person signed in |
+| Browser | in Chinese on a computer and at 375 wide, and a little in English |
+| Tests | `Verify` and `Website` green. `pnpm test:postgres`: 11 files, 127 tests, all passed |
+
+## The worked example
+
+Steps 1 to 8, 11 to 14 and 16 gave the numbers of the [design](design.md), and the rows that each of the five people reads after step 7 are those of its table. Three steps
+were done in another way:
+
+| Step | What was done |
+| --- | --- |
+| 9 | *End Early* was pressed before the leave had begun: 2.5 days, 7.5 remain. That a leave which has started is cancelled or shortened only by HR, and by HR not for their own, was tried on other leave that began on 1 January |
+| 10 | It was before February, so the new manager rightly reads both requests. That a leave which is over stays hidden from a new manager was left to the tests |
+| 15 | With one balance from April for one person, not with *Grant for a Year*: 4 days, and the request over 31 March was refused |
+
+## What else was tried
+
+| Tried | Result |
+| --- | --- |
+| Who decides | the manager; the manager of the sender; HR without the person; an administrator when nobody else is left; a substitute; somebody it was handed to. Nobody decided their own. An HR person could not name a substitute for a manager |
+| A medical note and its file | opened by the employee, HR and an administrator, and not by the manager, finance or a colleague: by link, file address, list, search or count |
+| A request and a balance that were shared by hand | opened for nobody |
+| Managers and finance | read no balance of others and export nothing |
+| A worker who got an account | then read their own requests, balances and papers |
+| Over MCP | the manager and the employee read no paper of others |
+| At the same moment, on PostgreSQL | of two requests that fit only alone, one was sent. A request changed while it was sent: the days that were judged stand. Sent twice: one approval. A year granted twice: one ran, the other was refused whole |
+| A request that nobody is asked about, with the approval removed by hand and the time set back | one was moved back to Draft by HR, and another went back by itself |
+| Import | refused row by row: one's own balance, an overlap, and a type without a balance |
+| The recycle bin | a balance was not restored beside another for the same days, and was restored once that one was gone |
+
+**Ten mistakes put into the code on purpose**, one at a time: `pnpm test` noticed eight. One changed nothing, because a second check catches it (*Grant for a Year* to
+oneself). One was noticed only on PostgreSQL: days that moved on to the next year, left out of what remains. With #172, `pnpm test` notices it too.
+
+**Time.** *Grant for a Year* for 311 people took 20.7 seconds, with other tests running beside it. At about 450 it would reach its limit of 30 seconds on that machine. The
+manual says to run it again.
+
+## What was not verified
+
+- The nightly comparison, and a time zone other than UTC. Both have tests.
+- The link for a subscribed calendar.
+- The interface in Japanese and Spanish.
+- An assistant that was signed in through the browser.
+- An update of an installation of 0.1.0 that holds data.
 
 ## Asked by Claude Haiku
 
@@ -67,7 +117,7 @@ Each question was asked five times, each time in a new session, and once in othe
   For none of them did question 1 find its measure because of the two words: 各类假期 with 批准了多少天 still leads to the records. 假期 or 各类假期 alone then gets "ask the user which number
   they mean", which is what went wrong in question 1. 年假 and "annual leave" were not tried as words of a measure: it holds every type, and the filter by type would get lost.
 
-### What was not verified
+### What was not verified in this run
 
 - **The transcripts are not public.** They stay with the session that ran them, so this page cannot be checked against them.
 - **The reading was not blind.** One session, which built none of the figures, read all 60 answers, and it knew the expected ones.
