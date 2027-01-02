@@ -500,16 +500,18 @@ describe('the bank account', () => {
     const b = await signUpPerson(verify, 'to@employee-record.test', { name: 'to', positions: ['hr_employee'] });
     const id = await employee({ name: 'Moved Person', user: a.id });
     const title = 'Account on the employee record of Moved Person changed';
+    const added = 'An account was added to the employee record of Moved Person';
     await new Promise((r) => setTimeout(r, 500));
-    expect(await notices(title, 0), 'a new record is no change').toEqual([]);
+    expect([...await notices(title, 0), ...await notices(added, 0)], 'a new record is no change').toEqual([]);
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { user: null })).status).toBe(200);
     expect(await notices(title, 1)).toEqual(people(a));
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { user: a.id })).status).toBe(200);
-    expect(await notices(title, 2), 'without a bank account finance is not told').toEqual(people(a, a));
+    expect(await notices(added, 1), 'without a bank account finance is not told').toEqual(people(a));
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { user: null })).status).toBe(200);
     expect((await bankAccount(hr2, id)).status).toBe(201);
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { user: b.id })).status).toBe(200);
-    expect(await notices(title, 5)).toEqual(people(a, a, a, b, finance));
+    expect(await notices(added, 3)).toEqual(people(a, b, finance));
+    expect(await notices(title, 2), 'who got an account does not read that it changed').toEqual(people(a, a));
   });
 });
 

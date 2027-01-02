@@ -1,5 +1,6 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
+import { P } from '@objectstack/spec';
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../base/objects/_hook-api';
 
@@ -190,6 +191,8 @@ const expenseFiledFor: Hook = {
   object: 'hr_expense',
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 90,
+  // Not started for an expense of one's own: a start for each expense of a long report adds up (#39).
+  condition: P`record.filed_for != null || (previous != null && previous.filed_for != null)`,
   runAs: 'system',
   refusals: {
     FORBIDDEN: {
@@ -269,6 +272,10 @@ const expenseFiledFor: Hook = {
  * **No Receipt is judged here too**, when the expense goes on a report, and at each of these writes
  * for an expense from before #58: nothing has counted its attachments yet (`receipt_count` is
  * empty, which is not zero), so they are counted here.
+ *
+ * **Several expenses in one write** (#39) have one set of values between them, so what this hook
+ * put there for one would be written to all. Each then gets its own in a write of its own, and
+ * only if they change.
  */
 const expenseReceiptNumber: Hook = {
   name: 'expense_receipt_number',
@@ -293,15 +300,24 @@ const expenseReceiptNumber: Hook = {
     const organization = previous.organization_id ?? input.organization_id ?? ctx.session?.organizationId;
     const where = { receipt_key: key, ...(organization ? { organization_id: organization } : {}) };
     const same = key ? await api.object('hr_expense').find({ where, fields: ['id'], top: 2 }) : [];
-    input.receipt_key = key || null;
-    input.receipt_number_repeated = same.some((row) => String(row.id) !== String(previous.id ?? ''));
-    if (ctx.event !== 'beforeUpdate') return;
+    const signs: Record<string, unknown> = {
+      receipt_key: key || null,
+      receipt_number_repeated: same.some((row) => String(row.id) !== String(previous.id ?? '')),
+    };
     const uncounted = previous.receipt_count === null || previous.receipt_count === undefined;
-    if (!uncounted && !reportId(input.hr_expense_report)) return;
-    const receipts = uncounted
-      ? await api.object('sys_attachment').count({ where: { parent_object: 'hr_expense', parent_id: String(previous.id ?? '') } })
-      : Number(previous.receipt_count);
-    input.no_receipt = receipts === 0;
+    if (ctx.event === 'beforeUpdate' && (uncounted || reportId(input.hr_expense_report))) {
+      const receipts = uncounted
+        ? await api.object('sys_attachment').count({ where: { parent_object: 'hr_expense', parent_id: String(previous.id ?? '') } })
+        : Number(previous.receipt_count);
+      signs.no_receipt = receipts === 0;
+    }
+    if (ctx.event !== 'beforeUpdate' || ctx.dispatch?.mode !== 'per-row') {
+      Object.assign(input, signs);
+      return;
+    }
+    const id = String(previous.id ?? '');
+    const changed = Object.entries(signs).filter(([field, now]) => (now || null) !== ((field in input ? input[field] : previous[field]) || null));
+    if (id && changed.length) await api.object('hr_expense').update({ id, ...Object.fromEntries(changed) }, { where: { id } });
   },
 };
 
@@ -322,6 +338,7 @@ const expenseReceiptMissing: Hook = {
   object: 'hr_expense',
   events: ['afterUpdate'],
   priority: 120,
+  condition: P`record.receipt_count != previous.receipt_count`,
   async: true,
   runAs: 'system',
   description: 'Mark an expense that has no attachment, and take the mark away when one is added.',
@@ -366,6 +383,7 @@ const expenseOriginalCurrency: Hook = {
     },
   },
   description: 'Refuse an original amount without its currency, and empty a currency that has no original amount.',
+  condition: P`record.original_amount != null || record.original_currency != null`,
   handler: async (ctx: HookContext) => {
     const input = (ctx.input ?? {}) as Record<string, unknown>;
     if (!('original_amount' in input) && !('original_currency' in input)) return;

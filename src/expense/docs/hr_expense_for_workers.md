@@ -25,7 +25,7 @@ HR names you on the worker's employee record. You need an employee record of you
 2. On the tab **Filed Expenses**, choose **New**. **For** is filled in with the worker. Enter the
    expense as you do your own, and attach the receipt on its page.
 3. Open **Expenses**. Tick the expenses, your own among them if you like, and choose **Submit for
-   Reimbursement**. HotHR makes one report for each person.
+   Reimbursement**. HotHR makes one report for each person, and says how many.
 
 Good to know:
 
