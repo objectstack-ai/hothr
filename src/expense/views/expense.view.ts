@@ -57,6 +57,8 @@ export const ExpenseViews = defineView({
       { field: 'expense_date', width: 120, sortable: true },
       { field: 'category', width: 120 },
       { field: 'amount', width: 130, align: 'right' },
+      { field: 'original_amount', width: 130, align: 'right' },
+      { field: 'original_currency', width: 110 },
       { field: 'paid_by', width: 110 },
       { field: 'is_billable', width: 100, align: 'center' },
       { field: 'receipt_number', width: 150 },
@@ -78,7 +80,7 @@ export const ExpenseViews = defineView({
       userActions: { editInline: true },
       data: { provider: 'object', object: 'hr_expense' },
       exportOptions: EXPORT,
-      columns: ['name', 'filed_for', 'expense_date', 'category', 'amount', 'paid_by', 'no_receipt', 'receipt_number_repeated', 'status', 'hr_expense_report'],
+      columns: ['name', 'filed_for', 'expense_date', 'category', 'amount', 'original_amount', 'original_currency', 'paid_by', 'no_receipt', 'receipt_number_repeated', 'status', 'hr_expense_report'],
       filter: [
         { field: 'owner_id', operator: 'equals', value: '{current_user_id}' },
       ],

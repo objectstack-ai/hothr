@@ -345,4 +345,39 @@ const expenseReceiptMissing: Hook = {
   },
 };
 
-export default [expenseLineLock, expenseFiledFor, expenseReceiptNumber, expenseReceiptMissing];
+/**
+ * An original amount has its currency (#87), and a currency alone is emptied: the form puts the
+ * organization's currency in the field of every new expense, where nobody typed anything.
+ *
+ * A hook and not a validation rule, because the platform judges the missing currency itself before
+ * any rule, in a sentence that names fields and not what to do.
+ *
+ * Only a write that names one of the two is judged, so the platform's own writes pass.
+ */
+const expenseOriginalCurrency: Hook = {
+  name: 'expense_original_currency',
+  object: 'hr_expense',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 105,
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'Original Amount needs its currency. Choose the Original Currency on the receipt, such as EUR.',
+      status: 400,
+    },
+  },
+  description: 'Refuse an original amount without its currency, and empty a currency that has no original amount.',
+  handler: async (ctx: HookContext) => {
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    if (!('original_amount' in input) && !('original_currency' in input)) return;
+    const row = { ...((ctx.previous ?? {}) as Record<string, unknown>), ...input };
+    const empty = (v: unknown): boolean => v === undefined || v === null || String(v).trim() === '';
+    if (empty(row.original_amount)) {
+      input.original_currency = null;
+    } else if (empty(row.original_currency)) {
+      const message = 'Original Amount needs its currency. Choose the Original Currency on the receipt, such as EUR.';
+      throw Object.assign(new Error(message), { code: 'VALIDATION_FAILED', status: 400, userMessage: message });
+    }
+  },
+};
+
+export default [expenseLineLock, expenseFiledFor, expenseOriginalCurrency, expenseReceiptNumber, expenseReceiptMissing];

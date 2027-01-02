@@ -17,8 +17,8 @@ import {
  *
  * An expense names no project: project costs are HotPSA's.
  *
- * The amount is in the organization's currency, as every amount here is
- * (REQ-0012: multi-currency is not started).
+ * The amount is in the organization's currency, as every amount here is. What the
+ * receipt says in another currency stands beside it (#87), and nothing adds it up.
  *
  * `private` to the person who spent it (the owner). Whoever approves its
  * report reaches it through `expense_approver_edit`, which shares it to the
@@ -108,6 +108,24 @@ export const Expense = ObjectSchema.create({
       group: 'basic',
       required: true,
       min: 0,
+    }),
+
+    // What the receipt says, when it is in another currency (#87): for the person who checks it.
+    // ⛔ No exchange rate and no amount at home: Amount is what is paid back, and the employee
+    // types it. No figure and no total reads these two. `expense_original_currency` keeps them
+    // together. The decimals are the currency's own, so 10.125 KWD is saved.
+    original_amount: Field.currency({
+      label: 'Original Amount',
+      description: 'The amount on a receipt in another currency. Leave empty otherwise.',
+      group: 'basic',
+      min: 0,
+      currencyConfig: { currencyMode: 'record', currencyField: 'original_currency' },
+    }),
+    original_currency: Field.text({
+      label: 'Original Currency',
+      description: 'The currency on the receipt, such as EUR. Kept only with an original amount.',
+      group: 'basic',
+      valueDomain: 'iso_4217_currency',
     }),
 
     // REQ-0011's first model: who paid, where, on which receipt, and how the

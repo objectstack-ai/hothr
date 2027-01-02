@@ -65,7 +65,7 @@ export const ExpenseReport = ObjectSchema.create({
   ],
 
   relatedLists: [
-    { list: 'hr_expense', columns: ['name', 'expense_date', 'category', 'amount', 'no_receipt', 'receipt_number_repeated', 'paid_by', 'merchant', 'status', 'review_notes'] },
+    { list: 'hr_expense', columns: ['name', 'expense_date', 'category', 'amount', 'original_amount', 'original_currency', 'no_receipt', 'receipt_number_repeated', 'paid_by', 'merchant', 'status', 'review_notes'] },
     '*',
   ],
 

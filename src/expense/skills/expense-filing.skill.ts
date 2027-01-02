@@ -48,11 +48,12 @@ fields, and the option values (category, paid_by, status) come from there.
 
 **Filing an expense from a receipt**
 1. Read the receipt: date, amount, merchant, receipt or invoice number,
-   and what it was for. If they gave a file, read it with \`read_file\`
-   when that tool is available; otherwise ask for the values.
+   purpose. If they gave a file, read it with \`read_file\`
+   if available; otherwise ask for the values.
    Never invent a value; ask.
-2. Pick the category from the expense's own list. Amounts are in the
-   organization's currency; for another, ask for the converted amount.
+2. Pick a category from the expense's list. Amounts are in the
+   organization's currency; for another, ask for the converted amount and
+   add \`original_amount\`, \`original_currency\`.
 3. Look for a duplicate before creating: \`query_records\` on \`hr_expense\`
    for the person's expenses with the same \`receipt_number\`, or the same
    date, amount and merchant. If one exists, show it and ask first.
@@ -63,11 +64,11 @@ fields, and the option values (category, paid_by, status) come from there.
    \`filed_for\`, which is final: the worker is paid. Not
    found: say so; never file it as the person's own. What they paid
    themselves for a worker is their own, without \`filed_for\`.
-5. Attach the receipt: when \`create_upload_link\` is available, ask for a
+5. Attach the receipt: if \`create_upload_link\` is available, ask for a
    link for this expense with attachments allowed and give it to the
    person (it works once). Confirm with \`read_file\`.
    Without these tools, tell them to attach it on the expense's page.
-   Do not paste file contents into a text field.
+   Never paste file contents into a field.
 
 **Checking against the standards**
 6. Read the active standards: \`query_records\` on \`hr_expense_standard\`

@@ -69,6 +69,9 @@ export const zhCN: TranslationData = {
         },
       },
     },
+    expense_original_currency: {
+      refusals: { VALIDATION_FAILED: { message: '填写原币金额时，需要同时选择票据上的原币币种，例如 EUR。' } },
+    },
     expense_filed_for: {
       refusals: {
         FORBIDDEN: {
@@ -182,6 +185,8 @@ export const zhCN: TranslationData = {
           },
         },
         amount: { label: '金额' },
+        original_amount: { label: '原币金额', help: '票据使用其他币种时，票据上的金额。否则留空。' },
+        original_currency: { label: '原币币种', help: '票据上的币种，例如 EUR。只有填了原币金额才会保留。' },
         paid_by: {
           label: '付款方',
           help: '员工本人垫付（需报销给员工），或公司直接支付。',

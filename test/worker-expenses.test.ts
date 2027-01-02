@@ -122,6 +122,16 @@ describe('entering', () => {
     expect(await load(mark)).toEqual([1, 0]);
   });
 
+  it('an expense for a worker holds the amount and currency on the receipt too (#87)', async () => {
+    const id = await worker();
+    const mine = await expense(mark, { filed_for: id, original_amount: 12.5, original_currency: 'EUR' });
+    expect(await stored('hr_expense', mine)).toMatchObject({ filed_for: id, original_amount: 12.5, original_currency: 'EUR' });
+    const alone = await enter(mark, { filed_for: id, original_amount: 12.5 });
+    expect([alone.status, alone.body.error]).toEqual([400, 'Original Amount needs its currency. Choose the Original Currency on the receipt, such as EUR.']);
+    const empty = await expense(mark, { filed_for: id, original_currency: 'USD' });
+    expect((await stored('hr_expense', empty)).original_currency).toBeNull();
+  });
+
   it('a filer who got the HR position since then enters and sends nothing for the worker', async () => {
     const turned = await signUpPerson(verify, 'turned@worker-expenses.test', { name: 'turned', positions: ['hr_employee'] });
     expect((await employee({ user: turned.id })).status).toBe(201);
