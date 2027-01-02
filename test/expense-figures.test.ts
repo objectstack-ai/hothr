@@ -210,21 +210,35 @@ describe('the words in the rows', () => {
 });
 
 describe('the words of a question', () => {
+  /** The words that two measures share on purpose: they name both, and the platform says to ask. */
+  const APPROVAL = ['pending_amount', 'pending_report_count'];
+  const SHARED: Record<string, string[]> = {
+    等审批: APPROVAL, 等待审批: APPROVAL, 待审批: APPROVAL, 审批中: APPROVAL, 'waiting for approval': APPROVAL, 'awaiting approval': APPROVAL,
+    'pending approval': APPROVAL, 承認待ち: APPROVAL, 'pendientes de aprobación': APPROVAL,
+  };
   const found = (answer: Rec) => (answer.datasets as Rec[]).flatMap((d) => (d.matches ?? []).map((m: Rec) => String(m.member).replace(/^measures\./, '')));
   const catalogue = async (headers: Record<string, string>) =>
     ((await ask('zheng', 'list_datasets', {}, headers)).datasets as Rec[]).filter((d) => d.name === SPEND || d.name === PAYMENT).flatMap((d) => d.measures as Rec[]);
 
-  it('each label and further word finds exactly its own measure', async () => {
+  it('each label and further word finds exactly its own measure, or the two that share it', async () => {
     const wrong: unknown[] = [];
     for (const headers of [{}, { 'Accept-Language': 'zh-CN' }] as Record<string, string>[]) {
       const measures = await catalogue(headers);
       expect(measures.map((m) => m.name).sort()).toEqual(Object.keys(MEASURES).sort());
       await Promise.all(measures.flatMap((m) => [m.label, ...m.synonyms].map(async (term: string) => {
         const answer = await ask('zheng', 'list_datasets', { terms: [term] }, headers);
-        if (answer.nextStep?.decision !== 'one_measure' || found(answer).join() !== m.name) wrong.push([term, m.name, answer.nextStep?.decision, found(answer)]);
+        const [decision, expected] = SHARED[term] ? ['several_measures', SHARED[term]] : ['one_measure', [m.name]];
+        if (answer.nextStep?.decision !== decision || found(answer).sort().join() !== expected.join()) wrong.push([term, m.name, answer.nextStep?.decision, found(answer)]);
       })));
     }
     expect(wrong).toEqual([]);
+  });
+
+  it.each(Object.entries(SHARED))('%s names %j, in every language of the reader', async (term, expected) => {
+    for (const headers of [{}, { 'Accept-Language': 'zh-CN' }] as Record<string, string>[]) {
+      const answer = await ask('zheng', 'list_datasets', { terms: [term] }, headers);
+      expect([answer.nextStep?.decision, found(answer).sort()]).toEqual(['several_measures', expected]);
+    }
   });
 
   it.each(['ja-JP', 'es-ES'])('each label in %s finds exactly its own measure', async (language) => {

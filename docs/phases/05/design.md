@@ -73,7 +73,7 @@ writes the Japanese and Spanish ones, which say the same.
 - Counts: sum of `amount`, where `status` submitted
 - EN: Expenses on submitted reports that are not decided yet, whoever paid.
 - ZH: 已提交、还没批完的报销单上的费用合计，不论谁付。
-- Words: 审批中金额, 在审金额, pending amount, amount in approval
+- Words: 审批中金额, 在审金额, pending amount, amount in approval, 等审批, 等待审批, 待审批, 审批中, waiting for approval, awaiting approval, pending approval, 承認待ち, pendientes de aprobación
 
 A paid report leaves its expenses Approved, so paid and unpaid are both in.
 
@@ -117,7 +117,7 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 - Counts: number of reports, where `status` submitted
 - EN: Submitted reports that are not decided yet.
 - ZH: 已提交、还没批完的报销单张数。
-- Words: 待审批的报销单, 审批中的报销单, 等审批的报销单, pending reports
+- Words: 待审批的报销单, 审批中的报销单, 等审批的报销单, pending reports, 等审批, 等待审批, 待审批, 审批中, waiting for approval, awaiting approval, pending approval, 承認待ち, pendientes de aprobación, 等待审批的报销单, reports awaiting approval
 
 **`my_reimbursement_amount` · My Reimbursements · 我的报销金额**
 
@@ -131,7 +131,7 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 - Counts: sum of `reimbursable_amount`, where `owner_id` {current_user_id}, `status` approved
 - EN: What the company owes the person who asks, and nobody else: what they paid themselves on their own approved reports that are not marked paid.
 - ZH: 公司现在还欠提问者本人的钱，不含别人的：本人已批准、还没标记付款的报销单上自己垫付的部分。
-- Words: 没拿到的报销款, 没到账的报销款, 我没拿到的报销款, 我的待付款金额, owed to me, owe me, my unpaid reimbursements
+- Words: 没拿到的报销款, 没到账的报销款, 我没拿到的报销款, 我的待付款金额, owed to me, owe me, my unpaid reimbursements, 欠我, 没到账
 
 ### The splits
 
@@ -149,6 +149,9 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 
 The stored values of the category stay as they are. The label for no department is written for each language in the dataset itself, because the translation files
 cannot hold it. Within one dataset no word may belong to two members; the platform refuses it.
+
+**Words that two measures share on purpose.** "Waits for approval" says neither how many nor how much, so its words belong to the count and to the amount (#113). They are
+in two datasets, and the platform then says to ask which is meant.
 
 ### The department
 
@@ -305,7 +308,7 @@ only where the table names it. Whether 研发部 0 is mentioned never matters.
 
 1. *Numbers.* The demo company is set up in the test, and every cell of "Expected numbers" is asked through the MCP door as that person, on SQLite.
 2. *Words.* `list_datasets` is asked, without a language and with `zh-CN`, for each further word of each measure, and with each language for its own label. Each finds
-   exactly its own measure. The phrases of the questions give what this design was tried with: 待处理的报销, 被驳回的报销 and 报销预算 find no single measure and
+   exactly its own measure, and a word that two measures share finds exactly those two. The phrases of the questions give what this design was tried with: 待处理的报销, 被驳回的报销 and 报销预算 find no single measure and
    offer some, as 报销款 alone does, because it can be owed, paid or both; 预算 and 工资 find none and offer none.
 3. *The answer says who it is for.* The sums of 郑敏 carry `scope: all_records`, those of 周宁 and 林晓 `visible_to_you`. The split by department is left out of this
    test until [objectstack#47765](https://github.com/objectstack-ai/objectstack/issues/47765).
@@ -354,7 +357,8 @@ cover only the amounts they name.
 - Measures on travel requests, such as trips over their estimate, and on expense standards.
 - The total of a department for its manager, and sums that include the departments below.
 - Comparing with a budget. HotHR has none.
-- Asking in Japanese and Spanish: labels and descriptions are translated, but no further words are listed and no question is tested.
+- Asking in Japanese and Spanish: labels and descriptions are translated, and no question is tested. Of the further words only 承認待ち and pendientes de aprobación are
+  theirs; somebody who reads Japanese or Spanish has not seen them.
 
 ## The cards
 
