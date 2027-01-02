@@ -2,6 +2,45 @@
 
 ## 0.1.0
 
+HotHR is HR software for small and mid-size companies. This first version is about the money that people spend for work, and about one record for everybody who works for you. It runs on your own server with PostgreSQL, on ObjectStack 19.1.0, and needs no CRM, no ERP and no other app.
+
+**This is a preview version.** HotHR is still being developed. Try it, but do not run your business on it yet: nobody promises that your data survives an update.
+
+### What it does
+
+- **Trips.** An employee asks before the trip, with an estimate. Their manager decides, and the expenses are then held against the estimate.
+- **Expenses.** Everybody records what they spent, with the receipt, and sends it as one report. An expense without a receipt, or with a receipt number used before, is marked and not stopped.
+- **Approval.** The manager decides. From a total that you set, a Finance Manager decides too. Nobody approves their own, an administrator included.
+- **Payment back.** The Expense Accountant sees whom to pay, how much and to which bank account, and marks reports as paid. HotHR moves no money.
+- **Employee records**, for people with and without an account, by hand or from Excel. Private details and bank accounts are open only to those who need them.
+- **Workers without an account.** A colleague whom HR names files their expenses. Neither of the two approves, and the worker is the one who is paid.
+- **Figures and AI assistants.** Ten expense figures with one definition each. An assistant that you connect never sees more than the person who connected it. Signed in through the browser, it works with expenses, reports, trips and these figures, and reaches no employee record, private details, bank account or headcount ([objectstack#48389](https://github.com/objectstack-ai/objectstack/issues/48389)). With an API key, it reads and does what the owner of the key may.
+
+The app speaks English, Simplified Chinese, Japanese and Spanish. The manual is in English and Chinese.
+
+### What to set up
+
+1. [Install it](https://github.com/objectstack-ai/hothr/blob/main/apps/site/content/run/install.md). **Choose the currency there, before the first expense:** changing it later converts nothing.
+2. Give the positions: **Employee**, **Finance Manager**, **Expense Accountant**, **HR**. Without an Expense Accountant nobody can mark a report as paid. Give HR to somebody who neither approves nor pays expenses.
+3. Set the manager of each person. Without one, the Finance Managers decide.
+4. Set the total from which finance decides, in **HR Settings**. Until you do, it is 2,000 in your currency.
+5. Replace the six sample standards with your own, or untick **Active**.
+6. Set up the [nightly backup](https://github.com/objectstack-ai/hothr/blob/main/apps/site/content/run/backup.md), and copy it to another machine.
+
+### Known limits
+
+- **Receipts are not locked.** Whoever attached one can delete or replace it, also after the approval. Finance should keep a copy outside HotHR ([objectstack#47668](https://github.com/objectstack-ai/objectstack/issues/47668)).
+- **The ObjectStack cloud does not work yet.** Expenses and trips are saved there, and sending them is refused ([objectstack#48213](https://github.com/objectstack-ai/objectstack/issues/48213)). Use a server of your own.
+- **Installed as a package into an ObjectStack server that runs already**, HotHR doesn't start the services it needs. Unless that server has them, nobody is asked to approve ([objectstack#48202](https://github.com/objectstack-ai/objectstack/issues/48202)). Installed as under *Install it*, HotHR has them all.
+- **One currency, with at most two decimals.** An employee converts a foreign receipt by hand. Currencies with three decimals, such as the Kuwaiti dinar, are not supported. In yen, which has none, 10.50 is accepted all the same ([objectstack#48129](https://github.com/objectstack-ai/objectstack/issues/48129)).
+- **Several payments at once.** The window shows how many reports there are, and not their total ([#105](https://github.com/objectstack-ai/hothr/issues/105)).
+- **The Japanese and Spanish screens** are complete, and were not part of the acceptance.
+- **Leave**, and checklists for joining and leaving, come [later](https://github.com/objectstack-ai/hothr/blob/main/docs/ROADMAP.md). Payroll, social insurance, income tax, attendance devices, recruiting and performance reviews are left out on purpose.
+
+### Every single change
+
+What follows was written while HotHR was being built. *Before* and *this update* in it speak to whoever tried HotHR then; a new installation needs none of its steps. Where a later change altered an earlier one, what stands above holds.
+
 ### Minor Changes
 
 - 4f0e428: Approving and paying are two jobs now, and a Finance Manager is not asked twice about one report. **Give somebody the Expense Accountant position**: without it, nobody has the button **Mark as Paid**.
@@ -107,7 +146,7 @@
   - **My Expenses**, **My Reports** and **My Travel Requests** tell a new employee how to begin while they are empty.
   - Finance exports expenses, expense reports and travel requests **as Excel** (xlsx) or CSV.
 - e9ff32e: Travel and expenses: people record what they spent, send it on a report, their manager and finance approve it, and the expense accountant marks it paid. Travel requests, expense standards, a manual and four languages come with it. Give people the Employee, Finance Manager or Expense Accountant position, and set each person's manager.
-- 9be5841: Expense reports and travel requests: only the person who spent the money or travels submits them, and nobody approves their own. The approver reads what was sent to them and no longer edits it, a trip's Booking Reference included; once it is back in Draft they no longer open it. Every expense follows its report, and an expense deleted from a draft report is restored on no report. Paid On and Payment Reference are filled in by Mark as Paid only.
+- 9be5841: Expense reports and travel requests: only the person who spent the money or travels submits them, and nobody approves their own. The approver reads what was sent to them and does not edit it, a trip's Booking Reference included; once it is back in Draft they do not open it. Every expense follows its report, and an expense deleted from a draft report is restored on no report. Paid On and Payment Reference are filled in by Mark as Paid only.
 - b13a5bf: Workers without an account are paid back what they spent: the **Filer** whom HR names on the employee record files their expenses.
   
   - **Filing.** The filer finds the worker under **Employee Records**, in the list **Workers I File For**, and enters the expense on the worker's page under **Filed Expenses**. It says who it is **For**, which cannot be changed later. *Submit for Reimbursement* then makes one report per person, so the filer can send their own expenses and several workers' at once. A travel request takes only the filer's own expenses. An import can name the worker too.
@@ -159,7 +198,7 @@
   
   Three things follow from the same change:
   
-  - Somebody who changes or deletes an expense while one of these two buttons is submitting it is told that it is on a report. Before, the change could still go through on the report that was just sent.
+  - Somebody who changes or deletes an expense while one of these two buttons is submitting it is told that it is on a report.
   - Several expenses of one trip that are submitted separately at the same moment all go through. Before, one of them could fail and leave an empty Draft.
   - An action or flow of your own that moves an expense straight from one report to another is refused. Clear the expense's report first.
 - 0f31ea9: An expense report or a travel request that is submitted twice at the same moment, by a double click for example, now waits for one approval. The second click is refused with "Expense report … has already been submitted and is waiting for approval. Recall it to change it." Before, the approver was asked twice. This holds with PostgreSQL as the database.
@@ -167,8 +206,7 @@
   The same rule now covers what two people, or one person in two tabs, do to one report or travel request at once: the second action is judged on what the first one left.
   
   - **A Draft report that is submitted while its expense is deleted** is never sent empty. Either the expense stays on the sent report, or the submission is refused because the report has no expense.
-  - **A change that arrives just after the submission** is refused when it is to a field of the report or the travel request, such as its title or its estimate, or to an expense on the report. Before, it could go through on what was just sent, and could open a second approval.
-  - **Two things are still possible.** A leg that is added to a travel request at the same moment as its submission can still go through. And the owner can move a submitted report or travel request back to Draft until its approval has opened, a moment after the submission.
+  - **A change that arrives just after the submission** is refused when it is to a field of the report or the travel request, such as its title or its estimate, or to an expense on the report.
   - **A draft that is deleted in the moment it is submitted** stays, and the answer says so. This holds for an administrator too, who can still delete the submitted report afterwards, to repair.
   - **Mark as Paid** pressed twice at once keeps the first date and reference. The second one used to replace them.
   - **Two reports of one trip** can be corrected, deleted, submitted and marked as paid at the same moment. Before, one of the two could fail with a message about the database.
@@ -201,11 +239,11 @@
   - **Only a draft is given to another person.** A report or trip that was sent keeps its owner.
   - **A report is sent with its owner's expenses only.** A draft that is given to another person needs its expenses given to them too, and **Pay To** then names that person.
   
-  A report that already waits for its second approval during the update keeps the approvers it had. Recall it and submit it again to apply the new rule.
+  These rules hold for a report from its next submission on: recall one that waits during the update, and submit it again.
 - 23e4a5f: HotHR is under the standard AGPL-3.0-only licence, without additional permissions. The HotHR Exception, which allowed a company to run a changed HotHR without offering its source to the people who use it, is gone. The app itself does not change.
 - 217b50d: **Cancel Trip** is refused once an expense report of the trip is paid, and the message names **Close Trip**. So no traveler cancels a trip that money was already paid for. A trip without a paid report is cancelled as before, and a trip that was cancelled before this version stays as it is.
   
-  A leg that is added, changed or removed in the moment a travel request is submitted is now either part of what the approver gets, or refused. Before, a submitted request could still gain a leg that its approver had not been sent.
+  A leg that is added, changed or removed in the moment a travel request is submitted is either part of what the approver gets, or refused.
   
   The message of **Submit for a Trip** says that a closed travel request can be reported against, too, and the manual says what **Cancel Trip** and **Close Trip** set a request to.
 - 09f684e: An expense report on a cancelled trip now says **Trip Cancelled**: on its page, on the approval page, in the window of **Mark as Paid**, and on a computer in the list **Reports to Pay**. Nothing is refused, because a cancelled trip can have real costs, such as a ticket that is not refunded: a report that was made before the trip was cancelled is sent, approved and paid as before, also one that was recalled and is sent again. The sign means that none of the trip's reports was paid when it was cancelled. A new report still cannot name a cancelled trip.

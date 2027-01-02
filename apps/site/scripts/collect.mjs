@@ -60,9 +60,9 @@ rmSync(out, { recursive: true, force: true });
 const addresses = new Set();
 const written = [];
 const addressOf = (path) => `/docs/${path.replace(/\([^)]+\)\//, '').replace(/\.md$/, '')}`.replace(/\/index$/, '');
-/** Files on GitHub are those of the version described. The newest roadmap is the one to read. */
+/** Files on GitHub are those of the version described. The newest roadmap is the one to read, and the notes of the newest version. */
 const pinned = (text) =>
-  text.replace(/(https:\/\/github\.com\/objectstack-ai\/hothr\/(?:blob|tree)\/)main\/(?!docs\/ROADMAP\.md)/g, (whole, start) => (released ? `${start}${tag}/` : whole));
+  text.replace(/(https:\/\/github\.com\/objectstack-ai\/hothr\/(?:blob|tree)\/)main\/(?!docs\/ROADMAP\.md|CHANGELOG\.md)/g, (whole, start) => (released ? `${start}${tag}/` : whole));
 /** `english` and `chinese` are each a text and the file it comes from. */
 const publish = (path, english, chinese) => {
   addresses.add(addressOf(path));
@@ -208,6 +208,13 @@ page('make', 'change', 'Change HotHR', 'How to check a change, and where the rul
 
 // ── Pages of the site itself ────────────────────────────────────────────────
 const own = (path) => ({ text: read(`${texts}/${path}`), from: `${texts}/${path}` });
+// Whoever installs or updates gets the version that the page describes.
+for (const [file, command] of [['run/install', `git clone --branch ${tag} `], ['run/update', `git checkout ${tag}\n`], ['make/update-changed', `git merge ${tag}\n`]])
+  for (const path of [`${texts}/${file}.md`, `${texts}/${file}.zh.md`]) {
+    const text = read(path);
+    const other = text.match(/\bv\d+\.\d+\.\d+/g)?.find((named) => named !== tag);
+    if (other || !text.includes(command) || !text.includes(` ${version}`)) fail(`${path} does not name the version ${version}${other ? `, but ${other}` : ''}. It needs "${command.trim()}", and ${version} in the sentences`);
+  }
 pair('(start)/index.md', own('index.md'), 'index.zh.md', true);
 /** The pages of a folder of content/ in the order of the menu. A page that is new here is not in the released version yet. Those in `short` have an address without the folder. */
 const menu = (folder, names, short = []) => {

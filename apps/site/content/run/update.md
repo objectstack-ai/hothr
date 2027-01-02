@@ -1,24 +1,25 @@
 ---
 title: Update
-description: Move HotHR to a newer state, with a backup first.
+description: Move HotHR to a newer version, with a backup first.
 ---
 
-⚠️ HotHR is a preview version, and nobody promises that your data survives an update. No version is released yet, so an update takes the newest state of
-the development, the branch `main`, as the [installation](/docs/install) did.
+⚠️ HotHR is a preview version, and nobody promises that your data survives an update. This page leads from any older version, or a state from before the
+first one, to 0.1.0, the version that this page describes.
 
-⚠️ **Did you change HotHR yourself**, in its code? Then first read [Update a HotHR That You Changed](/docs/make/update-changed). The commands below bring our state without your
+⚠️ **Did you change HotHR yourself**, in its code? Then first read [Update a HotHR That You Changed](/docs/make/update-changed). The commands below bring our version without your
 changes, or stop.
 
 Do it when nobody works in HotHR: it is away for some minutes.
 
-1. Look at what is new. This lists the changes since your last update:
+1. Look which version you have, and which there are. In place of a version, letters and numbers alone mean a state from before 0.1.0:
 
    ```bash
-   sudo -iu hothr git -C app fetch
-   sudo -iu hothr git -C app log --oneline HEAD..origin/main
+   sudo -iu hothr git -C app fetch --tags
+   sudo -iu hothr git -C app describe --tags --always
+   sudo -iu hothr git -C app tag --list 'v*' --sort=-version:refname
    ```
 
-   What they mean for you, and what you have to do after the update, is in the notes in [`.changeset`](https://github.com/objectstack-ai/hothr/tree/main/.changeset), one file for each change.
+   What is new in each, and what you have to do after the update, is in the [notes](https://github.com/objectstack-ai/hothr/blob/main/CHANGELOG.md). Read those of every version after yours.
 2. Stop HotHR and make a backup. This needs the program of [Back Up and Restore](/docs/run/backup): set it up first if you have not. The last command has to say *Backup written*, with the time of now:
 
    ```bash
@@ -33,20 +34,19 @@ Do it when nobody works in HotHR: it is away for some minutes.
    sudo -iu hothr
    ```
 
-4. Get the new state and build it:
+4. Get the new version and build it:
 
    ```bash
    cd app
-   git checkout main
-   git pull --ff-only
+   git checkout v0.1.0
    pnpm install --frozen-lockfile
    pnpm build
    ```
 
-   Does `git pull` stop, with *Not possible to fast-forward* or *would be overwritten by merge*? Then there are changes of your own on this server. HotHR is still in its old state: start it
-   again with step 5, and go on with [Update a HotHR That You Changed](/docs/make/update-changed).
+   Does `git checkout` stop, with *would be overwritten by checkout*? Then there are changes of your own on this server. HotHR is still in its old state: start it
+   again with step 5, and go on with [Update a HotHR That You Changed](/docs/make/update-changed). The same holds when it lists files with an `M` in front; but then go back first, with `git checkout -`.
 
-   Near the end stands *Build complete*. If it does not, do not start HotHR: go back to the old state, as below.
+   Near the end stands *Build complete*. If it does not, do not start HotHR: go back to the old version, as below.
 
    If you installed HotHR before January 3, 2027, a line is missing in its settings that gives each step [two seconds](/docs/install). This adds it, and changes nothing when it is there:
 
@@ -65,5 +65,5 @@ Do it when nobody works in HotHR: it is away for some minutes.
 
 6. After about a quarter of a minute, sign in, and look at an expense report and at the receipt of one of its expenses.
 
-If the new state does not work, go back to the old one with the backup: see [Go Back on the Same Machine](/docs/run/backup#go-back-on-the-same-machine).
-⛔ Not by starting the old state on the database that the new one has changed.
+If the new version does not work, go back to the old one with the backup: see [Go Back on the Same Machine](/docs/run/backup#go-back-on-the-same-machine).
+⛔ Not by starting the old version on the database that the new one has changed.

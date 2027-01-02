@@ -6,6 +6,8 @@ no CRM or ERP needed.
 > **This is a preview version.** HotHR is still being developed. Try it, but do not run your business on it yet: nobody promises that your data
 > survives an update.
 
+What is in each version, what to set up and what it cannot do yet: [the notes](CHANGELOG.md).
+
 ## What it does today
 
 - **Expenses**: record what you spent, with the receipt, who paid and the merchant.
