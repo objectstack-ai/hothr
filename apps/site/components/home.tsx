@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
+import { LanguageSelect } from 'fumadocs-ui/layouts/shared/slots/language-select';
+import { Languages } from 'lucide-react';
 import type { HomeText } from '@/lib/home/en';
 import { sizeOf } from '@/lib/image';
 import { baseOptions } from '@/lib/layout';
@@ -22,18 +24,14 @@ export function Home({ text }: { text: HomeText }) {
   const Screen = ({ name, alt }: { name: string; alt: string }) => (
     <img className="screen" src={`/images/${text.images}${name}`} alt={alt} {...sizeOf(text.images + name)} loading="lazy" />
   );
-  const otherLanguage = <Link href={other.url} hrefLang={other.lang} lang={other.lang}>{other.name}</Link>;
   return (
     <HomeLayout
       {...baseOptions}
-      // The other language is a link, which a search engine can follow.
-      i18n={false}
-      // On a phone the links are in a closed menu, so the other language stands beside the name.
-      nav={{ ...baseOptions.nav, url, children: <span className="ms-4 text-sm text-fd-muted-foreground sm:hidden">{otherLanguage}</span> }}
+      // On a phone the button for the language would be in the closed menu only, so it stands beside the search too.
+      nav={{ ...baseOptions.nav, url, children: <div className="flex flex-1 justify-end sm:hidden"><LanguageSelect className="p-2"><Languages className="size-4.5" /></LanguageSelect></div> }}
       links={[
         { text: text.nav.docs, url: docs },
         { text: text.nav.roadmap, url: `${url}#roadmap` },
-        { text: <span lang={other.lang}>{other.name}</span>, url: other.url, on: 'nav' },
       ]}
     >
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 text-[17px] leading-relaxed">
@@ -193,7 +191,8 @@ export function Home({ text }: { text: HomeText }) {
           <Link href={docs}>{text.nav.docs}</Link>
           <a href={site.github}>GitHub</a>
           <a href={`${site.github}/issues`}>{footer.tell}</a>
-          {otherLanguage}
+          {/* A search engine follows a link, and no button. */}
+          <Link href={other.url} hrefLang={other.lang} lang={other.lang}>{other.name}</Link>
           <a href="https://objectstack.ai" className="md:ml-auto">{footer.platform}</a>
         </div>
       </footer>
