@@ -18,7 +18,7 @@ What is in each version, what to set up and what it cannot do yet: [the notes](C
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-7c3aed)](LICENSE)
 [![Built on ObjectStack](https://img.shields.io/badge/built%20on-ObjectStack-7c3aed)](https://objectstack.ai)
 
-[What it does today](#what-it-does-today) · [Run it](#run-it) · [Install it](#install-it-for-your-company) · [Change it](#check-a-change) · [Roadmap](docs/ROADMAP.md)
+[hothr.ai](https://hothr.ai) · [Documentation](https://hothr.ai/docs) · [What it does today](#what-it-does-today) · [Run it](#run-it) · [Install it](#install-it-for-your-company) · [Change it](#check-a-change) · [Roadmap](docs/ROADMAP.md)
 
 ![An expense report of 2,176.00 for a trip, marked as paid, with its four expenses](docs/images/report-paid.png)
 
@@ -54,8 +54,8 @@ Leave, and checklists for joining and leaving: see the
 ## Install it for your company
 
 HotHR runs on a Linux server of your own, with its own PostgreSQL. The server needs systemd, 4 GB of memory and 5 GB of free disk, and you need its
-administrator rights. It is a preview version, so try it there, and do not run your business on it yet. The [installation page](apps/site/content/run/install.md)
-has every step; then set up the [backup](apps/site/content/run/backup.md), and read how to [update](apps/site/content/run/update.md) when a new version is in
+administrator rights. It is a preview version, so try it there, and do not run your business on it yet. The [installation page](https://hothr.ai/docs/install)
+has every step; then set up the [backup](https://hothr.ai/docs/run/backup), and read how to [update](https://hothr.ai/docs/run/update) when a new version is in
 [Releases](https://github.com/objectstack-ai/hothr/releases).
 
 ## Run it
