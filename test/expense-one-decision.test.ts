@@ -315,14 +315,14 @@ describe('the finance step follows', () => {
     await financeFollows(id, manager, other);
   });
 
-  // The platform answers the latest line of the request first, so the approval is found even by a flow that
-  // asks for any line. The comment is dated ahead, as by a second server whose clock is fast.
-  it('after an ordinary manager, when a comment of a Finance Manager is the latest line', async () => {
+  // A flow that asks for any line of the request gets whichever the database answers first. In the order
+  // of the index SQLite reads, a line without a step stands before the approval, so it is the one written here.
+  it('after an ordinary manager, when a Finance Manager commented on the request', async () => {
     await financeManagers(finance);
     await setManager(spender, manager);
     const id = await submit(spender);
     const { id: request_id, organization_id } = await pending(id);
-    await verify.seed('sys_approval_action', [{ request_id, organization_id, action: 'comment', actor_id: finance.id, comment: 'Looks fine.', created_at: inDays(1) }]);
+    await verify.seed('sys_approval_action', [{ request_id, organization_id, action: 'comment', actor_id: finance.id, comment: 'Looks fine.' }]);
     await act(manager, id, 'approve');
     await financeFollows(id, manager, finance);
   });
