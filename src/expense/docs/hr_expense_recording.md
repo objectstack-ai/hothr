@@ -184,9 +184,12 @@ it, until it is sent to them again.
   when the report is sent again; the old words stay in the history, and the next
   approval page shows them as the earlier value.
 - **Status** moves with the buttons and the approval; nobody picks it from a list, an
-  administrator included. **Back to Draft** is also there for a submitted report
-  whose approval did not open, so that nobody was asked: choose it, then
-  **Submit** again. Once the approval is open, **Recall** is the way back.
+  administrator included. Once the approval is open, **Recall** is the way back.
+- **When an approval was interrupted**, for example because the server stopped as you submitted or
+  as somebody approved, it does not finish. Within about ten minutes the report goes back to **Draft**
+  by itself, and you get a notice: open it and choose **Submit** again. You can also choose **Back to Draft** yourself,
+  once five minutes have passed since the last change. Until then, and while an approval is being
+  decided, the report stays as it is.
 
 Only a draft report can be deleted. Its expenses stay, free to be submitted
 again. An expense deleted from a draft report leaves the report: restored from

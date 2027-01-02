@@ -111,6 +111,8 @@ export const esES: TranslationData = {
             approved: { message: 'El informe de gastos {{name}} está aprobado, así que ya no se puede cambiar. Un contable de gastos lo marca como pagado.' },
             paid: { message: 'El informe de gastos {{name}} está pagado, así que ya no se puede cambiar.' },
             in_review: { message: 'El informe de gastos {{name}} ya se envió y espera aprobación. Recupéralo para cambiarlo.' },
+            not_asked: { message: 'El informe de gastos {{name}} se envió, pero su aprobación no está en curso. Elige Volver a Borrador para cambiarlo y envíalo de nuevo.' },
+            under_way: { message: 'El informe de gastos {{name}} se acaba de enviar o decidir, así que no volvió a Borrador. Ábrelo de nuevo dentro de cinco minutos.' },
             moved: { message: 'El informe de gastos {{name}} cambió entretanto, así que no se guardó nada. Ábrelo de nuevo para ver su estado.' },
             delete: { message: 'Solo se puede eliminar un informe de gastos en Borrador. El informe {{name}} ya se envió.' },
             delete_approved: { message: 'El informe de gastos {{name}} está aprobado, así que no se puede eliminar: un informe aprobado o pagado se conserva en el registro.' },
@@ -132,6 +134,8 @@ export const esES: TranslationData = {
           message: 'Esta solicitud de viaje cambió entretanto, así que no se guardó nada. Ábrela de nuevo para ver su estado.',
           reasons: {
             in_review: { message: 'La solicitud de viaje {{name}} ya se envió y espera aprobación. Recupérala para cambiarla.' },
+            not_asked: { message: 'La solicitud de viaje {{name}} se envió, pero su aprobación no está en curso. Elige Volver a Borrador para cambiarla y envíala de nuevo.' },
+            under_way: { message: 'La solicitud de viaje {{name}} se acaba de enviar o decidir, así que no volvió a Borrador. Ábrela de nuevo dentro de cinco minutos.' },
             moved: { message: 'La solicitud de viaje {{name}} cambió entretanto, así que no se guardó nada. Ábrela de nuevo para ver su estado.' },
             paid: { message: 'La solicitud de viaje {{name}} tiene un informe de gastos ya pagado, así que no se puede cancelar. Para terminar el viaje, usa Cerrar viaje.' },
           },
