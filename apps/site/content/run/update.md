@@ -41,6 +41,12 @@ Do it when nobody works in HotHR: it is away for some minutes.
    ```
 
    Near the end stands *Build complete*. If it does not, do not start HotHR: go back to the old state, as below.
+
+   If you installed HotHR before January 3, 2027, a line is missing in its settings that gives each step [two seconds](/docs/install). This adds it, and changes nothing when it is there:
+
+   ```bash
+   grep -q '^OS_SANDBOX_HOOK_TIMEOUT_MS=' .env || printf '\nOS_SANDBOX_HOOK_TIMEOUT_MS=2000\n' >> .env
+   ```
 5. Start it:
 
    ```bash

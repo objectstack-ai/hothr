@@ -11,6 +11,7 @@ import { BOOT, signUpPerson, type Person } from './helpers/verify-stack';
  *
  * Its people, its four expenses and its steps 1 to 7 in their order. The numbers
  * are the design's. Sam and Ana have no account, and Mark is the manager of both.
+ * Its dates are a month earlier here, because an expense dated in the future is refused (#147).
  */
 type Rec = Record<string, any>;
 interface Answer { status: number; body: Rec }
@@ -92,9 +93,9 @@ beforeAll(async () => {
 }, 120_000);
 
 it('1: Mark submits three expenses once: 64.00 for himself and 60.50 for Sam, both to Omar', async () => {
-  const train = await expense('Mark', null, 'Train to the supplier', '2027-01-11', 64);
-  const gloves = await expense('Mark', 'Sam', 'Work gloves', '2027-01-12', 18.5);
-  const bus = await expense('Mark', 'Sam', 'Bus to the site', '2027-01-13', 42);
+  const train = await expense('Mark', null, 'Train to the supplier', '2026-12-11', 64);
+  const gloves = await expense('Mark', 'Sam', 'Work gloves', '2026-12-12', 18.5);
+  const bus = await expense('Mark', 'Sam', 'Bus to the site', '2026-12-13', 42);
   const sent = await submit('Mark', [train, gloves, bus]);
   expect([sent.status, sent.body.data?.count]).toEqual([200, 2]);
   [report.Mark, report.Sam] = [await reportOf(train), await reportOf(gloves)];
@@ -106,12 +107,12 @@ it('1: Mark submits three expenses once: 64.00 for himself and 60.50 for Sam, bo
 
 it('4: Mark does not approve Sam\'s report, nor enter for Ana; Dana files for nobody', async () => {
   expect(await approve('Mark', report.Sam!)).toBe(403);
-  expect((await enter('Mark', 'Ana', 'Taxi', '2027-01-12', 5)).status).toBe(403);
+  expect((await enter('Mark', 'Ana', 'Taxi', '2026-12-12', 5)).status).toBe(403);
   expect((await call('Dana', 'PATCH', `/data/hr_employee/${record.Tom}`, { expense_filer: who.Dana!.id })).status).toBe(403);
 });
 
 it('2: Ana\'s hotel of 2,300.00 goes to Mark, then to Omar', async () => {
-  const hotel = await expense('Li', 'Ana', 'Hotel, three weeks at the site', '2027-01-08', 2300);
+  const hotel = await expense('Li', 'Ana', 'Hotel, three weeks at the site', '2026-12-08', 2300);
   expect((await submit('Li', [hotel])).status).toBe(200);
   report.Ana = await reportOf(hotel);
   expect(await asked(report.Ana)).toEqual(['Mark']);
@@ -139,8 +140,8 @@ it('the figures by person and Filed For keep apart what Mark spent, Sam\'s under
 });
 
 it('5: Sam gets an account: the report of 30.00 goes on, the draft of 12.00 is deleted and entered by Sam', async () => {
-  const draft = await expense('Mark', 'Sam', 'Tape', '2027-01-14', 12);
-  const waiting = await expense('Mark', 'Sam', 'Helmet', '2027-01-14', 30);
+  const draft = await expense('Mark', 'Sam', 'Tape', '2026-12-14', 12);
+  const waiting = await expense('Mark', 'Sam', 'Helmet', '2026-12-14', 30);
   expect((await submit('Mark', [waiting])).status).toBe(200);
   expect(await filesFor('Mark')).toEqual(['Sam']);
   who.Sam = await signUpPerson(verify, 'sam@phase-3.test', { name: 'Sam', positions: ['hr_employee'] });
@@ -150,7 +151,7 @@ it('5: Sam gets an account: the report of 30.00 goes on, the draft of 12.00 is d
   expect(await approve('Omar', await reportOf(waiting))).toBe(200);
   expect(await stored('hr_expense_report', await reportOf(waiting))).toMatchObject({ status: 'approved', pay_to: 'Sam' });
   await ok('Mark', 'DELETE', `/data/hr_expense/${draft}`);
-  expect((await submit('Sam', [await expense('Sam', null, 'Tape', '2027-01-14', 12)])).status).toBe(200);
+  expect((await submit('Sam', [await expense('Sam', null, 'Tape', '2026-12-14', 12)])).status).toBe(200);
   expect(await filesFor('Mark')).toEqual([]);
   const seen = (await ok('Sam', 'GET', '/data/hr_expense')).records as Rec[];
   expect(seen.map((r) => r.name), 'and does not see what was filed for them').toEqual(['Tape']);
@@ -160,13 +161,13 @@ it('6: Dana names Ruth for Ana: Li still reads the report, enters none and does 
   await ok('Dana', 'PATCH', `/data/hr_employee/${record.Ana}`, { expense_filer: who.Ruth!.id });
   await settle();
   expect((await ok('Li', 'GET', `/data/hr_expense_report/${report.Ana}`)).record.total_amount).toBe(2300);
-  expect((await enter('Li', 'Ana', 'Taxi', '2027-01-15', 5)).status).toBe(403);
+  expect((await enter('Li', 'Ana', 'Taxi', '2026-12-15', 5)).status).toBe(403);
   expect((await call('Li', 'GET', `/data/hr_employee/${record.Ana}`)).status).toBe(404);
 });
 
 it('7: Mark is switched off: a new report of Ruth for Ana goes to the finance managers at once', async () => {
   await ok('Admin', 'POST', '/auth/admin/ban-user', { userId: who.Mark!.id });
-  const taxi = await expense('Ruth', 'Ana', 'Taxi', '2027-01-15', 5);
+  const taxi = await expense('Ruth', 'Ana', 'Taxi', '2026-12-15', 5);
   expect((await submit('Ruth', [taxi])).status).toBe(200);
   expect(await asked(await reportOf(taxi))).toEqual(['Omar']);
 });

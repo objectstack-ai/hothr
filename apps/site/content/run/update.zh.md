@@ -40,6 +40,12 @@ description: 先做备份，再把 HotHR 更新到最新状态。
    ```
 
    快结束时会显示 *Build complete*。如果没有，请不要启动 HotHR，而是按下面的说明退回原来的状态。
+
+   如果你是在 2027 年 1 月 3 日之前安装的，设置里还缺一行，它让[每一步有两秒](/zh-Hans/docs/install)。下面的命令会补上这一行；已经有的话，什么也不会改：
+
+   ```bash
+   grep -q '^OS_SANDBOX_HOOK_TIMEOUT_MS=' .env || printf '\nOS_SANDBOX_HOOK_TIMEOUT_MS=2000\n' >> .env
+   ```
 5. 启动：
 
    ```bash

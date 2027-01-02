@@ -73,6 +73,7 @@ OS_AUTH_SECRET=$(openssl rand -hex 32)
 OS_SECRET_KEY=$(openssl rand -hex 32)
 OS_BASE_URL=http://localhost:4010
 OS_LOCALIZATION_CURRENCY=USD
+OS_SANDBOX_HOOK_TIMEOUT_MS=2000
 END
 )
 ```
@@ -80,6 +81,8 @@ END
 - **Create the secrets once** and keep the file `.env`. Do not run this command again: new secrets no longer open what is stored encrypted in the existing database.
 - **The address.** People can sign in only at the address in `OS_BASE_URL`. If they will use another one than `http://localhost:4010`, such as
   `http://hr.example.internal:4010`, write it there now, with `nano .env`. When you work on other computers than the server itself, that is always so.
+- **Two seconds for each step.** `OS_SANDBOX_HOOK_TIMEOUT_MS=2000` gives a step that HotHR does by itself, such as setting the expenses of a recalled report back
+  to Draft, two seconds. Without it the limit is a quarter of a second, and a busy server can cut a step off in the middle.
 - **Only for development:** ⚠️ never run `pnpm dev` in this directory. It starts HotHR with an administrator whose password is public.
 
 Build HotHR, which takes less than a minute, and go back to your own user. Near the end stands *Build complete*. The advice after it, to run `os deploy`, is for developers.

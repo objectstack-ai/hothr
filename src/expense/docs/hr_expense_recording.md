@@ -28,9 +28,14 @@ Open **Expenses** in the **HR** app, which shows **My Expenses**, and choose **N
 **Paid By** and, if you like, the **Merchant** and the **Receipt Number**.
 Attach the receipt in the **Attachments** tab.
 
-- **Amount** has at most two decimals. The form and the list round what you type:
+- **Date** is the day the money was spent, and can't be in the future. For something paid in
+  advance, such as a hotel, enter the day you paid. HotHR doesn't know your time zone, so it
+  takes a date once that day has begun somewhere in the world.
+- **Amount** can't be 0; the smallest is 0.01. It has at most two decimals. The form and the list round what you type:
   10.999 becomes 11.00. An import, or another program, that sends 10.999 is refused.
   The amount is in your organization's currency, and it is what is paid back.
+- An older expense with an amount of 0 or a date in the future stays as it is, and you can still
+  change the rest of it and submit it. Correct it before you do.
 - **Original Amount** and **Original Currency** are for a receipt in another currency:
   12.50 and EUR, beside an **Amount** of 13.60. You work out the **Amount** yourself;
   HotHR has no exchange rates. The form starts with your organization's currency, so
