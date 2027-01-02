@@ -9,7 +9,7 @@ The home page and the documentation of HotHR. Next.js and Fumadocs build it into
 cd apps/site
 pnpm install
 pnpm dev      # http://localhost:4013, with the texts as they stand here
-pnpm build && pnpm check   # builds the texts of this directory and follows every link, then builds what would be published
+pnpm build && pnpm check   # what CI runs, as the check Website: builds the texts of this directory and follows every link, then builds what would be published
 pnpm preview  # http://localhost:4114, the built files as Cloudflare serves them
 ```
 
@@ -31,7 +31,9 @@ a link leads nowhere or a file no longer has the shape it reads.
 | The first change; connecting another system | `content/make/first-change.md`, `api.md` | `first-change.zh.md`, `api.zh.md` |
 | The home page | `lib/home/en.tsx` | `lib/home/zh.tsx` |
 
-- **Every page is there in both languages**, and whoever changes one changes both. A page without its Chinese one stops the build.
+- **Every page is there in both languages**, and whoever changes one changes both. A page without its Chinese one stops the build, and
+  `scripts/check-chinese-pages.sh` fails in *Verify* when a pull request changes the English alone. When the Chinese needs no change, a commit message
+  says why: `Chinese-Unchanged: src/expense/docs/hr_expense_recording.zh.md (a typo in the English)`.
 - A new page of the manual, or a new module with its book, needs no change here. Its address follows its name: `hr_expense_travel_request.md` is
   `/docs/expense/travel-request`. Whoever renames a page adds a line for each language to `public/_redirects`.
 - Pages for whoever runs the server go to `content/run/`, those for whoever changes HotHR to `content/make/`. `areas` in `scripts/collect.mjs` says where
@@ -50,3 +52,36 @@ The home page, the notice and the code of the site always come from `main`.
 A mistake in a page of a released version is corrected on `main`. When it should not wait for the next release, `corrections.json` names it, under the version: the full
 commit that has the right text, and the files or sections of the README to take from it, such as
 `{ "0.1.0": { "<commit>": ["README.md#Run it", "src/expense/docs"] } }`.
+
+## Publishing
+
+Cloudflare serves the files at hothr.ai; `wrangler.jsonc` and `public/_headers` say how. ⛔ Nothing about the website is set in the dashboard of
+Cloudflare: a change there is a pull request here. The workflow *Publish the website* (`.github/workflows/publish-website.yml`) builds `main`, checks it
+and uploads it. It runs only when somebody starts it.
+
+**Who decides:** the product owner, each time, until they say otherwise. The workflow does not check that.
+
+1. **Look at what goes live.** These commands work in every directory of the repository:
+
+   ```bash
+   shows=(:/apps/site :/README.md :/docs/ROADMAP.md :/package.json ':/src/*/docs' ':/src/*/books' ':/src/*/translations/zh-CN.ts')
+   repo=repos/objectstack-ai/hothr
+   git fetch origin main && looked=$(git rev-parse origin/main)
+   live=$(gh api "$repo/actions/workflows/publish-website.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
+   git log --oneline $live..$looked -- "${shows[@]}"      # 1. what goes live
+   gh api "$repo/commits/$looked/check-runs" --jq '.check_runs[] | "\(.name): \(.conclusion)"'      # 2. its checks
+   ```
+
+   The first names the pull requests that go live, and the product owner hears which. Before the first publication `live` is empty: then look at the whole
+   site, with `pnpm build && pnpm preview`. The second has to say `success` for *Verify* and *Website*. From the first release on, a change of the
+   manual, of `content/` or of a section of the README goes live only with the next release, or when `corrections.json` names it. When there is a release
+   among them, look first that its tag exists.
+2. **Start it:** `gh workflow run publish-website.yml --ref main`, or the button *Run workflow* under Actions. It takes `main` as it is at that
+   moment, so compare the commit of the run with `$looked` at once. When they differ, look at what came in between in the same way, or cancel the
+   run. Then wait until it is green.
+3. **Look at the website:** the home page in both languages, each changed page under `/docs` and `/zh-Hans/docs`, and the old address of each page that
+   moved. A new address takes about a minute to reach every server: look again before you call a 404 a fault.
+
+It reads `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token made from the template *Edit Cloudflare Workers* and limited to this
+one account and to hothr.ai. Both belong to the environment `website` of the repository (Settings, Environments), whose *Deployment
+branches* allow `main` alone. ⛔ Not to the secrets of the repository: a workflow on any branch can read those.
