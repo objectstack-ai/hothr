@@ -1,7 +1,7 @@
 # Phase 2: acceptance
 
-**Passed.** Every cell of the table of rights and every step of the worked example gave the result of the [design](https://github.com/objectstack-ai/hothr/blob/claude/project-thread-2evrr2/docs/phases/02/design.md), with the differences
-that the product owner or a card decided later. Two small faults in words and layout are listed under *What is not as it should be*; neither changes
+**Passed.** Every cell of the table of rights and every step of the worked example gave the result of the [design](https://github.com/objectstack-ai/hothr/blob/06b0b7ec376ae6be12c76996e4593ee0e5a5391b/docs/phases/02/design.md), with the differences
+that the product owner or a card decided later. The small faults that were found are listed under *What is not as it should be*; none changes
 what somebody sees or can do.
 
 Tried on 2027-01-01 by a session that built nothing of this phase, for [#43](https://github.com/objectstack-ai/hothr/issues/43).
@@ -55,7 +55,7 @@ and on a phone.
 | An employee's own private details | the address, the phone and the two emergency fields are saved; document type, document number, date of birth, reason for leaving and employee are refused |
 | HR | creates, changes and deletes all three; their own bank account, their own **Account** and the deletion of their own record are refused |
 | Administrator | creates, changes and deletes employees and private details, except the document number; of a bank account, deletes it and nothing else |
-| Everybody else | creates, changes and deletes nothing of these three |
+| Everybody else | creates, changes and deletes nothing of these three, apart from those four fields |
 | Export | employees: HR only. Private details and bank accounts: nobody |
 | Expenses, reports, travel requests | HR reads only their own; the manager the report that was sent to them; finance all |
 | A second bank account, moving one to another employee | refused |
@@ -76,6 +76,9 @@ and on a phone.
 | Contracts Ending, for HR | Li, then Ana; only Li once Ana has left | the same |
 | Headcount over MCP | 7 for HR, 4 for Mark, 1 for Li | 7, 4, 1; also 7 for finance and the administrator, 0 for somebody from outside |
 | By department | Office 3, Workshop 3, Sales 1 | the same |
+
+The headcount was asked after step 7, once Li and Sam had been given back to Mark and Sam had been put in Workshop. The figures for finance, the
+administrator and somebody from outside were asked just before that, when Mark's was 2, as it should be with Li and Sam at Omar's.
 
 ## The worked example, step by step
 
@@ -102,7 +105,7 @@ home page it leads to the employee's record.
   the row in the file, with the reason. 19 were created and 1 was skipped.
 - **Export:** HR's Excel file of All Employees held the 8 rows of the list.
 - **Nightly check:** Li's manager and department were made wrong in the database. At 20:00 UTC the server's own clock started the check; both were right
-  again, and Mark read Li's record again.
+  again. This ran with Li given back to Mark after step 1, and Mark read Li's record again.
 - **Undo:** a deleted bank account came back with *Undo*. HR opens the recycle bin at the address the manual gives.
 - **Manual:** both pages opened in English and Chinese, on a computer and on a phone, where nothing is wider than the screen. On a computer, the
   question mark leads to them.
@@ -119,13 +122,19 @@ home page it leads to the employee's record.
 
 - The edit forms draw a line *Owner*, which the design leaves out. On private details this is [#73](https://github.com/objectstack-ai/hothr/issues/73), which
   waits for [objectstack#48021](https://github.com/objectstack-ai/objectstack/issues/48021); the form of the employee has the line too.
+- From the product owner's acceptance: [#81](https://github.com/objectstack-ai/hothr/issues/81) has four small things. An administrator who enters a bank
+  account is refused in the platform's words, a change of *Status* asks about a "stage", the column *Status* is cut off at 1280, and the manual does not
+  say that bank accounts can be imported. [#80](https://github.com/objectstack-ai/hothr/issues/80): four rules hold, and the two main test files would not
+  notice if they were taken out. For the platform: objectstack
+  [#48102](https://github.com/objectstack-ai/objectstack/issues/48102), [#48103](https://github.com/objectstack-ai/objectstack/issues/48103) and
+  [#48104](https://github.com/objectstack-ai/objectstack/issues/48104).
 - HR who deletes their own employee record is refused, as designed, but the sentence speaks of **Account** and not of deleting: [#82](https://github.com/objectstack-ai/hothr/issues/82).
 
 ## What was not verified
 
 - The Docker image, `docker-compose.yml` and PostgreSQL 17, which it names.
 - An update of an installation that has data; backup and restore.
-- A user who is deleted: the app and its API offer no way to do it, so only the test of the repository covers it.
+- A user who is deleted: not tried here; a test of the repository covers what happens to the record.
 - An assistant: the MCP tools were called by a script. No AI model and no client application was used.
 - Notices by email. Japanese and Spanish on the screen.
 - Safari, Firefox and a real phone.
