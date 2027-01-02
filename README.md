@@ -33,7 +33,7 @@ What is in each version, what to set up and what it cannot do yet: [the notes](C
 - **Expense standards**: the company's limits, kept by finance. They are advice and block nothing.
 - **Employee records**: one for everybody who works for the company, with or without an account, with private details and a bank account that only
   the person, HR and, for the bank account, the expense accountant see; an administrator sees both with the numbers masked. The first list comes from Excel.
-- **Leave**: ask for days off, and your manager decides; with no manager, HR does. HR sets the types of leave and grants the days of a year. Managers
+- **Leave**, from version 0.2 on: ask for days off, and your manager decides; with no manager, HR does. HR sets the types of leave and grants the days of a year. Managers
   see who of their people is away, and never a medical note. An administrator first creates the working calendar with the holidays.
 - **Figures with one definition each**: what was spent, what is owed, how many people work here, and how much leave was approved and remains, as far as the reader may see.
 - **For an AI assistant**: two skills, to file expenses from receipts and to check a report. Neither approves anything.
