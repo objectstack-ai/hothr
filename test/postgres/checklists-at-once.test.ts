@@ -151,3 +151,15 @@ test('the day is emptied while the list is started: it is cancelled, and no task
     expect((await tasks(list)).filter((t) => t.status === 'open')).toEqual([]);
   }
 });
+
+test('a deleted list comes back in the moment in which another is made: one of them is refused', async () => {
+  for (const first of ['restore', 'make'] as const) {
+    const { of, list } = await prepared();
+    const gone = await hr.user.call('DELETE', `/data/hr_checklist/${list}`);
+    const entry = JSON.stringify(gone).match(/"recycleBinEntryId":"([^"]+)"/)![1]!;
+    const writes = [() => hr.user.call('POST', `/data/hr_checklist/recycle-bin/${entry}/restore`, {}), () => hr2.user.call('POST', '/data/hr_checklist', { employee: of, template })] as const;
+    const answers = await (first === 'restore' ? inOrder(of, ...writes) : inOrder(of, writes[1], writes[0]));
+    expect(answers.map((a) => a.ok), first).toEqual([true, false]);
+    expect(await app.database.query(`select id from hr_checklist where employee = '${of}'`)).toHaveLength(1);
+  }
+});

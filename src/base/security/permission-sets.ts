@@ -78,7 +78,7 @@ const ONLY_OWN_RECORD = [
   { name: 'hr_leave_document_own', label: 'Leave Documents: Own', object: 'hr_leave_document', operation: 'select' as const, using: 'owner_id == current_user.id' },
   // A task has an owner once its checklist is started, and nobody before.
   { name: 'hr_checklist_task_own', label: 'Tasks: Own', object: 'hr_checklist_task', operation: 'select' as const, using: 'owner_id == current_user.id' },
-  // Without these, a set that reads every object, such as the platform's Viewer, would open them. The tasks of a template follow the template.
+  // A second lock: both objects are private, and no set for everybody opens them. The tasks of a template follow the template.
   ...['hr_checklist', 'hr_checklist_template'].map((object) => ({ name: `${object}_nobody_else`, label: 'Checklists and Templates: HR and Administrators Alone', object, operation: 'select' as const, using: '1 == 0' })),
 ];
 
