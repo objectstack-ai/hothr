@@ -135,6 +135,11 @@ describe('the amount on a receipt in another currency', () => {
     expect(await verify.rows('hr_expense', { name: 'Original import b' })).toHaveLength(0);
   });
 
+  it('is shown in the currency on the receipt, and not in the organization\'s', () => {
+    const expense = ((stack as Rec).objects as Rec[]).find((o) => o.name === 'hr_expense')!;
+    expect(expense.fields.original_amount.currencyConfig).toMatchObject({ currencyMode: 'record', currencyField: 'original_currency' });
+  });
+
   it('no figure reads the original amount', () => {
     const datasets = (stack as Rec).datasets as Rec[];
     expect(datasets.length, 'anti-phantom: there are figures').toBeGreaterThan(0);

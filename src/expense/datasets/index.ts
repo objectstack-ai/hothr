@@ -11,6 +11,9 @@ import { defineDataset } from '@objectstack/spec/ui';
  *
  * PLATFORM-GAP objectstack-ai/objectstack#47749: the average approval time is
  * missing, because a duration is refused in a dataset that includes a person.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#48227: split by Filed For, an approver who may not
+ * open the worker's record reads its id and not the name.
  */
 
 export const ExpenseSpendDataset = defineDataset({
@@ -27,15 +30,24 @@ export const ExpenseSpendDataset = defineDataset({
       type: 'lookup',
       nullLabel: { en: 'No department', 'zh-CN': '未分配部门', 'ja-JP': '部署なし', 'es-ES': 'Sin departamento' },
       synonyms: ['部门', '各部门', 'dept', 'team', 'business unit'],
-      description: 'The department the person belongs to today, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.',
+      description: 'The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Only finance sees a whole department. For anybody else the amount beside a department holds only their own and what was sent to them for approval, so it is not the department\'s total; for somebody who approves nothing it is their own amount alone. A department that is missing may be one they cannot see.',
     },
     {
       name: 'person',
       label: 'Person',
       field: 'owner_id',
       type: 'lookup',
-      synonyms: ['人员', '报销人', '员工', '谁', 'employee', 'spent by', 'submitted by'],
-      description: 'Who spent the money and submitted the report. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.',
+      synonyms: ['人员', '报销人', '员工', '谁', 'employee', 'submitted by'],
+      description: 'Who recorded the expense and submitted the report. For a worker without an account this is the person who files for them, not the worker; split by Filed For to tell them apart. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.',
+    },
+    {
+      name: 'filed_for',
+      label: 'Filed For',
+      field: 'filed_for',
+      type: 'lookup',
+      nullLabel: { en: 'Own expenses', 'zh-CN': '本人的费用', 'ja-JP': '本人の経費', 'es-ES': 'Gastos propios' },
+      synonyms: ['代谁提交', '代报销', '代交', 'worker', 'on behalf of'],
+      description: 'The worker without an account whose money it was. Empty when the person recorded their own.',
     },
     {
       name: 'category',
@@ -89,7 +101,7 @@ export const ExpenseSpendDataset = defineDataset({
       field: 'amount',
       format: '0,0.00',
       filter: { status: 'submitted' },
-      synonyms: ['Expenses Waiting for Approval', '待审批金额', '审批中金额', '在审金额', 'pending amount', 'amount in approval'],
+      synonyms: ['Expenses Waiting for Approval', '待审批金额', '审批中金额', '在审金额', 'pending amount', 'amount in approval', '等审批', '等待审批', '待审批', '审批中', 'waiting for approval', 'awaiting approval', 'pending approval', '承認待ち', 'pendientes de aprobación', '待处理', '未处理', 'pending', 'open'],
       description: 'Expenses on submitted reports that are not decided yet, whoever paid.',
     },
   ],
@@ -109,15 +121,24 @@ export const ExpensePaymentDataset = defineDataset({
       type: 'lookup',
       nullLabel: { en: 'No department', 'zh-CN': '未分配部门', 'ja-JP': '部署なし', 'es-ES': 'Sin departamento' },
       synonyms: ['部门', '各部门', 'dept', 'team', 'business unit'],
-      description: 'The department the person belongs to today, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.',
+      description: 'The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Only finance sees a whole department. For anybody else the amount beside a department holds only their own and what was sent to them for approval, so it is not the department\'s total; for somebody who approves nothing it is their own amount alone. A department that is missing may be one they cannot see.',
     },
     {
       name: 'person',
       label: 'Person',
       field: 'owner_id',
       type: 'lookup',
-      synonyms: ['人员', '报销人', '员工', '谁', 'employee', 'spent by', 'submitted by'],
-      description: 'Who spent the money and submitted the report. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.',
+      synonyms: ['人员', '报销人', '员工', '谁', 'employee', 'submitted by'],
+      description: 'Who recorded the expense and submitted the report. For a worker without an account this is the person who files for them, not the worker; split by Filed For to tell them apart. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.',
+    },
+    {
+      name: 'filed_for',
+      label: 'Filed For',
+      field: 'filed_for',
+      type: 'lookup',
+      nullLabel: { en: 'Own expenses', 'zh-CN': '本人的费用', 'ja-JP': '本人の経費', 'es-ES': 'Gastos propios' },
+      synonyms: ['代谁提交', '代报销', '代交', 'worker', 'on behalf of'],
+      description: 'The worker without an account whose money it was. Empty when the person recorded their own.',
     },
     {
       name: 'submitted_date',
@@ -165,7 +186,7 @@ export const ExpensePaymentDataset = defineDataset({
       field: 'reimbursable_amount',
       format: '0,0.00',
       filter: { status: 'approved' },
-      synonyms: ['Amount Owed to Employees', '待付款金额', '未付款金额', '没付的报销款', '未付报销款', '应付报销款', '欠员工的报销款', '欠员工', 'owed to employees', 'owe employees', 'unpaid reimbursements', 'outstanding reimbursements'],
+      synonyms: ['Amount Owed to Employees', '待付款金额', '未付款金额', '没付的报销款', '未付报销款', '应付报销款', '欠员工的报销款', '欠员工', 'owed to employees', 'owe employees', 'unpaid reimbursements', 'outstanding reimbursements', '待处理', '未处理', 'pending', 'open'],
       description: 'What the company owes employees now: what they paid themselves on approved reports that are not marked paid. It holds everybody whose reports the reader may see; what is owed to the reader alone is Amount Owed to Me.',
     },
     {
@@ -191,7 +212,7 @@ export const ExpensePaymentDataset = defineDataset({
       label: 'Reports Waiting for Approval',
       aggregate: 'count',
       filter: { status: 'submitted' },
-      synonyms: ['Reports Waiting for Approval', '待审批报销单数', '待审批的报销单', '审批中的报销单', '等审批的报销单', 'pending reports'],
+      synonyms: ['Reports Waiting for Approval', '待审批报销单数', '待审批的报销单', '审批中的报销单', '等审批的报销单', 'pending reports', '等审批', '等待审批', '待审批', '审批中', 'waiting for approval', 'awaiting approval', 'pending approval', '承認待ち', 'pendientes de aprobación', '等待审批的报销单', 'reports awaiting approval'],
       description: 'Submitted reports that are not decided yet.',
     },
     {
@@ -212,7 +233,7 @@ export const ExpensePaymentDataset = defineDataset({
       field: 'reimbursable_amount',
       format: '0,0.00',
       filter: { owner_id: '{current_user_id}', filed_for: null, status: 'approved' },
-      synonyms: ['Amount Owed to Me', '欠我的报销款', '没拿到的报销款', '没到账的报销款', '我没拿到的报销款', '我的待付款金额', 'owed to me', 'owe me', 'my unpaid reimbursements'],
+      synonyms: ['Amount Owed to Me', '欠我的报销款', '没拿到的报销款', '没到账的报销款', '我没拿到的报销款', '我的待付款金额', 'owed to me', 'owe me', 'my unpaid reimbursements', '欠我', '没到账'],
       description: 'What the company owes the person who asks, and nobody else: what they paid themselves on their own approved reports that are not marked paid.',
     },
   ],
