@@ -330,8 +330,8 @@ answers about amounts, is in [Figures and Asking an AI](./hr_expense_figures.md)
   put in your own approval comment, and it never approves, rejects or marks
   paid.
 
-**Mark as Paid** stays a person's: no assistant is offered it.
+**Approving and Mark as Paid stay with a person:** HotHR refuses both to an assistant that you signed in through the browser.
 
-**Before you give a key away:** an assistant that holds your API key acts with all of your rights and in your name,
-and can also submit expenses. Give a key only to a program that you trust with that. See
+**Before you give a key away:** an assistant that holds your API key acts with all of your rights and in your name. It
+can also submit expenses, and approve or mark reports paid where you may. Give a key only to a program that you trust with that. See
 [Figures and Asking an AI](./hr_expense_figures.md).

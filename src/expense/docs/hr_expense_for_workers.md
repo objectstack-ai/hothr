@@ -35,6 +35,8 @@ Good to know:
   With **For**, the worker is paid.
 - **Submit for a Trip** takes only your own expenses, as a travel request is the traveller's own.
 - If one expense can't be sent, none is, and the message names it.
+- **An AI assistant that you signed in through the browser can't enter these expenses**, because it does not reach the
+  worker's record. Enter them yourself. One that holds your API key can.
 - You follow the reports in **My Reports**; the column **For** says whose each one is.
 - **Tell the worker.** HotHR can't: they have no account. You get the notice when a report is paid, with
   the worker's name and the amount, and when an administrator takes that mark back.
