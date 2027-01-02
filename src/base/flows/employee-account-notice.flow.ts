@@ -6,8 +6,14 @@ import type * as Automation from '@objectstack/spec/automation';
 /**
  * Whose record it is has changed: the former and the new user are told, because
  * the new one reads the private details from now on. The finance managers are told
- * too when there is a bank account.
+ * too when there is a bank account. Where there was none before, they
+ * read that an account was added (#128). To move a record to another user, Account is emptied first: the
+ * former user reads that it changed, and the new one that it was added.
  */
+const HAD_ACCOUNT = P`has(previous.user) && previous.user != null && previous.user != ""`;
+const HAD_NONE = P`!has(previous.user) || previous.user == null || previous.user == ""`;
+const FINANCE = cel`has(vars.bank) && vars.bank != null ? vars.finance.map(h, h.user_id) : []`;
+
 export const EmployeeAccountNoticeFlow: Automation.Flow = {
   name: 'employee_account_notice',
   label: 'Notice: Account of an Employee Changed',
@@ -31,22 +37,20 @@ export const EmployeeAccountNoticeFlow: Automation.Flow = {
     { id: 'get_finance', type: 'get_record', label: 'Find the Finance Managers', config: { objectName: 'sys_user_position', filter: { position: 'hr_finance_manager' }, limit: 200, outputVariable: 'finance' } },
     {
       id: 'tell', type: 'notify', label: 'Tell Them',
-      config: {
-        recipients: [
-          cel`record.user`,
-          cel`previous.user`,
-          cel`has(vars.bank) && vars.bank != null ? vars.finance.map(h, h.user_id) : []`,
-        ],
-        template: 'hr_employee_account_changed',
-        templateData: { employee: cel`record.name` },
-      },
+      config: { recipients: [cel`record.user`, cel`previous.user`, FINANCE], template: 'hr_employee_account_changed', templateData: { employee: cel`record.name` } },
+    },
+    {
+      id: 'tell_added', type: 'notify', label: 'Tell Them It Was Added',
+      config: { recipients: [cel`record.user`, FINANCE], template: 'hr_employee_account_added', templateData: { employee: cel`record.name` } },
     },
     { id: 'end', type: 'end', label: 'End' },
   ],
   edges: [
     { id: 'e_start', source: 'start', target: 'get_bank', type: 'default' },
     { id: 'e_bank', source: 'get_bank', target: 'get_finance', type: 'default' },
-    { id: 'e_finance', source: 'get_finance', target: 'tell', type: 'default' },
+    { id: 'e_changed', source: 'get_finance', target: 'tell', type: 'conditional', label: 'Had an account', condition: HAD_ACCOUNT },
+    { id: 'e_added', source: 'get_finance', target: 'tell_added', type: 'conditional', label: 'Had none', condition: HAD_NONE },
     { id: 'e_end', source: 'tell', target: 'end', type: 'default' },
+    { id: 'e_end_added', source: 'tell_added', target: 'end', type: 'default' },
   ],
 };

@@ -143,13 +143,26 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           if (request.status === 'closed') await T.update({ id: String(request.id), status: 'approved', closed_by_payment: false }, { where: { id: String(request.id) } });
         }
         const made = await R.insert(doc);
+        // In one write for all that change alike, not one by one: each write of an
+        // expense adds up the report again, and holds up everybody else's submit (#39).
+        const alike = new Map();
         for (const row of rows) {
-          const patch = { id: String(row.id), hr_expense_report: String(made.id) };
+          const patch = { hr_expense_report: String(made.id) };
           if (row.status !== 'draft') patch.status = 'draft';
           // A row written before Paid By was required may read empty: it is
           // the employee's, as the default is, and is paid back.
           if (!row.paid_by) patch.paid_by = 'employee';
-          await E.update(patch, { where: { id: String(row.id) } });
+          // No Receipt is judged as the expense goes on the report (\`expense_receipt_number\`);
+          // given here, it is part of the one write.
+          if (row.receipt_count !== null && row.receipt_count !== undefined) patch.no_receipt = Number(row.receipt_count) === 0;
+          const key = JSON.stringify(patch);
+          if (!alike.has(key)) alike.set(key, { patch, ids: [] });
+          alike.get(key).ids.push(String(row.id));
+        }
+        for (const group of alike.values()) {
+          for (let i = 0; i < group.ids.length; i += 500) {
+            await E.update(group.patch, { where: { id: { $in: group.ids.slice(i, i + 500) } }, multi: true });
+          }
         }
         if (!drafts.has(workerId)) {
           try {
@@ -203,7 +216,9 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         repeated += Number((sent && sent.expenses_with_repeated_number) || 0);
       }
       const answer = { id: reports[0], reports: reports, count: reports.length, no_receipt: noReceipt, repeated: repeated };
-      if (noReceipt || repeated) answer.outcome = noReceipt && repeated ? 'both_signs' : (noReceipt ? 'no_receipt' : 'number_repeated');
+      const sign = noReceipt && repeated ? 'both_signs' : (noReceipt ? 'no_receipt' : (repeated ? 'number_repeated' : ''));
+      const outcome = [reports.length > 1 ? 'several' : '', sign].filter(Boolean).join('_');
+      if (outcome) answer.outcome = outcome;
       return answer;
 `;
 
@@ -211,6 +226,8 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
  * What the person reads when the report went out with a sign (#58): the expense has no
  * receipt, or its number is on another expense. ⛔ Never whose. Nothing is stopped, and
  * nothing is asked first: one expense is sent with one click (#55).
+ *
+ * `several…`: one click made more than one report, as each person has their own (#128).
  *
  * PLATFORM-GAP objectstack-ai/objectstack#48151: the platform asks before every submit
  * or before none, and not only when there is a sign.
@@ -220,8 +237,15 @@ const SUBMIT_OUTCOMES: Pick<Action, 'outcomeMessages' | 'outcomeSeverity'> = {
     no_receipt: 'Submitted. Expenses without a receipt: {{ result.no_receipt }}. You can still attach it on the expense.',
     number_repeated: 'Submitted. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. If that is a mistake, recall the report in My Reports.',
     both_signs: 'Submitted. Expenses without a receipt: {{ result.no_receipt }}. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. Recall the report in My Reports to correct it.',
+    several: 'Submitted: {{ result.count }} reports, one for each person. Follow them in My Reports.',
+    several_no_receipt: 'Submitted: {{ result.count }} reports, one for each person. Expenses without a receipt: {{ result.no_receipt }}. You can still attach it on the expense.',
+    several_number_repeated: 'Submitted: {{ result.count }} reports, one for each person. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. If that is a mistake, recall the report in My Reports.',
+    several_both_signs: 'Submitted: {{ result.count }} reports, one for each person. Expenses without a receipt: {{ result.no_receipt }}. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. Recall the report in My Reports to correct it.',
   },
-  outcomeSeverity: { no_receipt: 'warning', number_repeated: 'warning', both_signs: 'warning' },
+  outcomeSeverity: {
+    no_receipt: 'warning', number_repeated: 'warning', both_signs: 'warning',
+    several: 'success', several_no_receipt: 'warning', several_number_repeated: 'warning', several_both_signs: 'warning',
+  },
 };
 
 /**
@@ -597,11 +621,17 @@ export const MarkExpenseReportPaidAction: Action = {
       label: 'Bank Account',
       format: 'table',
       columns: [
-        // First, as a phone cuts the last column off.
         { path: 'account_number', label: 'Account Number' },
         { path: 'account_holder', label: 'Account Holder' },
-        { path: 'bank_name', label: 'Bank and Branch' },
       ],
+    }, {
+      // Under the table, and not a third column (#128). A record has one bank account at most, and
+      // with none this line is not drawn.
+      // PLATFORM-GAP objectstack-ai/objectstack#48249: on a phone a third column leaves a Chinese
+      // holder one character a line.
+      path: '0.bank_name',
+      label: 'Bank and Branch',
+      format: 'text',
     }],
   },
   params: [

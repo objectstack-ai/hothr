@@ -211,7 +211,7 @@ it('3: Sam gets a user, and reads their own record from then on', async () => {
   await user('Sam', null, 'Omar');
   expect(await counts('Sam')).toEqual([0, 0, 0]);
   await ok('Dana', 'PATCH', `${EMPLOYEE}/${record.Sam}`, { user: who.Sam!.id });
-  const title = 'Account on the employee record of Sam changed';
+  const title = 'An account was added to the employee record of Sam';
   await until('two notices', async () => (await inbox(title)).length >= 2);
   expect(await inbox(title)).toEqual(['Omar', 'Sam']);
   expect(await counts('Sam')).toEqual([1, 1, 1]);

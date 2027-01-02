@@ -45,6 +45,10 @@ const submitOutcomes = {
   no_receipt: '已提交。缺少票据的费用：{{ result.no_receipt }} 笔。现在仍可以在费用上补传票据。',
   number_repeated: '已提交。票据号在另一笔费用上也用过的：{{ result.repeated }} 笔。如果填错了，请在「我的报销单」中撤回报销单。',
   both_signs: '已提交。缺少票据的费用：{{ result.no_receipt }} 笔；票据号在另一笔费用上也用过的：{{ result.repeated }} 笔。如需更正，请在「我的报销单」中撤回报销单。',
+  several: '已提交 {{ result.count }} 张报销单，每人一张。可以在「我的报销单」中查看进度。',
+  several_no_receipt: '已提交 {{ result.count }} 张报销单，每人一张。缺少票据的费用：{{ result.no_receipt }} 笔。现在仍可以在费用上补传票据。',
+  several_number_repeated: '已提交 {{ result.count }} 张报销单，每人一张。票据号在另一笔费用上也用过的：{{ result.repeated }} 笔。如果填错了，请在「我的报销单」中撤回报销单。',
+  several_both_signs: '已提交 {{ result.count }} 张报销单，每人一张。缺少票据的费用：{{ result.no_receipt }} 笔；票据号在另一笔费用上也用过的：{{ result.repeated }} 笔。如需更正，请在「我的报销单」中撤回报销单。',
 };
 
 export const zhCN: TranslationData = {
@@ -358,8 +362,8 @@ export const zhCN: TranslationData = {
           description: '请核对报销给谁、金额多少、付到哪个银行账户。如果没有列出银行账户，说明系统里没有这个人的账户。',
           submitText: '标记已付款',
           preflight: {
-            fields: { '': '银行账户' },
-            columns: { '': { account_holder: '户名', bank_name: '开户行及支行', account_number: '银行账号' } },
+            fields: { '': '银行账户', '0.bank_name': '开户行及支行' },
+            columns: { '': { account_holder: '户名', account_number: '银行账号' } },
           },
           params: {
             payee: { label: '付款给' },
