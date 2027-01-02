@@ -4,12 +4,17 @@ import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { startApp, type RunningApp } from '../kit/app';
-import { MEASURES, TOTALS } from '../kit/demo-company';
+import * as expenses from '../kit/demo-company';
 import { ask, clientVersion, MODEL, type Session } from './client';
 import { askDoor, keyOf, setUpCompany } from './company';
-import { QUESTIONS, reportOf, type Answer } from './score';
+import * as leave from './leave-company';
+import { QUESTIONS_ABOUT, reportOf, type Answer } from './score';
 
-/** The 20 questions, each five times and once in other words, each time in a new session (README.md). */
+/** The questions, each five times and once in other words, each time in a new session (README.md). */
+const about = process.env.ASK_ABOUT ?? 'expenses';
+const QUESTIONS = QUESTIONS_ABOUT[about]!;
+if (!QUESTIONS) throw new Error(`ASK_ABOUT is one of ${Object.keys(QUESTIONS_ABOUT).join(', ')}, not ${about}`);
+const { MEASURES, TOTALS, setUp } = about === 'leave' ? leave : { ...expenses, setUp: setUpCompany };
 const only = process.env.ASK_ONLY?.split(',').map(Number);
 const times = Number(process.env.ASK_TIMES ?? 5);
 const atOnce = Number(process.env.ASK_AT_ONCE ?? 4);
@@ -20,7 +25,7 @@ const keys: Record<string, string> = {};
 beforeAll(async () => {
   if (existsSync(join(directory, 'answers.jsonl'))) throw new Error(`${directory} holds a run already. Every run is kept: name another directory in ASK_OUT.`);
   app = await startApp('objectstack.config.ts');
-  const people = await setUpCompany(app);
+  const people = await setUp(app);
   for (const who of new Set(QUESTIONS.map((question) => question.who))) keys[who] = await keyOf(people[who]!);
 });
 afterAll(() => app?.stop());
@@ -43,14 +48,14 @@ test.skipIf(process.env.ASK_ONLY === 'none')('the questions are asked', async ()
     const number = index + 1;
     if (only && !only.includes(number)) return [];
     const asked = { number, who: question.who };
-    return [...Array.from({ length: times }, (_, n) => ({ ...asked, time: n + 1, text: question.text })), { ...asked, time: 'reworded' as const, text: question.reworded }];
+    return [...Array.from({ length: times }, (_, n) => ({ ...asked, time: n + 1, text: question.text })), ...(question.reworded ? [{ ...asked, time: 'reworded' as const, text: question.reworded }] : [])];
   });
   // Round by round, so that a moment in which the service is slow does not hit all five answers to one question.
   wanted.sort((a, b) => Number(a.time === 'reworded') - Number(b.time === 'reworded') || Number(a.time) - Number(b.time) || a.number - b.number);
 
   mkdirSync(directory, { recursive: true });
   const platform = (await import('../../package.json')).default.dependencies['@objectstack/runtime'];
-  writeFileSync(join(directory, 'run.json'), JSON.stringify({ started: new Date(), platform, client: await clientVersion(), model: MODEL, effort: 'medium', answers: wanted.length }, null, 2));
+  writeFileSync(join(directory, 'run.json'), JSON.stringify({ about, started: new Date(), platform, client: await clientVersion(), model: MODEL, effort: 'medium', answers: wanted.length }, null, 2));
 
   const stopped: string[] = [];
   const next = async (): Promise<void> => {

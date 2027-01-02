@@ -232,4 +232,41 @@ export const zhCN: TranslationData = {
       approvals: { approver_review: { label: '上级审核' } },
     },
   },
+  datasets: {
+    hr_leave_approved: {
+      label: '已批准的休假',
+      description: '已批准的休假天数，按休假第一天所在的月份统计。人事和管理员能看到所有人。上级看到自己的和直接下属的。其他人只看到自己的，财务也一样。',
+      dimensions: {
+        leave_type: { label: '假期类型', description: '哪一种假，名称由公司自己定，例如年假或病假。有的类型按工作日计算，有的按自然日计算。' },
+        first_day: { label: '第一天', description: '休假的第一天。整次休假的天数都算在这一天，跨到下个月或下一年的也一样。' },
+      },
+      measures: {
+        leave_days_approved: { label: '已批准的休假天数', description: '已批准的休假天数合计，全部算在第一天所在的月份。还没开始的休假也算，所以可能比到今天为止实际休的多。不含待审批、被驳回和已取消的。请按假期类型分开看：有的按工作日计算，有的按自然日计算。包含提问者能看到的所有人，对上级来说还包含直接下属。' },
+      },
+    },
+    hr_leave_remaining: {
+      label: '假期余额',
+      description: '还剩多少天假，以及它由哪几部分组成，只包含扣减余额的假期类型。人事和管理员能看到所有人。其他人只看到自己的，上级也一样。',
+      dimensions: {
+        leave_type: { label: '假期类型', description: '哪一种假，名称由公司自己定。这里只有扣减余额的类型，病假通常不在其中。' },
+        leave_year: { label: '假期年度开始日', description: '假期年度的第一天，例如 1 月 1 日或 4 月 1 日。已经结束的年度剩下的天数，不能再休。' },
+      },
+      measures: {
+        leave_days_remaining: { label: '剩余假期天数', description: '还可以申请的天数：发放的加上年结转的，减去转入下年的、已批准的和待审批的。请按假期年度开始日分开看：已经结束的年度剩下的天数，不能再休。包含提问者能看到余额的所有人，已离职的也在内。' },
+        days_available: { label: '发放和结转的天数', description: '这个假期年度的全部天数，还没有减去休掉的和转入下年的。' },
+        days_granted: { label: '发放的天数', description: '人事发放的天数，不含上年结转的。' },
+        days_carried_over: { label: '上年结转的天数', description: '从上一个假期年度转来的天数。它算在今年的剩余天数里，不再算在上一年的剩余天数里。' },
+        days_moved_on: { label: '转入下年的天数', description: '已经转到下一个假期年度的天数。' },
+        days_used: { label: '已扣减的余额天数', description: '扣减余额的已批准休假天数，按假期年度统计。要看全部已批准的休假，请用「已批准的休假天数」。' },
+        days_waiting: { label: '待审批申请占用的天数', description: '扣减余额、还没有决定的申请占用的天数。其他类型的待审批休假不在内。' },
+      },
+    },
+  },
+  books: {
+    hr_leave_manual: {
+      label: 'HotHR 休假手册',
+      description: '先建立工作日历，再发放天数；怎样申请休假，由谁审批，谁能看到什么，以及每个数字统计什么。',
+      groups: { leave: { label: '休假' } },
+    },
+  },
 };
