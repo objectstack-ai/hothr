@@ -35,6 +35,7 @@ export const employee = {
         keep_data_until: { label: '资料保存至', help: '按人事设置自动填写，人事可以为这个人单独更改。系统不会自动删除任何内容。' },
         data_reviewed_on: { label: '资料复核日期', help: '人事删除不必再保存的内容的日期。' },
         dates_key: { label: '日期标识' },
+        data_key: { label: '资料标识' },
         left_by_run: { label: '夜间任务改为离职的日期' },
         contract_entered: { label: '合同到期日填写日期' },
         probation_entered: { label: '试用期结束日填写日期' },

@@ -63,6 +63,7 @@ test('HR empties or moves the planned day, or sets Left with another day, while 
         expectOk(answer, name);
         await wait(1500); // one more run
         const now = await stored(id);
+        expect(await notices(id, '% could not be set to Left'), name).toEqual([]);
         // Which came first is what the database says; whichever it was, nothing is mixed.
         const runFirst = what === 'sets Left' ? { status: 'left', planned: null, last: day(-3) } : { status: 'left', planned: null, last: yesterday };
         expect([hrFirst, runFirst], `${name}: ${JSON.stringify(now)}`).toContainEqual({ status: now.status, planned: now.planned, last: now.last });

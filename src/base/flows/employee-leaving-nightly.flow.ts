@@ -15,9 +15,9 @@ const OVER = 'isoDate(date(employee.planned_last_day)) < isoDate(today())';
  *   changed or emptied the planned day since the list was read;
  * - HR is told of everybody whom a run made Left in the last 30 days, once: the hook keeps
  *   that day in the same write, so a server that stops in between loses no notice;
- * - HR is told once of somebody who cannot be set to Left.
+ * - HR is told once for a planned day of somebody who cannot be set to Left.
  *
- * ⛔ No notice names the day, as in `./employee-dependents-notice.flow.ts`.
+ * ⛔ The day is written in none of these notices, as in `./employee-dependents-notice.flow.ts`.
  */
 export const EmployeeLeavingNightlyFlow: Automation.Flow = {
   name: 'employee_leaving_nightly',
@@ -51,9 +51,9 @@ export const EmployeeLeavingNightlyFlow: Automation.Flow = {
       otherwise('check_over', 'each_done', 'Not yet'),
       ...chain('set_left', 'each_done'),
     ], {
-      // Not when HR has just moved the day, or set them to Left: then nothing is wrong.
+      // Not when HR has just moved or emptied the day, or set them to Left: then nothing is wrong.
       nodes: [
-        { id: 'get_now', type: 'get_record', label: 'Read Them Again', config: { objectName: 'hr_employee', filter: { id: raw('employee.id'), status: 'active', dates_key: raw('employee.dates_key') }, fields: ['id'], outputVariable: 'still' } },
+        { id: 'get_now', type: 'get_record', label: 'Read Them Again', config: { objectName: 'hr_employee', filter: { id: raw('employee.id'), status: 'active', planned_last_day: { $lt: inDays(0) }, dates_key: raw('employee.dates_key') }, fields: ['id'], outputVariable: 'still' } },
         { id: 'check_still', type: 'decision', label: 'Still Active, Though the Day Is Over?' },
         ...findHr('employee', 'get_hr_then'),
         findReachable(HR, 'people', 'get_people_then'),
@@ -65,7 +65,7 @@ export const EmployeeLeavingNightlyFlow: Automation.Flow = {
       ],
       edges: [
         ...chain('get_now', 'check_still'),
-        when('check_still', 'get_hr_then', 'Yes', `vars.still != null && ${OVER}`),
+        when('check_still', 'get_hr_then', 'Yes', 'vars.still != null'),
         otherwise('check_still', 'each_refused', 'No'),
         ...chain('get_hr_then', 'get_hr_then_sets', 'get_people_then', 'check_hr_then'),
         when('check_hr_then', 'tell_stuck', 'Yes', SOMEBODY),

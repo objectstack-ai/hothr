@@ -38,6 +38,7 @@ export const employee = {
         keep_data_until: { label: 'Keep Data Until', help: 'Filled from HR Settings. HR can change it for this person. Nothing is deleted by itself.' },
         data_reviewed_on: { label: 'Data Reviewed On', help: 'The day on which HR deleted what need not be kept any longer.' },
         dates_key: { label: 'Dates Key' },
+        data_key: { label: 'Data Key' },
         left_by_run: { label: 'Left by the Nightly Run On' },
         contract_entered: { label: 'Contract End Entered On' },
         probation_entered: { label: 'Probation End Entered On' },

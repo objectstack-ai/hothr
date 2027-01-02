@@ -148,9 +148,10 @@ export const Employee = ObjectSchema.create({
 
     // Written by the system alone, for `../flows/`. Hidden, read-only and system together keep them
     // out of the history, and `../security/permission-sets.ts` from everybody but HR and administrators.
-    // Another value for another planned day, or another Keep Data Until: what a notice was sent for,
-    // in place of the day, which the platform's log of notices would otherwise keep.
+    // Another value for another planned day, and for another Keep Data Until: what a notice was sent
+    // for, in place of the day, so that the platform's log of notices does not hold the day itself.
     dates_key: Field.text({ label: 'Dates Key', system: true, readonly: true, hidden: true, maxLength: 40 }),
+    data_key: Field.text({ label: 'Data Key', system: true, readonly: true, hidden: true, maxLength: 40 }),
     // The day on which the nightly run made them Left.
     left_by_run: Field.date({ label: 'Left by the Nightly Run On', system: true, readonly: true, hidden: true }),
     // The day on which the date was entered: one entered late is told all the same.

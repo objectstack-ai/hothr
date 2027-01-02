@@ -17,7 +17,8 @@ const TOLD_ADMINISTRATORS = 'vars.admin_people.map(p, p.id).filter(u, !(vars.to_
  *
  * ⛔ It goes to nobody but HR and administrators, and does not name the planned last day: an
  * administrator of the organization, and whoever reads everything by a set of the platform, can
- * read the platform's log of notices and runs. The link to the record leads to the day.
+ * read the platform's log of notices and runs. They see there that somebody leaves, and about
+ * when. The link to the record leads to the day.
  */
 export const EmployeeDependentsNoticeFlow: Automation.Flow = {
   name: 'employee_dependents_notice',

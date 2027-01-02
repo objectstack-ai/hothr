@@ -15,7 +15,8 @@ import type { HookApi } from './_hook-api';
  *   held until the write is saved.
  * - Neither a planned day nor the end of a probation is before the first day. ⛔ That is judged
  *   here and not on the object, and only for who may read the date.
- * - `dates_key` changes with the day that a notice is about, and `left_by_run` is the day on
+ * - `dates_key` changes with the day on which somebody leaves, and `data_key` with Keep Data
+ *   Until: what a notice was sent for. `left_by_run` is the day on
  *   which the run made somebody Left. `contract_entered` and `probation_entered` are the day on
  *   which that date was entered. The runs read all of them, and ⛔ never write one by itself: that
  *   would be a line in the history that everybody reads.
@@ -50,7 +51,7 @@ const employeeDates: Hook = {
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
     const day = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value ?? '')).trim().slice(0, 10);
-    const key = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    const key = (): string => `${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
     const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
     // ./employee.hook.ts holds the same row already; this one does not count on it.
     const held = { where: { id: String(previous.id ?? '') }, lockRows: true };
@@ -74,8 +75,8 @@ const employeeDates: Hook = {
     const named = ['planned_last_day', 'keep_data_until', 'data_reviewed_on'].some((f) => f in input);
     const joining = 'hire_date' in input || 'planned_last_day' in input || 'probation_end_date' in input;
     // The system, HR and who administers the platform. ⛔ Not an administrator of the organization
-    // alone, who reads no employee record. HR by a position that the customer made is not found:
-    // what a position hands out is metadata, which no hook can read.
+    // alone, who reads no employee record. HR by a position that the customer made does not count:
+    // what a position hands out is not read here.
     const keeper = !person || ['hr_specialist', 'platform_admin'].some((p) => positions.includes(p)) || ((named || joining) && await given(['hr_specialist']));
     if (named && !keeper) {
       const message = 'Only HR or an administrator writes the planned last day and how long data is kept.';
@@ -136,7 +137,8 @@ const employeeDates: Hook = {
         input.keep_data_until = until(last);
       }
     }
-    if (wasLeft && input.keep_data_until && day(input.keep_data_until) !== day(was.keep_data_until)) input.dates_key = key();
+    // ⛔ Not dates_key: by that one the run knows of whom HR has heard that they left.
+    if (input.keep_data_until && day(input.keep_data_until) !== day(was.keep_data_until)) input.data_key = key();
   },
 };
 

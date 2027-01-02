@@ -65,10 +65,11 @@ const read = new Set<string>();
 const told = async (about: string): Promise<string[]> => {
   const names = Object.fromEntries(Object.entries(who).map(([name, p]) => [p.id, name]));
   let fresh: Rec[] = [];
-  for (let quiet = 0, before = -1; quiet < 3; ) {
+  for (let quiet = 0, before = -1, polls = 0; quiet < 3; polls += 1) {
     await new Promise((r) => setTimeout(r, 60));
     fresh = (await verify.rows('sys_inbox_message', {})).filter((m) => !read.has(String(m.id)) && String(m.title).includes(about));
-    quiet = fresh.length === before ? quiet + 1 : 0;
+    const waiting = (await verify.rows('sys_notification_delivery', {})).some((d) => ['pending', 'in_flight'].includes(String(d.status)) && Date.now() - Date.parse(String(d.created_at)) < DAY) && polls < 50;
+    quiet = fresh.length === before && !waiting ? quiet + 1 : 0;
     before = fresh.length;
   }
   for (const m of fresh) read.add(String(m.id));
@@ -416,6 +417,24 @@ describe('the day is over', () => {
     expect(await told('Bad has')).toEqual(['Hr: Bad has left']);
   });
 
+  it('a day that HR empties or moves, or Left that they enter, while the run is under way: nobody hears that it failed', async () => {
+    const [emptied, byHand, moved] = [await employee('Emptied Then', { planned_last_day: plus(-1) }), await employee('By Hand Then', { planned_last_day: plus(-1) }), await employee('Moved Then', { planned_last_day: plus(-1) })];
+    const waiting = new Map<string, Rec>([[emptied, { planned_last_day: null }], [byHand, { status: 'left', last_day: plus(-3) }], [moved, { planned_last_day: plus(-2) }]]);
+    const engine = verify.kernel.getService<Rec>('objectql');
+    // The run has its list, and looks for who depends on them: now HR saves.
+    engine.registerHook('afterFind', async (ctx: Rec) => {
+      const id = [...waiting.keys()].find((one) => JSON.stringify(ctx.input).includes(one));
+      if (!id) return;
+      const doc = waiting.get(id)!;
+      waiting.delete(id);
+      await change(id, doc);
+    }, { object: 'hr_employee', priority: 1 });
+    await night();
+    expect(waiting.size).toBe(0);
+    expect([await dates(emptied), await dates(byHand), await dates(moved)]).toMatchObject([{ status: 'active', planned: null, last: null }, { status: 'left', last: plus(-3) }, { status: 'active', planned: plus(-2) }]);
+    expect([...await told('Emptied Then'), ...await told('By Hand Then'), ...await told('Moved Then')]).toEqual([]);
+  });
+
   it('a notice that cannot be sent keeps nobody Active', async () => {
     await person('Unsent');
     const id = await employee('Unsent', { user: who.Unsent!.id, planned_last_day: plus(-1) });
@@ -501,6 +520,26 @@ describe('how long data is kept', () => {
     await change(open, { data_reviewed_on: today });
     await night(plus(95));
     expect(await told('the data of Open')).toEqual([]);
+  });
+
+  it('another Keep Data Until is told once it is over, and says nothing anew of who has left', async () => {
+    await set({ keep_data_months: null });
+    const [chosen, counted] = [await employee('Chosen Later', { planned_last_day: plus(-1) }), await employee('Counted Later', { planned_last_day: plus(-1) })];
+    await night();
+    for (const name of ['Chosen Later', 'Counted Later']) expect(await told(name)).toEqual([`Hr: ${name} has left`]);
+    await change(chosen, { keep_data_until: plus(1) });
+    await set({ keep_data_months: 24 });
+    await night(plus(1));
+    expect((await dates(counted)).keep).not.toBeNull();
+    for (const name of ['Chosen Later', 'Counted Later']) expect(await told(name), `${name}, the night after`).toEqual([]);
+    const over = ['Hr: The time to keep the data of Chosen Later is over'];
+    await night(plus(1));
+    expect(await told('Chosen Later')).toEqual(over);
+    await change(chosen, { keep_data_until: plus(1) });
+    await night(plus(2));
+    expect(await told('Chosen Later'), 'another day, over too').toEqual(over);
+    await night(plus(1));
+    for (const name of ['Chosen Later', 'Counted Later']) expect(await told(name)).toEqual([]);
   });
 
   it('the three numbers: 8 to 90 days or 0, and 1 to 600 months', async () => {

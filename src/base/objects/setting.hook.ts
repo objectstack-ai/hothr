@@ -50,7 +50,7 @@ const settingRules: Hook = {
       const now = new Date().toISOString();
       const organization = (ctx.previous as { organization_id?: unknown } | undefined)?.organization_id ?? ctx.session?.organizationId ?? null;
       // HR by the permission set, given to them directly, in this organization. One that a position of the
-      // customer hands out is not found: what a position hands out is metadata, which no hook can read.
+      // customer hands out does not count: what a position hands out is not read here.
       const given = await api?.object('sys_user_permission_set').findOne({
         where: { user_id: String(ctx.user?.id), permission_set: 'hr_specialist', $and: [{ $or: [{ valid_until: null }, { valid_until: { $gt: now } }] }, { $or: [{ valid_from: null }, { valid_from: { $lte: now } }] }, { $or: [{ organization_id: null }, { organization_id: organization }] }] },
         fields: ['id'],

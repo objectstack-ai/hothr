@@ -35,6 +35,7 @@ export const employee = {
         keep_data_until: { label: 'データ保存期限', help: '人事設定から自動で入力されます。この人について人事が変更できます。自動で削除されるものはありません。' },
         data_reviewed_on: { label: 'データ確認日', help: '保存の必要がなくなったものを人事が削除した日。' },
         dates_key: { label: '日付キー' },
+        data_key: { label: 'データキー' },
         left_by_run: { label: '夜間処理で退職にした日' },
         contract_entered: { label: '契約終了日の入力日' },
         probation_entered: { label: '試用期間終了日の入力日' },

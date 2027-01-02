@@ -36,7 +36,7 @@ const OWN_PRIVATE_FIELDS = {
  * writing: who writes the first three is in `../objects/employee_dates.hook.ts`, and the
  * platform and the runs write the others.
  */
-const LEAVING_FIELDS = Object.fromEntries(['planned_last_day', 'keep_data_until', 'data_reviewed_on', 'updated_at', 'updated_by', 'dates_key', 'left_by_run', 'contract_entered', 'probation_entered'].map((f) => [`hr_employee.${f}`, { readable: false, editable: true }]));
+const LEAVING_FIELDS = Object.fromEntries(['planned_last_day', 'keep_data_until', 'data_reviewed_on', 'updated_at', 'updated_by', 'dates_key', 'data_key', 'left_by_run', 'contract_entered', 'probation_entered'].map((f) => [`hr_employee.${f}`, { readable: false, editable: true }]));
 
 /**
  * What the rules keep on a bank account for themselves. Nobody is sent it but the administrator, who reads every field.

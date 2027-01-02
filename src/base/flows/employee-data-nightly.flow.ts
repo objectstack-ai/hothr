@@ -56,7 +56,7 @@ export const EmployeeDataReviewNoticeFlow: Automation.Flow = {
     NIGHTLY,
     {
       id: 'get_over', type: 'get_record', label: 'Find Whose Day Is Over',
-      config: { objectName: 'hr_employee', filter: { status: 'left', keep_data_until: { $lt: inDays(0) }, data_reviewed_on: null }, fields: ['id', 'name', 'dates_key', 'organization_id'], limit: 100_000, outputVariable: 'over' },
+      config: { objectName: 'hr_employee', filter: { status: 'left', keep_data_until: { $lt: inDays(0) }, data_reviewed_on: null }, fields: ['id', 'name', 'data_key', 'organization_id'], limit: 100_000, outputVariable: 'over' },
     },
     eachOne('each', 'over', 'Each of Them', [
       ...findHr('employee'),
@@ -66,7 +66,7 @@ export const EmployeeDataReviewNoticeFlow: Automation.Flow = {
         id: 'tell', type: 'notify', label: 'Tell HR',
         config: {
           recipients: [idsOf()], template: 'hr_employee_data_review', sourceObject: 'hr_employee', sourceId: cel`employee.id`,
-          dedupKey: '{{ employee.id }} {{ employee.dates_key }}',
+          dedupKey: '{{ employee.id }} {{ employee.data_key }}',
           templateData: { employee: cel`employee.name` },
         },
       },

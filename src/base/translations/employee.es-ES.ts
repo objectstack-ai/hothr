@@ -38,6 +38,7 @@ export const employee = {
         keep_data_until: { label: 'Conservar los datos hasta', help: 'Se rellena según los ajustes de Recursos Humanos, que puede cambiarlo para esta persona. Nada se borra solo.' },
         data_reviewed_on: { label: 'Datos revisados el', help: 'El día en que Recursos Humanos borró lo que ya no debía conservarse.' },
         dates_key: { label: 'Clave de las fechas' },
+        data_key: { label: 'Clave de los datos' },
         left_by_run: { label: 'Baja por la tarea nocturna el' },
         contract_entered: { label: 'Fin de contrato introducido el' },
         probation_entered: { label: 'Fin de prueba introducido el' },

@@ -295,7 +295,7 @@ describe('the other doors', () => {
   const LOGS = ['sys_notification', 'sys_notification_delivery', 'sys_automation_run'];
   const TRAILS = [...LOGS, 'sys_activity', 'sys_audit_log', 'sys_notification_receipt', 'sys_inbox_message', 'sys_email'];
 
-  it('the log of notices and runs: who reads it finds no day there, and nobody else finds the notice or the run', async () => {
+  it('the log of notices and runs: the day of leaving is written in none of them, and who does not read the log finds neither', async () => {
     await ok('hr', 'PATCH', `${EMPLOYEE}/${boss}`, { status: 'left', last_day: '2026-11-17' });
     await expect.poll(async () => (await verify.rows('sys_inbox_message', { user_id: who.admin.id })).filter((m) => String(m.title).startsWith('Boss Marked leaves')).length, { timeout: 5000 }).toBe(1);
     await settle();
@@ -310,7 +310,7 @@ describe('the other doors', () => {
         const readsLog = (LOG as readonly string[]).includes(name);
         for (const text of answers) {
           expect(text, `${name}: ${object}: the day`).not.toMatch(DAY);
-          if (!readsLog || !LOGS.includes(object)) expect(text, `${name}: ${object}`).not.toMatch(/employee_leaving|employee_dependents_notice|hr_employee_dependents|takes over their people|planned_last_day|keep_data_until|data_reviewed_on|dates_key|left_by_run/);
+          if (!readsLog || !LOGS.includes(object)) expect(text, `${name}: ${object}`).not.toMatch(/employee_leaving|employee_dependents_notice|hr_employee_dependents|takes over their people|planned_last_day|keep_data_until|data_reviewed_on|dates_key|data_key|left_by_run/);
         }
         if (!readsLog && LOGS.includes(object)) expect(answers, `${name}: ${object}`).toEqual([]);
       }
@@ -323,13 +323,21 @@ describe('the other doors', () => {
     }
   });
 
+  it.each(['dates_key', 'data_key', 'left_by_run', 'contract_entered', 'probation_entered'])('what the system notes for the runs, %s, is for HR and administrators alone', async (mark) => {
+    for (const name of OTHERS) {
+      for (const path of [`filter=${q({ [mark]: { $ne: null } })}`, `sort=${mark}`]) expect((await ask(name, 'GET', `${EMPLOYEE}?${path}`)).status, `${name}: ${path}`).toBeGreaterThanOrEqual(400);
+      for (const path of [EMPLOYEE, `${EMPLOYEE}?select=id,${mark}`, `${EMPLOYEE}/${leaving}`]) expect((await ask(name, 'GET', path)).text, `${name}: ${path}`).not.toContain(`"${mark}"`);
+    }
+    expect((await ask('hr', 'GET', `${EMPLOYEE}?sort=${mark}`)).status).toBe(200);
+  });
+
   it('no history holds them', async () => {
     for (const name of OTHERS) for (const object of ['sys_activity', 'sys_audit_log']) {
       const { status, text } = await ask(name, 'GET', `/data/${object}?top=500`);
       if (status < 400) expect(text, `${name}: ${object}`).not.toMatch(SHOWN);
     }
     expect((await ask('hr', 'GET', '/data/sys_activity?top=500')).text, 'HR reads it there').toMatch(SHOWN);
-    for (const name of [...OTHERS, 'hr', 'admin'] as const) expect((await ask(name, 'GET', '/data/sys_activity?top=500')).text, `${name}: the marks of the runs`).not.toMatch(/dates_key|left_by_run|_entered/);
+    for (const name of [...OTHERS, 'hr', 'admin'] as const) expect((await ask(name, 'GET', '/data/sys_activity?top=500')).text, `${name}: the marks of the runs`).not.toMatch(/dates_key|data_key|left_by_run|_entered/);
     for (const name of OTHERS) for (const id of [leaving, gone]) for (const path of [`${EMPLOYEE}/${id}/history`, `${EMPLOYEE}/${id}/activity`, `${EMPLOYEE}/${id}/audit`]) {
       const { status, text } = await ask(name, 'GET', path);
       if (status < 400) expect(text, `${name}: ${path}`).not.toMatch(SHOWN);

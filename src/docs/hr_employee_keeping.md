@@ -22,6 +22,9 @@ person in HR does, or for **Account** an administrator. With one person in HR, g
 position to somebody else for that moment; they can read everybody's private details
 meanwhile.
 
+HotHR counts as HR whoever has the position **HR**, or the permission set **HR** directly. Don't give the set through a
+position of your own: that person reads the records, but gets no notice and cannot enter the dates of somebody leaving.
+
 Whoever no longer holds the position reads only their own record from then on.
 
 ## The first list, from Excel
@@ -104,11 +107,11 @@ number.
 Enter the **Planned Last Day** as soon as you know it. Only HR and administrators can read it, also their own and each other's.
 In the night after that day the status becomes **Left** by itself. If the person stays, empty it.
 
-That something was prepared is shown to a few more, but not the day: administrators of the organization, and everybody
-with the permission set **Viewer**, can read the system's log of notices and of automatic steps. Who should not know that
-somebody may leave must not get either.
+Administrators of the organization, and everybody with the permission set **Viewer**, can read the system's log of
+notices and of automatic steps. They see there that somebody is leaving, and about when; and whose contract or probation
+ends, and when. Who should not know this must not get either.
 
-If somebody cannot be set to **Left** at night, HR gets one notice. Open the record, and set it yourself.
+If somebody cannot be set to **Left** at night, HR gets one notice for that planned day. Open the record, and set it yourself.
 
 Or set **Status** to **Left** yourself on the day, with the **Last Day**. The employee, their manager, their filer and finance
 see that at once, so don't set it ahead. The record stays. If they come back, set it to

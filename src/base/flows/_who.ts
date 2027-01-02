@@ -21,7 +21,7 @@ const held = (employee: string) => [
 /**
  * **HR** is whoever holds the HR position now, or has its permission set directly. Somebody
  * who has the set by a position that the customer made is not found: what a position hands
- * out is metadata, which no flow can read.
+ * out is not read here. The manual says to give the HR position, or the set itself.
  */
 export const findHr = (employee: string, step = 'get_hr') => [
   {
