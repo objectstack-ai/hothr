@@ -18,6 +18,9 @@ An expense is one cost with its receipt. You record your expenses, send them
 together on an **expense report**, the right people approve the report
 under **Approvals** on their home page, and an expense accountant marks it paid once you have been paid back.
 
+Somebody without an account can't do this. HR names who files for them: see
+[For a Worker Without an Account](./hr_expense_for_workers.md).
+
 ## Recording an expense
 
 Open **Expenses** in the **HR** app, which shows **My Expenses**, and choose **New**: the
@@ -139,8 +142,8 @@ hands it on, the person it goes to becomes the **Approver** of the report and
 of each expense on it, and can open them whether or not they manage you.
 While the report waits, it and its expenses are locked.
 
-Only the person who spent the money submits the report; an administrator does
-not submit it for them. The approver reads the report and its expenses and
+Only the person who spent the money submits the report, or the filer of a worker without an
+account; an administrator does not submit it for them. The approver reads the report and its expenses and
 cannot change them. Once the report is back in **Draft**, they no longer open
 it, until it is sent to them again.
 
@@ -207,7 +210,7 @@ how many reports there are and lists the first five, then how many more; **Run**
   that some records may already have been changed.
 
 The employee gets a notice with the number of the report, the amount and the date, in their
-own language. The notice never holds the bank account.
+own language. The notice never holds the bank account. For a worker without an account, the filer gets it.
 
 Only an Expense Accountant has the button, so your company needs somebody in
 that position. For a **Finance Manager**, who approves, **Expense Reports** opens on
