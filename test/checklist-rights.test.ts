@@ -260,6 +260,17 @@ describe('after Start', () => {
   });
 });
 
+it('HR is who has it now and here: one whose right has ended, has not begun or is of another organization changes no day', async () => {
+  const [task] = ids.started!;
+  for (const [name, grant] of [['former_hr', {}], ['finance', { valid_from: '2099-01-01T00:00:00.000Z' }], ['accountant', { organization_id: 'another' }]] as const) {
+    if (name !== 'former_hr') await verify.seed('sys_user_permission_set', [{ user_id: who[name].id, permission_set: 'hr_specialist', ...grant }]);
+    await ok('hr', 'PATCH', `${TASK}/${task}`, { assigned_to: who[name].id });
+    expect((await ask(name, 'PATCH', `${TASK}/${task}`, { note: 'Zmark theirs' })).status, name).toBe(200);
+    const { status, text } = await ask(name, 'PATCH', `${TASK}/${task}`, { due_on: '2031-01-01' });
+    expect([status, text.includes('Ask HR for anything else')], `${name} ${text}`).toEqual([403, true]);
+  }
+});
+
 it('the lists of all tasks are offered to HR, and the menu to whom it is for', async () => {
   for (const view of ['all_tasks', 'late_tasks']) {
     for (const name of ['hr', 'hr_by_set'] as const) expect((await ask(name, 'GET', `/meta/view/hr_checklist_task.${view}`)).status, name).toBe(200);

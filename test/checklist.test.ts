@@ -124,6 +124,7 @@ describe('before Start', () => {
     await person('silent');
     await change('Silent', { user: P.silent!.id });
     await vi.waitFor(async () => expect((await taskOf(id, 'Fill in')).assigned_to).toBe(P.silent!.id));
+    expect((await taskOf(id, 'Fill in')).given_key, 'nothing that a flow would start from').toBeNull();
     expect((await told('Silent')).filter((t) => t.includes('task'))).toEqual([]);
     expect(await all('silent', 'hr_checklist_task')).toEqual([]);
     await start(id);
@@ -132,6 +133,18 @@ describe('before Start', () => {
 });
 
 describe('under way', () => {
+  it('an account that is switched off gets no task', async () => {
+    await joiner('Shut');
+    const id = await prepare('Shut', 'joining');
+    await start(id);
+    await person('shut');
+    await ban('shut', true);
+    // The platform takes no such account from a person.
+    await engine().update('hr_employee', { id: E.Shut, user: P.shut!.id }, { where: { id: E.Shut }, context: { isSystem: true } });
+    await engine().update('hr_checklist', { id, follow_by: null }, { where: { id }, context: { isSystem: true } });
+    expect(await owners(id)).not.toContain('shut');
+  });
+
   it('what HR gave to somebody else stays there when the account comes; what waited with HR passes', async () => {
     for (const [name, moved] of [['Waits', false], ['Given', true]] as const) {
       await joiner(name);
@@ -174,7 +187,7 @@ describe('under way', () => {
       await call('boss', 'PATCH', path, doc);
       expect(await taskOf(id, 'Return'), JSON.stringify(doc)).toMatchObject({ what: task.what, how: task.how, due_on: task.due_on, assigned_to: P.boss!.id, owner_id: P.boss!.id });
     }
-    for (const doc of [{ what: 'X' }, { how: 'X' }, { due_on: plus(50) }, { assigned_to: P.peer!.id }]) expect(await said('boss', 'PATCH', path, doc)).toMatch(/^403/);
+    for (const doc of [{ what: 'X' }, { how: 'X' }, { due_on: plus(50) }, { assigned_to: P.peer!.id }, { owner_id: P.peer!.id }]) expect(await said('boss', 'PATCH', path, doc)).toMatch(/^403/);
     expect(await said('boss', 'DELETE', path)).toMatch(/^403/);
     expect(await said('boss', 'POST', '/data/hr_checklist_task', { checklist: id, what: 'X', due_on: plus(1) })).toMatch(/^403/);
     expect(await said('boss', 'PATCH', path, { status: 'not_needed', note: 'She had none' })).toBe('200');
@@ -261,6 +274,7 @@ describe('cancelled', () => {
     expect(await told('Button'), 'not to somebody whose task was finished').toEqual(gone('Button'));
     expect(await taskOf(id, 'Agree')).toMatchObject({ status: 'done', done_by: P.peer!.id });
     expect((await tasks(id)).filter((t) => t.status === 'open')).toEqual([]);
+    expect((await tasks(id)).filter((t) => t.at_cancel === null), 'Open Again is offered on none').toEqual([]);
     const other = await taskOf(id, 'Return');
     for (const [as, doc] of [['boss', { status: 'open' }], ['dana', { status: 'open' }], ['dana', { assigned_to: P.peer!.id }], ['boss', { note: 'x' }]] as const) expect(await said(as, 'PATCH', `/data/hr_checklist_task/${other.id}`, doc)).toMatch(/^409 This checklist was cancelled/);
     expect(await said('dana', 'POST', '/data/hr_checklist_task', { checklist: id, what: 'X', due_on: plus(1) })).toMatch(/^409 This checklist was cancelled/);
@@ -296,6 +310,7 @@ describe('cancelled', () => {
     for (const t of await tasks(completed)) await mark('dana', t.id, 'done');
     await change('Stays', { planned_last_day: null });
     await told('Stays');
+    await engine().update('hr_checklist', { id: completed, follow_by: null }, { where: { id: completed }, context: { isSystem: true } });
     expect(await list(completed)).toMatchObject({ status: 'completed', day: expect.anything() });
   });
 });

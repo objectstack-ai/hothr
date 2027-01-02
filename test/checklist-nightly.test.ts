@@ -71,6 +71,23 @@ describe('a run that failed', () => {
     expect((await told('Unsent')).filter((t) => t.includes('tasks')), 'the platform has forgotten it').toEqual([]);
   });
 
+  it('a task that is given after the days moved: the notice that was lost does not tell that person of days that they have not known', async () => {
+    const id = await leaving('Since');
+    await start(id);
+    await told('Since');
+    expect(await failing('sys_notification', 'beforeInsert', () => true, async () => { await change('Since', { planned_last_day: plus(50) }); await settle(); })).toBeGreaterThan(0);
+    at(plus(0), '12:00');
+    await ok('dana', 'POST', '/data/hr_checklist_task', { checklist: id, what: 'Since then', due_on: plus(70), assigned_to: P.peer!.id });
+    expect(await told('Since')).toEqual(['peer: You have a new task for Since']);
+    await night();
+    expect(await told('Since')).toEqual(['boss: Your tasks for Since have new days']);
+    await quiet('Since');
+    await night(plus(91));
+    await forget();
+    await night();
+    expect(await told('Since'), 'the platform has forgotten it').toEqual(expect.not.arrayContaining(['peer: You have a new task for Since']));
+  });
+
   it('a run that stopped between the list and its notice: both parts once', async () => {
     const [first, second] = [await leaving('Half one'), await leaving('Half two')];
     for (const id of [first, second]) await start(id);
@@ -112,6 +129,15 @@ describe('a run that failed', () => {
   });
 });
 
+it('the day was emptied and the list does not know it yet: Start says so, and the night cancels it', async () => {
+  const id = await leaving('Emptied');
+  await failing('hr_checklist', 'beforeUpdate', follows, async () => { await change('Emptied', { planned_last_day: null }); await settle(); });
+  expect(await press('dana', id, 'under_way')).toMatch(/^409 There is no last day yet/);
+  await night();
+  expect((await list(id)).status).toBe('cancelled');
+  expect(await told('Emptied')).toEqual([]);
+});
+
 describe('somebody with tasks leaves', () => {
   it('HR hears how many, once: those of lists that were started, on whosever list', async () => {
     await person('goer');
@@ -147,6 +173,10 @@ describe('somebody with tasks leaves', () => {
     await ok('dana', 'POST', '/data/hr_checklist_task', { checklist: id, what: 'One', due_on: plus(3), assigned_to: P.busy!.id });
     for (const name of ['idle', 'busy']) await change(name, { status: 'left', last_day: plus(-1) });
     expect((await told('still has open tasks')).filter((t) => !t.startsWith('set_hr'))).toEqual(['dana: busy left and still has open tasks']);
+    // Back, and gone again: another leaving, and another notice.
+    await change('busy', { status: 'active', last_day: null });
+    await change('busy', { status: 'left', last_day: plus(0) });
+    expect((await told('still has open tasks')).filter((t) => !t.startsWith('set_hr'))).toEqual(['dana: busy left and still has open tasks']);
   });
 });
 
@@ -178,4 +208,9 @@ it('a reminder: tomorrow is that of the company, also in a zone ahead of UTC', a
   } finally {
     await systemUpdate(verify, 'sys_setting', { id: row!.id, value: 'UTC' });
   }
+});
+
+it('no flow failed but those that a test stopped', async () => {
+  const failed = (await verify.rows('sys_automation_run', {})).filter((r) => r.status === 'failed' && String(r.flow_name).startsWith('checklist_') && !String(r.error).includes('Refused by the test'));
+  expect(failed.map((r) => [r.flow_name, r.error])).toEqual([]);
 });
