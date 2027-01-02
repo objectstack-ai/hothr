@@ -13,8 +13,7 @@ import type { HookApi } from '../../base/objects/_hook-api';
  * Only the traveler submits it, and a draft has no approver, as on the report.
  *
  * **An assistant leaves Submitted, Cancelled and Closed to the traveler**
- * (`principalKind: 'agent'`): their actions ask for a yes, and a write of the status
- * does not. The rule expects what the platform does on 19.1.0: a call the person
+ * (`principalKind: 'agent'`). The rule expects what the platform does on 19.1.0: a call the person
  * confirmed runs as the person, not as the assistant. Should that change, this rule
  * refuses the confirmed action too; `test/expense-assistant-submit.test.ts` then fails.
  *

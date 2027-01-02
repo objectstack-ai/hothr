@@ -10,8 +10,7 @@ import { P } from '@objectstack/spec';
  * writing the status through the API, judged by the object's state machine and by
  * `expense_request_decision_guard`. A script body would run as the system and
  * skip those person-side rules. An assistant does not write Submitted, Cancelled
- * or Closed itself: the guard refuses it, and the person's yes runs the action as the
- * person.
+ * or Closed: the guard leaves these to the person.
  *
  * - **Submit** (Draft): starts `expense_request_approval`, which asks the
  *   traveler's manager.
