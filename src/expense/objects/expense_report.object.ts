@@ -239,7 +239,8 @@ export const ExpenseReport = ObjectSchema.create({
     payment_date: Field.date({ label: 'Paid On', group: 'payment', readonly: true }),
     payment_reference: Field.text({ label: 'Payment Reference', group: 'payment', maxLength: 100, readonly: true }),
 
-    // Mark as Paid starts with today: an action's parameter starts with the value of a field.
+    // PLATFORM-GAP objectstack-ai/objectstack#48143: Mark as Paid starts with today, and an action's
+    // parameter starts with the value of a field only. Today is the company's, by its time zone.
     // Text, as a date formula gives an instant, which a date parameter refuses.
     pay_today: Field.formula({ label: 'Today', hidden: true, returnType: 'text', expression: F`isoDate(today())` }),
   },

@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
@@ -132,6 +132,14 @@ describe('Mark as Paid shows whom, how much, which account and today', () => {
     for (const who of [bob, noRecord]) expect((await accountsShown(who, accountant)).body.records).toEqual([]);
     const english = 'Check who is paid back, how much and to which bank account. If no bank account is listed, HotHR has none for this person.';
     expect(action(ONE).description.source).toBe(english);
+    expect((packFor('zh-CN') as AnyRec).objects[REPORT]._actions[ONE].description)
+      .toBe('请核对报销给谁、金额多少、付到哪个银行账户。如果没有列出银行账户，说明系统里没有这个人的账户。');
+    // What the window draws: the rows at the declared path, each column by its own.
+    const { path, fields } = action(ONE).preflight as AnyRec;
+    expect(fields).toHaveLength(1);
+    const at = (from: AnyRec, way: string): unknown => way.split('.').filter(Boolean).reduce<any>((value, key) => value?.[key], from);
+    const rows = at(body, [path, fields[0].path].filter(Boolean).join('.')) as AnyRec[];
+    expect(rows.map((r) => (fields[0].columns as AnyRec[]).map((c) => at(r, c.path)))).toEqual([[NUMBER, 'Pay Ann', 'Example Bank']]);
     for (const who of [bob, noRecord]) expect((await payOne(await approved(who, 20))).status, 'it can still be confirmed').toBe(200);
   });
 
@@ -191,6 +199,47 @@ describe('several reports at once', () => {
     for (const id of [ids[0]!, ids[2]!]) expect(await report(id)).toMatchObject({ status: 'approved', payment_date: null, payment_reference: null });
     expect(await report(ids[1]!)).toMatchObject({ payment_reference: 'REF-1' });
     expect(await told(ann, ids[0]!, 0), 'nobody is told of a payment that was refused').toEqual([]);
+  });
+
+  it('no date means the today of the company\'s time zone, the day that the window of one report starts with', async () => {
+    // At every hour one of the two has another day than UTC.
+    const zone = new Date().getUTCHours() < 10 ? 'Pacific/Pago_Pago' : 'Pacific/Kiritimati';
+    const { tenantId } = await verify.contextFor(admin);
+    // Default timezone, as Setup stores it for the company.
+    await verify.seed('sys_setting', [{ namespace: 'localization', key: 'timezone', scope: 'tenant', organization_id: tenantId, value: zone }]);
+    const [setting] = await verify.rows('sys_setting', { namespace: 'localization', key: 'timezone' });
+    const ids = [await approved(ann, 10), await approved(bob, 10)];
+    try {
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date());
+      expect(today).not.toBe(new Date().toISOString().slice(0, 10));
+      const { body } = await call(accountant.token, 'GET', `/data/${REPORT}/${ids[0]}`);
+      expect((body.record ?? body).pay_today).toBe(today);
+      expect((await paySeveral(ids, {})).body.data).toMatchObject({ count: 2, payment_date: today });
+      for (const id of ids) expect((await report(id)).payment_date).toBe(today);
+    } finally {
+      await systemUpdate(verify, 'sys_setting', { id: setting!.id, value: 'UTC' });
+    }
+  });
+
+  it('0.10 and 0.20 are 0.30, and 0.01 and 0.14 are 0.15', async () => {
+    for (const [one, two, total] of [[0.1, 0.2, 0.3], [0.01, 0.14, 0.15]] as const) {
+      expect((await paySeveral([await approved(ann, one), await approved(bob, two)])).body.data.total).toBe(total);
+    }
+  });
+
+  it('the answer in the window says how many and the total, in each language', () => {
+    for (const message of [action(SEVERAL).successMessage, ...LOCALES.map((l) => (packFor(l) as AnyRec).objects[REPORT]._actions[SEVERAL].successMessage)]) {
+      expect(message.source ?? message).toMatch(/\{\{ result\.count \}\}.*\{\{ result\.total \| number:2 \}\}/);
+    }
+  });
+
+  it('the button is offered to accountants only, on approved reports', () => {
+    const shown = (position: string, status = 'approved'): boolean => conditionHolds(
+      verify, String(action(SEVERAL).visible.source).replaceAll('current_user', 'vars.reader'), { reader: { positions: [position, 'everyone'] }, record: { status } },
+    );
+    expect(shown('hr_expense_accountant')).toBe(true);
+    for (const position of ['hr_finance_manager', 'hr_specialist', 'hr_employee', 'org_owner', 'platform_admin']) expect(shown(position), position).toBe(false);
+    for (const status of ['draft', 'submitted', 'paid', 'rejected']) expect(shown('hr_expense_accountant', status), status).toBe(false);
   });
 
   it('every report in the way is named, and one deleted a moment ago is counted', async () => {
@@ -336,6 +385,15 @@ describe('a wrong mark is taken back', () => {
     for (const position of ['platform_admin', 'org_owner', 'org_admin']) expect(shown([position]), position).toBe(true);
     for (const position of ['hr_expense_accountant', 'hr_finance_manager', 'hr_specialist', 'hr_employee', 'everyone']) expect(shown([position]), position).toBe(false);
     for (const status of ['draft', 'submitted', 'approved', 'rejected']) expect(shown(['org_owner'], status), status).toBe(false);
+  });
+
+  it('from the report\'s page, which asks first and says what happens', () => {
+    expect(action(UNDO).locations).toEqual(['record']);
+    expect(action(UNDO).confirmText.source ?? action(UNDO).confirmText)
+      .toBe('Set this expense report back to Approved? Paid On and Payment Reference are emptied and stay in the history, and the employee gets a notice. A trip that a payment closed is Approved again.');
+    expect((packFor('zh-CN') as AnyRec).objects[REPORT]._actions[UNDO].confirmText)
+      .toBe('把这张报销单退回已批准？付款日期和付款参考号会清空，并保留在历史记录中；员工会收到通知。因付款而关闭的出差申请会回到已批准。');
+    expect((packFor('en') as AnyRec).objects[REPORT]._actions[UNDO].confirmText).toMatch(/^Set this expense report back to Approved\?/);
   });
 
   it('only from Paid', async () => {

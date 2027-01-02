@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import type { Action } from '@objectstack/spec/ui';
 import { P } from '@objectstack/spec';
@@ -16,11 +16,11 @@ import { P } from '@objectstack/spec';
  * reports, each sorted by id, so two accountants with overlapping selections wait
  * for each other and neither is stopped by the database.
  *
- * PLATFORM-GAP objectstack-ai/objectstack#48142: the dialog of a selection says how many
- * reports it marks and cannot say what they come to, as `confirmText` holds no sum
- * of the selected records. Until it does, the answer says the total.
- * PLATFORM-GAP objectstack-ai/objectstack#48143: a date there cannot start as today, so
- * Paid On may stay empty and is then today.
+ * **The window does not show the total yet**: it says how many reports it marks, and
+ * the answer says what they come to. A card of its own follows it up (#59).
+ *
+ * **Paid On left empty is today**, the same day as the window of one report starts with:
+ * `pay_today` of the reports, in the company's time zone and not the server's.
  */
 export const MarkExpenseReportsPaidAction: Action = {
   name: 'mark_expense_reports_paid',
@@ -41,7 +41,7 @@ export const MarkExpenseReportsPaidAction: Action = {
       if (!ids.length) {
         throw Object.assign(new Error('mark_expense_reports_paid: nothing was selected'), { code: 'VALIDATION_FAILED', reason: 'nothing_selected' });
       }
-      const day = input.payment_date ? String(input.payment_date).slice(0, 10) : new Date().toISOString().slice(0, 10);
+      let day = input.payment_date ? String(input.payment_date).slice(0, 10) : '';
       const latest = new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
       if (day > latest) {
         throw Object.assign(new Error('mark_expense_reports_paid: the payment date is in the future'), { code: 'VALIDATION_FAILED', reason: 'future_date' });
@@ -62,7 +62,7 @@ export const MarkExpenseReportsPaidAction: Action = {
         const trips = [...new Set(seen.map((r) => refOf(r.hr_expense_request)).filter(Boolean))].sort();
         await read('hr_expense_request', trips, { fields: ['id'], lockRows: true });
         const held = new Map();
-        for (const r of await read('hr_expense_report', ids, { fields: ['id', 'name', 'report_number', 'status', 'reimbursable_amount'], lockRows: true })) {
+        for (const r of await read('hr_expense_report', ids, { fields: ['id', 'name', 'report_number', 'status', 'reimbursable_amount', 'pay_today'], lockRows: true })) {
           held.set(String(r.id), r);
         }
         const problems = [];
@@ -73,6 +73,7 @@ export const MarkExpenseReportsPaidAction: Action = {
           const params = { number: String(r.report_number || ''), name: String(r.name || '') };
           if (r.status === 'paid') problems.push({ reason: 'already_paid', params: params });
           else if (r.status !== 'approved') problems.push({ reason: 'not_approved', params: params });
+          if (!day) day = String(r.pay_today);
           cents += Math.round(Number(r.reimbursable_amount || 0) * 100);
         }
         if (gone) problems.push({ reason: 'gone', params: { count: gone } });

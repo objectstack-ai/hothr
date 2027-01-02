@@ -164,8 +164,8 @@ locked with the expense once the platform supports it.
 
 An approved report appears in **Expense Reports**, in the view **Reports to
 Pay**, on which the menu opens for an **Expense Accountant**. Once the employee
-has been paid back, the accountant opens the report or taps the three dots beside it and
-chooses **Mark as Paid**. The window shows whom to pay (**Pay To**), how much (**To Pay
+has been paid back, the accountant opens the report and chooses **Mark as Paid**. In the list it
+is there too: right-click the report on a computer, tap the three dots beside it on a phone. The window shows whom to pay (**Pay To**), how much (**To Pay
 Back**) and the **Bank Account** of the employee record. **No rows to display** under Bank
 Account means that HotHR has no bank account for this person, or no employee record: the
 report can still be marked. **Paid On** starts as today; change it if the money went out on
@@ -175,12 +175,14 @@ their own report too, once somebody else has approved it.
 **Several reports at once.** Tick them in **Reports to Pay** (on a phone, choose **Select**
 under the three dots at the top of the list first) and choose **Mark as Paid** in the bar.
 They all get one date and one reference; **Paid On** left empty is today. The next page says
-how many reports there are and lists them; **Run** marks them, and the answer says the total.
+how many reports there are and lists the first five, then how many more; **Run** marks them, and the answer says the total.
 
 - The **Sum** under **To Pay Back** adds up every report in the list, not the ticked ones. To
   see the total of what you are about to mark before you mark it, filter the list down to those
   reports, on a computer, and tick them all. The window does not show the total yet.
 - All or none: if one of them was paid in the meantime, none is marked and the message names it.
+  When it ends with **Nothing was marked as paid.**, that is so, also if the line above it says
+  that some records may already have been changed.
 
 The employee gets a notice with the number of the report, the amount and the date, in their
 own language. The notice never holds the bank account.

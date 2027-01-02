@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { expectOk, startApp, type Answer, type RunningApp, type User } from '../kit/app';
@@ -195,14 +195,15 @@ describe('several reports are marked', () => {
     }
   });
 
-  test('a hundred of them are marked within the time an action has', async () => {
+  test('a hundred of them are marked within the time an action has, without a date, which is today', async () => {
     // Filed as approved already, as an administrator brings in reports of before.
     const ids: string[] = [];
     for (let i = 0; i < 100; i += 1) {
       ids.push((await app.owner.create('hr_expense_report', { name: `Of before ${i}`, owner_id: employee.id, status: 'approved' })).id);
     }
-    expectOk(await pay(ids, 'many'), 'pay a hundred');
-    expect(await one(`select count(*)::int as paid from hr_expense_report where payment_reference = 'many' and status = 'paid'`)).toEqual({ paid: 100 });
+    const many = { _selectedIds: ids, payment_reference: 'many' };
+    expectOk(await accountants[0].user.action('hr_expense_report', 'mark_expense_reports_paid', many), 'pay a hundred');
+    expect(await one(`select count(*)::int as paid from hr_expense_report where payment_reference = 'many' and status = 'paid' and payment_date = (now() at time zone 'utc')::date`)).toEqual({ paid: 100 });
   });
 });
 
