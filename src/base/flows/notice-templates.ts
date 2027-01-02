@@ -75,7 +75,7 @@ export const noticeTemplates = [
   }, DEPENDENTS),
   ...notice('hr_employee_data_review', 'Data of Somebody Who Left', {
     'en-US': ['The time to keep the data of {{employee}} is over', 'Delete what you need not keep: private details, bank account, papers. Then enter Data Reviewed On. Nothing is deleted by itself.'],
-    'zh-CN': ['{{employee}}的资料保存期已满', '请删除不必再保存的内容：私人信息、银行账户、文件，然后填写“资料复核日期”。系统不会自动删除任何内容。'],
+    'zh-CN': ['{{employee}}的资料保存期已满', '请删除不必再保存的内容：私密资料、银行账户、文件，然后填写“资料复核日期”。系统不会自动删除任何内容。'],
     'ja-JP': ['{{employee}}さんのデータの保存期間が終わりました', '保存の必要がないもの（個人情報、銀行口座、書類）を削除し、「データ確認日」を入力してください。自動で削除されるものはありません。'],
     'es-ES': ['Terminó el plazo para conservar los datos de {{employee}}', 'Borre lo que no deba conservar: datos privados, cuenta bancaria, documentos. Después rellene «Datos revisados el». Nada se borra solo.'],
   }),

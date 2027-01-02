@@ -147,4 +147,11 @@ export const esES: TranslationData = {
   apps: {
     hr_hothr: { label: 'RR. HH.', navigation: { nav_tasks: { label: 'Tareas' }, nav_checklists: { label: 'Listas' }, nav_checklist_templates: { label: 'Plantillas de listas' } } },
   },
+  books: {
+    hr_checklist_manual: {
+      label: 'Manual de altas y bajas de HotHR',
+      description: 'Sus tareas cuando alguien entra o se va; para Recursos Humanos, las plantillas y cómo preparar, iniciar y cancelar una lista; y quién ve qué.',
+      groups: { checklist: { label: 'Altas y bajas' } },
+    },
+  },
 };

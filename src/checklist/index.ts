@@ -4,6 +4,7 @@ import { defineStack, type ObjectStackDefinition } from '@objectstack/spec';
 
 import { withFlowStepEnglish } from '../base/translations/_flow-step-english';
 import { CancelChecklistAction, StartChecklistAction, TaskDoneAction, TaskNotNeededAction, TaskOpenAgainAction } from './actions';
+import { HrChecklistManual } from './books';
 import { checklistSeeds } from './data';
 import {
   ChecklistLeaverFlow, ChecklistNightlyFlow, ChecklistNoticeFlow, ChecklistRemindersFlow, ChecklistTellsFlow,
@@ -45,6 +46,7 @@ export const checklistStack: ObjectStackDefinition = defineStack({
   actions: [StartChecklistAction, CancelChecklistAction, TaskDoneAction, TaskNotNeededAction, TaskOpenAgainAction],
   flows: checklistFlows,
   emailTemplates: checklistNoticeTemplates,
+  books: [HrChecklistManual],
   data: checklistSeeds,
   translations: [ChecklistTranslations, withFlowStepEnglish(ChecklistFlowStepTranslations, checklistFlows)],
 });

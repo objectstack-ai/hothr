@@ -14,7 +14,7 @@ export const zhCN: TranslationData = {
           reasons: {
             no_template: { message: '请选择模板。' },
             inactive: { message: '模板「{{template}}」已停用。请另选一个。' },
-            no_day: { message: '还没有最后工作日。请先在员工档案中填写计划最后工作日。' },
+            no_day: { message: '还没有最后工作日。请先在员工档案中填写计划离职日。' },
             another: { message: '此人还有一份同类清单没有结束。请先完成或取消它。' },
             born_preparing: { message: '清单从「准备中」开始。请在它的页面上启动。' },
             fixed: { message: '清单的员工和模板不能更改。请取消后另建一份。' },
@@ -78,7 +78,7 @@ export const zhCN: TranslationData = {
         owner_id: { label: '所有者' },
         name: { label: '标题' },
         employee: { label: '员工' },
-        template: { label: '模板', help: '会复制其中的任务。办理离职时，请先在员工档案中填写计划最后工作日。' },
+        template: { label: '模板', help: '会复制其中的任务。办理离职时，请先在员工档案中填写计划离职日。' },
         kind: { label: '用于', options: { joining: '入职', leaving: '离职' } },
         day: { label: '首日或最后工作日', help: '取自员工档案。档案中的日期变动时，未完成的任务随之移动。' },
         all_tasks: { label: '任务数' },
@@ -133,4 +133,11 @@ export const zhCN: TranslationData = {
     },
   },
   apps: { hr_hothr: { label: '人事', navigation: { nav_tasks: { label: '任务' }, nav_checklists: { label: '清单' }, nav_checklist_templates: { label: '清单模板' } } } },
+  books: {
+    hr_checklist_manual: {
+      label: 'HotHR 入职与离职手册',
+      description: '有人入职或离职时你的任务；人事怎样维护模板，准备、启动和取消清单；以及谁能看到什么。',
+      groups: { checklist: { label: '入职与离职' } },
+    },
+  },
 };

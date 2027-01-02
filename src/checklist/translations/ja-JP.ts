@@ -14,7 +14,7 @@ export const jaJP: TranslationData = {
           reasons: {
             no_template: { message: 'テンプレートを選んでください。' },
             inactive: { message: 'テンプレート「{{template}}」は無効です。別のものを選んでください。' },
-            no_day: { message: '最終勤務日がまだありません。先に従業員記録に予定最終勤務日を入力してください。' },
+            no_day: { message: '最終勤務日がまだありません。先に従業員記録に退職予定日を入力してください。' },
             another: { message: 'この人には、同じ種類の終わっていないチェックリストがあります。先に完了するか取り消してください。' },
             born_preparing: { message: 'チェックリストは「準備中」から始まります。ページで開始してください。' },
             fixed: { message: 'チェックリストの従業員とテンプレートは変更できません。取り消して新しく作成してください。' },
@@ -78,7 +78,7 @@ export const jaJP: TranslationData = {
         owner_id: { label: '所有者' },
         name: { label: 'タイトル' },
         employee: { label: '従業員' },
-        template: { label: 'テンプレート', help: 'タスクがコピーされます。退職の場合は、先に従業員記録に予定最終勤務日を入力してください。' },
+        template: { label: 'テンプレート', help: 'タスクがコピーされます。退職の場合は、先に従業員記録に退職予定日を入力してください。' },
         kind: { label: '用途', options: { joining: '入社', leaving: '退職' } },
         day: { label: '入社日または最終勤務日', help: '従業員記録の日付です。そちらが変わると、未完了のタスクの期日も動きます。' },
         all_tasks: { label: 'タスク数' },
@@ -133,4 +133,11 @@ export const jaJP: TranslationData = {
     },
   },
   apps: { hr_hothr: { label: '人事', navigation: { nav_tasks: { label: 'タスク' }, nav_checklists: { label: 'チェックリスト' }, nav_checklist_templates: { label: 'チェックリストのテンプレート' } } } },
+  books: {
+    hr_checklist_manual: {
+      label: 'HotHR 入社と退職マニュアル',
+      description: '入社や退職のときの自分のタスク、人事によるテンプレートの管理とチェックリストの準備・開始・取り消し、誰が何を見られるか。',
+      groups: { checklist: { label: '入社と退職' } },
+    },
+  },
 };

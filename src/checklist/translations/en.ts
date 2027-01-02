@@ -111,4 +111,11 @@ export const en: TranslationData = {
   apps: {
     hr_hothr: { label: 'HR', navigation: { nav_tasks: { label: 'Tasks' }, nav_checklists: { label: 'Checklists' }, nav_checklist_templates: { label: 'Checklist Templates' } } },
   },
+  books: {
+    hr_checklist_manual: {
+      label: 'HotHR Joining and Leaving Manual',
+      description: 'Your tasks when somebody joins or leaves; for HR the templates, preparing, starting and cancelling a checklist; and who reads what.',
+      groups: { checklist: { label: 'Joining and Leaving' } },
+    },
+  },
 };
