@@ -25,7 +25,7 @@ a link leads nowhere or a file no longer has the shape it reads.
 | User Manual | `src/docs/hr_<chapter>_<page>.md` for the app package, `src/<module>/docs/` for a module | `<page>.zh.md` beside it |
 | The chapters of the manual, their names and order | the groups of the books in `src/<module>/books/` | `books` in `src/<module>/translations/zh-CN.ts` |
 | What HotHR does; Try it on your computer; Change HotHR | the [README](../../README.md): *What it does today* and *Not here yet*; *Run it*; *Check a change* | `content/readme/what.zh.md`, `try.zh.md`, `change.zh.md` |
-| The notice, and the banner on every page | the quotation at the top of the README. Both go when it goes | `content/notice.zh.json`; the banner is in `components/document.tsx` |
+| The notice on the home page, *HotHR Documentation*, *What HotHR Does* and *Install*, and *Preview* beside the name on every page | the quotation at the top of the README. Both go when it goes | `content/notice.zh.json`; *Preview* is in `components/logo.tsx`, the same in both languages |
 | The first page of the documentation | `content/index.md` | `content/index.zh.md` |
 | Installing and running HotHR | `content/run/install.md`, `people.md`, `address.md`, `mail.md`, `backup.md`, `update.md`, `trouble.md` | `<page>.zh.md` beside it |
 | The first change; updating after it; connecting another system | `content/make/first-change.md`, `update-changed.md`, `api.md` | `<page>.zh.md` beside it |
