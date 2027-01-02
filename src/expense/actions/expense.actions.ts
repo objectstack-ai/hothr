@@ -23,6 +23,11 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
       const refOf = (v) => (v && typeof v === 'object' ? String(v.id || '') : String(v || ''));
       const E = ctx.api.object('hr_expense');
       const R = ctx.api.object('hr_expense_report');
+      // The report's title begins with the submitter's name, in full unless it is very long:
+      // the dates after it are never cut off.
+      const me = await ctx.api.object('sys_user').findOne({ where: { id: userId }, fields: ['name', 'email'] });
+      const letters = Array.from(String((me && (String(me.name || '').trim() || me.email)) || '').replace(/\\s+/g, ' ').trim());
+      const submitter = letters.length > 80 ? letters.slice(0, 79).join('').trim() + '…' : letters.join('');
       // All or nothing: the expenses are held and judged, put on a new report and
       // the report submitted in one transaction, so a refused or interrupted call
       // leaves no report.
@@ -31,6 +36,13 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         const taken = [];
         const problems = [];
         let unseen = 0;
+        // The travel request is held first, the order of every write: a payment
+        // that closes the trip in this moment is waited for, and seen.
+        const requestId = refOf(input.hr_expense_request);
+        const T = ctx.api.object('hr_expense_request');
+        const request = requestId
+          ? await T.findOne({ where: { id: requestId }, fields: ['id', 'name', 'request_number', 'owner_id', 'status'], lockRows: true })
+          : null;
         // The caller's own expenses, held until the report carries them: another
         // call that selects one of them waits here, and then finds it on a report.
         // One read holds 500 records at most, in the order of their ids.
@@ -53,26 +65,16 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           }
         }
         // The travel request these expenses were spent on (F3c, hotcrm#2580):
-        // only Submit for a Trip sends one. It must be the caller's own and
-        // Approved: a cancelled or closed request takes no new report. Judged
+        // only Submit for a Trip sends one. It must be the caller's own, and
+        // Approved or Closed: a cancelled request takes no new report. Judged
         // here because the bulk bar's picker is the only filter in front of it.
-        const requestId = refOf(input.hr_expense_request);
-        let request = null;
         if (requestId) {
-          try {
-            request = await ctx.api.object('hr_expense_request').findOne({
-              where: { id: requestId },
-              fields: ['id', 'name', 'request_number', 'owner_id', 'status'],
-            });
-          } catch (e) { request = null; }
           const label = request ? String(request.request_number || request.name || '') : '';
           if (!request || refOf(request.owner_id) !== userId) {
             problems.push({ reason: 'request_unavailable' });
           } else if (request.status === 'cancelled') {
             problems.push({ reason: 'request_cancelled', params: { request: label } });
-          } else if (request.status === 'closed') {
-            problems.push({ reason: 'request_closed', params: { request: label } });
-          } else if (request.status !== 'approved') {
+          } else if (request.status !== 'approved' && request.status !== 'closed') {
             problems.push({ reason: 'request_not_approved', params: { request: label } });
           }
         }
@@ -87,11 +89,16 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         // One report for the whole selection (hotcrm#3214: there is no
         // longer a project to split it by).
         const days = taken.map((r) => String(r.expense_date || '').slice(0, 10)).filter(Boolean).sort();
-        const title = days.length
+        const dates = days.length
           ? (days[0] === days[days.length - 1] ? days[0] : days[0] + ' – ' + days[days.length - 1])
           : new Date().toISOString().slice(0, 10);
-        const doc = { name: title, owner_id: userId, status: 'draft' };
-        if (request) doc.hr_expense_request = String(request.id);
+        const doc = { name: submitter ? submitter + ' · ' + dates : dates, owner_id: userId, status: 'draft' };
+        if (request) {
+          doc.hr_expense_request = String(request.id);
+          // A late report opens a Closed trip again, and its payment closes it (#56).
+          // No person may make this move by hand (\`expense_request_decision_guard\`).
+          if (request.status === 'closed') await T.update({ id: String(request.id), status: 'approved' }, { where: { id: String(request.id) } });
+        }
         const made = await R.insert(doc);
         for (const row of taken) {
           const patch = { id: String(row.id), hr_expense_report: String(made.id) };
@@ -166,7 +173,6 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
       expense_approved: { message: 'Expense {{name}} is already approved.' },
       request_unavailable: { message: 'The travel request chosen is not yours, or no longer exists.' },
       request_cancelled: { message: 'Travel request {{request}} is cancelled, so it takes no new expense report.' },
-      request_closed: { message: 'Travel request {{request}} is closed, so it takes no new expense report.' },
       request_not_approved: { message: 'Travel request {{request}} is not approved yet. Only an approved travel request can be reported against.' },
       not_yours_one: { message: '1 selected expense is not yours, or no longer exists.' },
       not_yours_many: { message: '{{count}} selected expenses are not yours, or no longer exist.' },
@@ -227,12 +233,18 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
  * hand.
  *
  * Both dispatch shapes: the selection bar of My Expenses dispatches once for
- * the selection (`params._selectedIds`, `../views/expense.view.ts`), the
- * record page once for its record (`recordId`). ⛔ Never declare a
+ * two or more ticked expenses (`params._selectedIds`, `../views/expense.view.ts`),
+ * the record page and a row once for its record (`recordId`). A row is one ticked
+ * expense, a right click, or ⋯ on a phone (#55). ⛔ Never declare a
  * `selectedIds` param.
  *
- * The title is the expenses' date range, which reads the same in every
- * language (a script body is given no locale on 18.5.0). *
+ * The title is the submitter's name and the expenses' date range: who sent it
+ * tells two reports of the same days apart where a title stands alone (Home, a
+ * notice), and it reads the same in every language (#55). No amount: it changes
+ * after a recall, and the title does not. Somebody without a name goes by their
+ * email address, as in the approval itself. The title is a copy, as of the
+ * submission: who sent a report is its Submitted By.
+ *
  * **Refusals** are the codes and reasons of `SUBMIT_REFUSALS`, so the person
  * reads each one in their own language (hotcrm#2759).
  */
@@ -249,9 +261,10 @@ export const SubmitForReimbursementAction: Action = {
     timeoutMs: 20000,
   },
   refusals: SUBMIT_REFUSALS,
-  // The record page of one expense; the selection bar of My Expenses names
-  // it in its own `bulkActionDefs`.
-  locations: ['record_page'],
+  // The record page and the row of one expense; the selection bar of My Expenses
+  // names it in its own `bulkActionDefs`. No `confirmText`: an action has one for
+  // all its places, so it would ask on the record page as well.
+  locations: ['record'],
   variant: 'primary',
   visible: P`has(record.owner_id) && record.owner_id == current_user.id
     && (!has(record.hr_expense_report) || record.hr_expense_report == null || record.hr_expense_report == "")
@@ -269,7 +282,8 @@ export const SubmitForReimbursementAction: Action = {
 
 /**
  * Submit for a Trip (F3c, hotcrm#2580): Submit for Reimbursement for the
- * expenses of one approved travel request. The same body
+ * expenses of one approved travel request, or of a closed one, which goes back to
+ * Approved with it: the taxi comes after the trip (#56). The same body
  * (`SUBMIT_FOR_REIMBURSEMENT_SOURCE`), the same grouping and checks; the
  * person also picks the request, and every report it makes cites it.
  *
@@ -282,7 +296,7 @@ export const SubmitForReimbursementAction: Action = {
  * dialog it needs anyway.
  *
  * **The picker** is the report's own `hr_expense_request` field, so it
- * offers the caller's own Approved requests (its `lookupFilters`; both the
+ * offers the caller's own Approved and Closed requests (its `lookupFilters`; both the
  * record header's and the selection bar's dialogs apply them, measured). The
  * body checks the request again, because a REST caller passes no picker.
  */
@@ -292,7 +306,7 @@ export const SubmitTripForReimbursementAction: Action = {
   objectName: 'hr_expense',
   icon: 'plane',
   type: 'script',
-  description: 'Report these expenses against one of your approved travel requests.',
+  description: 'Report these expenses on one of your approved or closed travel requests.',
   submitText: 'Submit',
   body: {
     language: 'js',
@@ -306,19 +320,19 @@ export const SubmitTripForReimbursementAction: Action = {
       field: 'hr_expense_request',
       objectOverride: 'hr_expense_report',
       required: true,
-      helpText: 'Your approved travel request these expenses were spent on.',
+      helpText: 'Your travel request these expenses were spent on, approved or closed. A closed one goes back to Approved.',
     },
   ],
-  locations: ['record_page'],
+  locations: ['record'],
   visible: SubmitForReimbursementAction.visible,
   successMessage: 'Submitted for reimbursement against the travel request. Follow it in My Reports.',
   refreshAfter: true,
-  // F4b (hotcrm#2617): as Submit for Reimbursement, against one approved
+  // F4b (hotcrm#2617): as Submit for Reimbursement, against one
   // travel request (params.hr_expense_request).
   ai: {
     exposed: true,
     requiresConfirmation: true,
-    description: 'Submits the selected expenses for reimbursement against one of the caller\'s approved travel requests (params.hr_expense_request), the same way as Submit for Reimbursement; every report it makes cites the request. Ask the person before running it.',
+    description: 'Submits the selected expenses for reimbursement against one of the caller\'s Approved or Closed travel requests (params.hr_expense_request), the same way as Submit for Reimbursement; the report it makes cites the request, and a Closed one goes back to Approved. Ask the person before running it.',
   },
 };
 
@@ -352,6 +366,9 @@ export const SubmitExpenseReportAction: Action = {
 /**
  * Reopen a rejected report to correct it (hotcrm#2559): back to Draft, its
  * expenses with it, so they can be changed and the report sent again.
+ *
+ * Offered on Submitted too, for a report whose approval did not open (#38). Once an
+ * approval is open, the platform hides the button and refuses the write.
  */
 export const ReopenExpenseReportAction: Action = {
   name: 'reopen_expense_report',
@@ -361,27 +378,29 @@ export const ReopenExpenseReportAction: Action = {
   operation: 'update',
   patch: { status: 'draft' },
   locations: ['record'],
-  visible: P`has(record.status) && record.status == "rejected" && has(record.owner_id) && record.owner_id == current_user.id`,
+  visible: P`has(record.status) && (record.status == "rejected" || record.status == "submitted") && has(record.owner_id) && record.owner_id == current_user.id`,
   successMessage: 'Expense report {{ record.name }} is back in Draft.',
   refreshAfter: true,
   // F4b (hotcrm#2617): additive and reversible (the report is sent again with
   // Submit), so no confirmation flag.
   ai: {
     exposed: true,
-    description: 'Moves one of the caller\'s Rejected expense reports back to Draft, with its expenses, so they can be corrected and the report submitted again.',
+    description: 'Moves one of the caller\'s Rejected expense reports, or a Submitted one that has no approval, back to Draft, with its expenses, so they can be corrected and the report submitted again.',
   },
 };
 
 /**
- * Mark as Paid (hotcrm#2559): finance records that the employee was paid back
- * for an approved report, with the date and the payment's reference. It
- * records only: no money moves and nothing is posted from here.
+ * Mark as Paid (hotcrm#2559): the expense accountant records that the employee
+ * was paid back for an approved report, with the date and the payment's
+ * reference. It records only: no money moves and nothing is posted from here.
  *
- * A script, so finance needs no edit right on other people's reports: the
+ * A script, so the accountant needs no edit right on other people's reports: the
  * grants on the report follow the expense's (finance reads every one). The
- * body judges the caller itself — a Finance Manager or Expense Accountant (or
- * an administrator), on an approved report — and writes as the system;
- * `expense_report_rules` refuses Paid from anyone else.
+ * body judges the caller itself — an Expense Accountant (or an administrator),
+ * on an approved report, their own too — and writes as the system;
+ * `expense_report_rules` refuses Paid from anyone else. A Finance Manager
+ * approves and does not pay (#23): the work is divided by position, so somebody
+ * who holds both does both.
  *
  * Each refusal is a code declared under `refusals` (hotcrm#2763), so the
  * person reads it in their own language: the catalogue holds the sentence and
@@ -393,6 +412,11 @@ export const ReopenExpenseReportAction: Action = {
  * guard: the platform loads the report under the caller's access before the
  * body runs and answers a missing one itself, so the body's own sentence is
  * read only when the report is deleted in between.
+ *
+ * **Paid once** (#16). The report is judged again and paid while it is held, so a
+ * second click of the same moment finds it Paid and does not write its own date
+ * and reference over the first. Its travel request is held first, the order of
+ * every write (`../objects/expense.hook.ts`).
  *
  * **Paid On is never in the future.** The server has no calendar day of the
  * caller, only the UTC clock, so the latest day taken is the one it is now in
@@ -409,33 +433,42 @@ export const MarkExpenseReportPaidAction: Action = {
     language: 'js',
     source: `
       const positions = (ctx.session && Array.isArray(ctx.session.positions)) ? ctx.session.positions : [];
-      const ALLOWED = ['hr_finance_manager', 'hr_expense_accountant', 'platform_admin', 'org_owner', 'org_admin'];
+      const ALLOWED = ['hr_expense_accountant', 'platform_admin', 'org_owner', 'org_admin'];
       if (!positions.some((p) => ALLOWED.includes(p))) {
-        throw Object.assign(new Error('mark_expense_report_paid: the caller is not finance'), { code: 'FORBIDDEN' });
+        throw Object.assign(new Error('mark_expense_report_paid: the caller is no expense accountant'), { code: 'FORBIDDEN' });
       }
       const id = ctx.recordId ? String(ctx.recordId) : '';
       if (!id) throw Object.assign(new Error('mark_expense_report_paid: no report was given'), { code: 'VALIDATION_FAILED' });
       const R = ctx.api.object('hr_expense_report');
-      const report = await R.findOne({ where: { id: id }, fields: ['id', 'name', 'status'] });
-      if (!report) throw Object.assign(new Error('mark_expense_report_paid: the report is gone'), { code: 'RECORD_NOT_FOUND' });
-      if (report.status !== 'approved') {
-        throw Object.assign(new Error('mark_expense_report_paid: the report is not approved'), { code: 'CONFLICT', params: { name: String(report.name || '') } });
-      }
+      const judge = (report) => {
+        if (!report) throw Object.assign(new Error('mark_expense_report_paid: the report is gone'), { code: 'RECORD_NOT_FOUND' });
+        if (report.status !== 'approved') {
+          throw Object.assign(new Error('mark_expense_report_paid: the report is not approved'), { code: 'CONFLICT', params: { name: String(report.name || '') } });
+        }
+      };
+      judge(await R.findOne({ where: { id: id }, fields: ['id', 'name', 'status'] }));
       const day = input.payment_date ? String(input.payment_date).slice(0, 10) : new Date().toISOString().slice(0, 10);
       const latest = new Date(Date.now() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
       if (day > latest) {
         throw Object.assign(new Error('mark_expense_report_paid: the payment date is in the future'), { code: 'VALIDATION_FAILED', reason: 'future_date' });
       }
       const reference = input.payment_reference ? String(input.payment_reference) : null;
-      await R.update({ id: id, status: 'paid', payment_date: day, payment_reference: reference }, { where: { id: id } });
+      await ctx.api.transaction(async () => {
+        const seen = await R.findOne({ where: { id: id }, fields: ['hr_expense_request'] });
+        const trip = seen && seen.hr_expense_request;
+        const tripId = trip && typeof trip === 'object' ? trip.id : trip;
+        if (tripId) await ctx.api.object('hr_expense_request').findOne({ where: { id: String(tripId) }, fields: ['id'], lockRows: true });
+        judge(await R.findOne({ where: { id: id }, fields: ['id', 'name', 'status'], lockRows: true }));
+        await R.update({ id: id, status: 'paid', payment_date: day, payment_reference: reference }, { where: { id: id } });
+      }, { require: true });
       return { id: id, payment_date: day };
     `,
-    capabilities: ['api.read', 'api.write'],
+    capabilities: ['api.read', 'api.write', 'api.transaction'],
     timeoutMs: 10000,
   },
   refusals: {
     FORBIDDEN: {
-      message: 'Only finance marks an expense report as paid, once it is approved.',
+      message: 'Only an expense accountant marks an expense report as paid, once it is approved.',
       status: 403,
     },
     VALIDATION_FAILED: {
@@ -462,7 +495,7 @@ export const MarkExpenseReportPaidAction: Action = {
   locations: ['record'],
   variant: 'primary',
   visible: P`has(record.status) && record.status == "approved"
-    && ("hr_finance_manager" in current_user.positions || "hr_expense_accountant" in current_user.positions)`,
+    && "hr_expense_accountant" in current_user.positions`,
   successMessage: 'Expense report {{ record.name }} marked as paid.',
   refreshAfter: true,
 };

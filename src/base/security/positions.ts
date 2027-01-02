@@ -20,4 +20,10 @@ export const HrPositions = [
     description: 'Pays employees back for approved expense reports, and keeps the expense standards.',
     permissionSets: ['hr_expense_accountant'],
   },
+  {
+    name: 'hr_specialist',
+    label: 'HR',
+    description: 'Keeps the employee records, private details and bank accounts, and reads all of them in full. Not for somebody who also approves or pays expenses.',
+    permissionSets: ['hr_specialist'],
+  },
 ];

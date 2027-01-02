@@ -45,8 +45,8 @@ export const EXPENSE_SOURCE_OPTIONS = [
 
 /**
  * An expense report's lifecycle (REQ-0011, hotcrm#2559): written, sent,
- * decided, paid back. Paid is recorded by finance once the money has gone
- * out; nothing here moves money.
+ * decided, paid back. Paid is recorded by the expense accountant once the
+ * money has gone out; nothing here moves money.
  */
 export const EXPENSE_REPORT_STATUS_OPTIONS = [
   { label: 'Draft', value: 'draft', color: '#94A3B8', kind: 'open' as const },
@@ -60,7 +60,8 @@ export const EXPENSE_REPORT_STATUS_OPTIONS = [
  * A travel request's lifecycle (hotcrm#2578, F3a). All six statuses are in
  * the list from the first step, so the later steps (the report citing a
  * request closes it when paid, F3c) add none: written, sent, decided, then
- * either called off before the trip or closed after it.
+ * either called off before the trip or closed after it. A late report opens a
+ * closed one again (#56).
  */
 export const EXPENSE_REQUEST_STATUS_OPTIONS = [
   { label: 'Draft', value: 'draft', color: '#94A3B8', kind: 'open' as const },

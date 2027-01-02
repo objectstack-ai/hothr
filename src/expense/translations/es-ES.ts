@@ -20,7 +20,6 @@ const submitRefusals = {
       expense_approved: { message: 'El gasto {{name}} ya está aprobado.' },
       request_unavailable: { message: 'La solicitud de viaje elegida no es tuya o ya no existe.' },
       request_cancelled: { message: 'La solicitud de viaje {{request}} está cancelada, así que no admite nuevos informes de gastos.' },
-      request_closed: { message: 'La solicitud de viaje {{request}} está cerrada, así que no admite nuevos informes de gastos.' },
       request_not_approved: { message: 'La solicitud de viaje {{request}} aún no está aprobada. Solo se puede rendir gastos contra una solicitud de viaje aprobada.' },
       not_yours_one: { message: '1 gasto seleccionado no es tuyo o ya no existe.' },
       not_yours_many: { message: '{{count}} gastos seleccionados no son tuyos o ya no existen.' },
@@ -65,7 +64,7 @@ export const esES: TranslationData = {
           message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, en Aprobaciones de la página de inicio, una vez enviado.',
           reasons: {
             decide: { message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, en Aprobaciones de la página de inicio, una vez enviado.' },
-            pay: { message: 'Finanzas marca un informe de gastos como pagado, con Marcar como pagado, una vez aprobado.' },
+            pay: { message: 'Un contable de gastos marca un informe de gastos como pagado, con Marcar como pagado, una vez aprobado.' },
             submit: { message: 'Un informe de gastos lo envía la persona que hizo el gasto, y nadie en su lugar.' },
           },
         },
@@ -78,8 +77,10 @@ export const esES: TranslationData = {
         RECORD_LOCKED: {
           message: 'Este informe de gastos ya no se puede cambiar.',
           reasons: {
-            approved: { message: 'El informe de gastos {{name}} está aprobado, así que ya no se puede cambiar. Finanzas lo marca como pagado.' },
+            approved: { message: 'El informe de gastos {{name}} está aprobado, así que ya no se puede cambiar. Un contable de gastos lo marca como pagado.' },
             paid: { message: 'El informe de gastos {{name}} está pagado, así que ya no se puede cambiar.' },
+            in_review: { message: 'El informe de gastos {{name}} ya se envió y espera aprobación. Recupéralo para cambiarlo.' },
+            moved: { message: 'El informe de gastos {{name}} cambió entretanto, así que no se guardó nada. Ábrelo de nuevo para ver su estado.' },
             delete: { message: 'Solo se puede eliminar un informe de gastos en Borrador. El informe {{name}} ya se envió.' },
             delete_approved: { message: 'El informe de gastos {{name}} está aprobado, así que no se puede eliminar: un informe aprobado o pagado se conserva en el registro.' },
             delete_paid: { message: 'El informe de gastos {{name}} está pagado, así que no se puede eliminar: un informe aprobado o pagado se conserva en el registro.' },
@@ -91,7 +92,17 @@ export const esES: TranslationData = {
       refusals: {
         FORBIDDEN: {
           message: 'Una solicitud de viaje la aprueba o rechaza su aprobador, en Aprobaciones de la página de inicio, una vez enviada.',
-          reasons: { submit: { message: 'Una solicitud de viaje la envía su viajero, y nadie en su lugar.' } },
+          reasons: {
+            submit: { message: 'Una solicitud de viaje la envía su viajero, y nadie en su lugar.' },
+            reopen: { message: 'Una solicitud de viaje cerrada vuelve a Aprobada cuando su viajero envía un gasto posterior con Enviar para un viaje, y de ninguna otra forma.' },
+          },
+        },
+        RECORD_LOCKED: {
+          message: 'Esta solicitud de viaje cambió entretanto, así que no se guardó nada. Ábrela de nuevo para ver su estado.',
+          reasons: {
+            in_review: { message: 'La solicitud de viaje {{name}} ya se envió y espera aprobación. Recupérala para cambiarla.' },
+            moved: { message: 'La solicitud de viaje {{name}} cambió entretanto, así que no se guardó nada. Ábrela de nuevo para ver su estado.' },
+          },
         },
       },
     },
@@ -183,6 +194,10 @@ export const esES: TranslationData = {
         all_expenses: { label: 'Todos los gastos' },
         my_expenses: {
           label: 'Mis gastos',
+          emptyState: {
+            title: 'Aún no hay gastos',
+            message: 'Cree un gasto, indique en qué lo hizo y adjunte el recibo. Después elija Enviar para reembolso en él.',
+          },
           bulkActions: {
             delete: { label: 'Eliminar', confirmLabel: 'Eliminar', confirmText: '¿Eliminar {{count}} gasto(s)? Irán a la papelera, donde un administrador puede restaurarlos.' },
           },
@@ -199,12 +214,12 @@ export const esES: TranslationData = {
         submit_for_reimbursement: { label: 'Enviar para reembolso', successMessage: 'Enviado para reembolso. Síguelo en Mis informes.', refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: 'Enviar para un viaje',
-          description: 'Rinde estos gastos contra una de tus solicitudes de viaje aprobadas.',
+          description: 'Rinde estos gastos en una de tus solicitudes de viaje aprobadas o cerradas.',
           submitText: 'Enviar',
           successMessage: 'Enviado para reembolso con la solicitud de viaje. Síguelo en Mis informes.',
           refusals: submitRefusals,
           params: {
-            hr_expense_request: { label: 'Solicitud de viaje', helpText: 'Tu solicitud de viaje aprobada a la que corresponden estos gastos.' },
+            hr_expense_request: { label: 'Solicitud de viaje', helpText: 'Tu solicitud de viaje a la que corresponden estos gastos, aprobada o cerrada. Una cerrada vuelve a Aprobada.' },
           },
         },
       },
@@ -231,6 +246,7 @@ export const esES: TranslationData = {
           },
         },
         approver: { label: 'Aprobador' },
+        rejection_reason: { label: 'Motivo del rechazo', help: 'Lo que escribió la persona que lo rechazó.' },
         submitted_date: { label: 'Enviado el' },
         approved_date: { label: 'Aprobado el' },
         description: { label: 'Observaciones' },
@@ -244,7 +260,13 @@ export const esES: TranslationData = {
       },
       _views: {
         all_expense_reports: { label: 'Todos los informes de gastos' },
-        my_expense_reports: { label: 'Mis informes' },
+        my_expense_reports: {
+          label: 'Mis informes',
+          emptyState: {
+            title: 'Aún no hay informes de gastos',
+            message: 'Abra Gastos y elija Enviar para reembolso en lo que ha gastado. El informe se crea solo y aparece aquí.',
+          },
+        },
         expense_reports_to_approve: {
           label: 'Informes por aprobar',
           emptyState: {
@@ -273,7 +295,7 @@ export const esES: TranslationData = {
             payment_reference: { label: 'Referencia del pago' },
           },
           refusals: {
-            FORBIDDEN: { message: 'Solo finanzas marca un informe de gastos como pagado, una vez aprobado.' },
+            FORBIDDEN: { message: 'Solo un contable de gastos marca un informe de gastos como pagado, una vez aprobado.' },
             VALIDATION_FAILED: {
               message: 'Abre el informe de gastos para marcarlo como pagado.',
               reasons: {
@@ -327,11 +349,18 @@ export const esES: TranslationData = {
           },
         },
         approver: { label: 'Aprobador' },
+        rejection_reason: { label: 'Motivo del rechazo', help: 'Lo que escribió la persona que la rechazó.' },
         review_notes: { label: 'Notas de revisión', help: 'Lo que un asistente o una regla encontró, para que lo lea el aprobador.' },
       },
       _views: {
         all_travel_requests: { label: 'Todas las solicitudes de viaje' },
-        my_travel_requests: { label: 'Mis solicitudes de viaje' },
+        my_travel_requests: {
+          label: 'Mis solicitudes de viaje',
+          emptyState: {
+            title: 'Aún no hay solicitudes de viaje',
+            message: 'Para pedir permiso antes de un viaje, cree una solicitud y elija Enviar. Puede enviar gastos sin ella.',
+          },
+        },
         travel_requests_to_approve: {
           label: 'Solicitudes por aprobar',
           emptyState: {
@@ -351,8 +380,9 @@ export const esES: TranslationData = {
       },
       _actions: {
         submit_expense_request: { label: 'Enviar', successMessage: 'Solicitud de viaje {{ record.name }} enviada para aprobación.' },
+        reopen_expense_request: { label: 'Volver a Borrador', successMessage: 'La solicitud de viaje {{ record.name }} ha vuelto a Borrador.' },
         cancel_expense_request: { label: 'Cancelar viaje', confirmText: '¿Cancelar este viaje? Una solicitud cancelada no se puede reabrir; presente una nueva para un nuevo plan.', successMessage: 'Solicitud de viaje {{ record.name }} cancelada.' },
-        close_expense_request: { label: 'Cerrar', successMessage: 'Solicitud de viaje {{ record.name }} cerrada.' },
+        close_expense_request: { label: 'Cerrar viaje', confirmText: '¿Cerrar este viaje? Un gasto que llegue después todavía se puede enviar con Enviar para un viaje, y la solicitud vuelve a Aprobada.', successMessage: 'Solicitud de viaje {{ record.name }} cerrada.' },
       },
     },
     hr_expense_request_line: {

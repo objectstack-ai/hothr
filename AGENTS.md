@@ -20,7 +20,9 @@ Project kind: product
 - **A directory under `src/` is a package** of one release artifact (ADR-0130). `src/base/` is the app, which nobody can switch off: what the modules
   share, and every position and permission set. Each other directory is a module that a customer can switch off.
 - **A module imports from its own directory or from `src/base/`**, ⛔ never from another module. A hook runs only on an object of its own package.
-- **The manager is the platform's** (`sys_user.manager_id`), and so is the department. ⛔ No second copy that could disagree.
+- **The manager is the platform's** (`sys_user.manager_id`), and so is the department. ⛔ No second copy that a person can edit: on an employee record
+  that names an account, the copy is written by the system alone, and no approval is decided by it. For a worker without an account,
+  the manager on the record decides.
 - **Nobody approves their own.** A manager reads only what was sent to them. The one exception is leave: the requests that were sent by everybody who
   reports to them now, with type and files, and not their drafts or balances.
 - **Marking a report paid records a payment.** HotHR moves no money and posts no ledger entry.
@@ -45,9 +47,11 @@ own words, quoted on the card or the pull request with their date. ⛔ A session
 2. **Cards.** The agreed design is cut into issues that one session finishes in one PR. A card says who it helps, what is wanted and *Done when*,
    which can be checked. It names the shared files it changes, so that two such cards do not run at once. A card that is ready gets `pm:queue`.
 3. **Build.** The seat takes the next card, claims it and gives it a session of its own, which opens a draft PR and brings its checks to green.
-4. **Review** by another fresh session, which reads the diff before the author's conclusion, lists every assertion the PR removed or loosened, puts
-   mistakes into the code on purpose and looks whether a test notices. A later commit is read again.
-5. **Merge.** When the review has passed on the last commit and the checks are green, the seat marks the PR ready and lets it merge, squashed.
+4. **Review** is the seat's, as the fleet's skill asks for it (`pm-dispatch`, below), with two differences. A PR that
+   changes only documents or translations needs none: green checks are enough. A PR that changes who can see or do what, how an amount is computed,
+   deletes or renames an existing object or field, or crosses a platform major version gets a second one, by Fable in another fresh session. So does
+   any card that asks for it because the work is complex.
+5. **Merge.** When the review it needs has passed on the last commit and the checks are green, the seat marks the PR ready and lets it merge, squashed.
 6. **Findings go back to the queue** as cards. ⛔ A fault that lets somebody see or do what they may not is reported through *Security* → *Report a
    vulnerability*, never in a public issue or PR.
 7. **Acceptance** of a phase, by a session that built nothing in it: from a clean checkout, on PostgreSQL, as each position, on a computer and a phone.
@@ -56,9 +60,6 @@ own words, quoted on the card or the pull request with their date. ⛔ A session
 **What goes to the product owner:** designs; a change of scope, price or licence; deleting or renaming something that is released; what is published;
 code from outside; and every PR that changes `AGENTS.md`, `CLAUDE.md`, `LICENSE*`, `CLA.md`, `.github/**` or `.claude/**`. A question comes with the possible
 answers, one of them recommended, after Fable has analysed it. ⛔ Nothing else waits for them.
-
-**A second reading, by another fresh session,** is needed for a PR that changes who can see or do what, how an amount is
-computed, deletes or renames an existing object or field, or crosses a platform major version.
 
 **When to stop.** A card that needs a decision gets `needs-user-decision` with its question, and the seat goes on with the next one. So does a card
 whose PR fails its review twice for the same reason. When `main` is red, nothing else is merged before its repair.

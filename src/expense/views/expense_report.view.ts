@@ -2,6 +2,9 @@
 
 import { defineView } from '@objectstack/spec/ui';
 
+/** Offered to who may export, which is finance (`../../base/security/permission-sets.ts`). */
+const EXPORT = { formats: ['xlsx' as const, 'csv' as const] };
+
 /**
  * Expense report views (hotcrm#2559).
  *
@@ -10,7 +13,7 @@ import { defineView } from '@objectstack/spec/ui';
  *   • Reports to Approve — submitted reports the reader is the approver of.
  *     In no menu since hotcrm#3024 (option G): approvers work from
  *     Approvals; the view stays and still opens from its address.
- *   • Reports to Pay — approved reports waiting for finance to mark them paid.
+ *   • Reports to Pay — approved reports waiting for the expense accountant to mark them paid.
  *
  * The Project column left with Project Delivery (hotcrm#3214).
  */
@@ -20,6 +23,7 @@ export const ExpenseReportViews = defineView({
     name: 'all_expense_reports',
     label: 'All Expense Reports',
     data: { provider: 'object', object: 'hr_expense_report' },
+    exportOptions: EXPORT,
     userActions: { editInline: true },
     columns: [
       { field: 'report_number', width: 120, link: true, pinned: 'left' },
@@ -41,12 +45,17 @@ export const ExpenseReportViews = defineView({
       type: 'grid',
       label: 'My Reports',
       data: { provider: 'object', object: 'hr_expense_report' },
+      exportOptions: EXPORT,
       userActions: { editInline: true },
       columns: ['report_number', 'name', 'total_amount', 'reimbursable_amount', 'status', 'approver', 'payment_date'],
       filter: [
         { field: 'owner_id', operator: 'equals', value: '{current_user_id}' },
       ],
       sort: [{ field: 'submitted_date', order: 'desc' }],
+      emptyState: {
+        title: 'No expense reports yet',
+        message: 'Open Expenses and choose Submit for Reimbursement on what you spent. The report is made for you and appears here.',
+      },
     },
 
     expense_reports_to_approve: {
@@ -54,6 +63,7 @@ export const ExpenseReportViews = defineView({
       type: 'grid',
       label: 'Reports to Approve',
       data: { provider: 'object', object: 'hr_expense_report' },
+      exportOptions: EXPORT,
       userActions: { editInline: true },
       columns: ['report_number', 'name', 'owner_id', 'total_amount', 'submitted_date', 'review_notes'],
       filter: [
@@ -73,6 +83,7 @@ export const ExpenseReportViews = defineView({
       type: 'grid',
       label: 'Reports to Pay',
       data: { provider: 'object', object: 'hr_expense_report' },
+      exportOptions: EXPORT,
       userActions: { editInline: true },
       columns: ['report_number', 'name', 'owner_id', 'reimbursable_amount', 'total_amount', 'approved_date'],
       filter: [

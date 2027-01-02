@@ -20,7 +20,6 @@ const submitRefusals = {
       expense_approved: { message: '费用{{name}}已经批准。' },
       request_unavailable: { message: '所选的出差申请不是你的，或已不存在。' },
       request_cancelled: { message: '出差申请{{request}}已取消，不能再提交新的报销单。' },
-      request_closed: { message: '出差申请{{request}}已关闭，不能再提交新的报销单。' },
       request_not_approved: { message: '出差申请{{request}}尚未批准。只有已批准的出差申请才能报销。' },
       not_yours_one: { message: '所选的 1 笔费用不是你的，或已不存在。' },
       not_yours_many: { message: '所选的 {{count}} 笔费用不是你的，或已不存在。' },
@@ -65,7 +64,7 @@ export const zhCN: TranslationData = {
           message: '报销单提交后，由审批人在首页的「审批」中批准或驳回。',
           reasons: {
             decide: { message: '报销单提交后，由审批人在首页的「审批」中批准或驳回。' },
-            pay: { message: '报销单获批准后，由财务用「标记已付款」标记为已付款。' },
+            pay: { message: '报销单获批准后，由报销会计用「标记已付款」标记为已付款。' },
             submit: { message: '报销单只能由花钱的本人提交，别人不能代为提交。' },
           },
         },
@@ -78,8 +77,10 @@ export const zhCN: TranslationData = {
         RECORD_LOCKED: {
           message: '这张报销单不能再修改。',
           reasons: {
-            approved: { message: '报销单{{name}}已批准，不能再修改。由财务标记为已付款。' },
+            approved: { message: '报销单{{name}}已批准，不能再修改。由报销会计标记为已付款。' },
             paid: { message: '报销单{{name}}已付款，不能再修改。' },
+            in_review: { message: '报销单{{name}}已经提交，正在等待审批。请先撤回再修改。' },
+            moved: { message: '报销单{{name}}刚刚有了变化，因此没有保存。请重新打开查看当前状态。' },
             delete: { message: '只有草稿状态的报销单可以删除。报销单{{name}}已经提交过。' },
             delete_approved: { message: '报销单{{name}}已批准，不能删除：已批准或已付款的报销单会保留在记录中。' },
             delete_paid: { message: '报销单{{name}}已付款，不能删除：已批准或已付款的报销单会保留在记录中。' },
@@ -91,7 +92,17 @@ export const zhCN: TranslationData = {
       refusals: {
         FORBIDDEN: {
           message: '出差申请提交后，由审批人在首页的「审批」中批准或驳回。',
-          reasons: { submit: { message: '出差申请只能由出差人本人提交，别人不能代为提交。' } },
+          reasons: {
+            submit: { message: '出差申请只能由出差人本人提交，别人不能代为提交。' },
+            reopen: { message: '已关闭的出差申请，只有出差人用「按出差申请报销」提交后来的费用时才会回到已批准，没有别的办法。' },
+          },
+        },
+        RECORD_LOCKED: {
+          message: '这份出差申请刚刚有了变化，因此没有保存。请重新打开查看当前状态。',
+          reasons: {
+            in_review: { message: '出差申请{{name}}已经提交，正在等待审批。请先撤回再修改。' },
+            moved: { message: '出差申请{{name}}刚刚有了变化，因此没有保存。请重新打开查看当前状态。' },
+          },
         },
       },
     },
@@ -183,6 +194,10 @@ export const zhCN: TranslationData = {
         all_expenses: { label: '全部费用' },
         my_expenses: {
           label: '我的费用',
+          emptyState: {
+            title: '还没有费用',
+            message: '选择「新建费用」，填写花了什么并上传票据，再对它选择「提交报销」。',
+          },
           bulkActions: {
             delete: { label: '删除', confirmLabel: '删除', confirmText: '确定要删除 {{count}} 笔费用吗？删除的记录会进入回收站，管理员可以在那里恢复。' },
           },
@@ -199,12 +214,12 @@ export const zhCN: TranslationData = {
         submit_for_reimbursement: { label: '提交报销', successMessage: '已提交报销，可以在「我的报销单」中查看进度。', refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: '按出差申请报销',
-          description: '把这些费用报销到你的一张已批准的出差申请下。',
+          description: '把这些费用报销到你的一张已批准或已关闭的出差申请下。',
           submitText: '提交',
           successMessage: '已按出差申请提交报销，可以在「我的报销单」中查看进度。',
           refusals: submitRefusals,
           params: {
-            hr_expense_request: { label: '出差申请', helpText: '这些费用是在哪一次已批准的出差中花的。' },
+            hr_expense_request: { label: '出差申请', helpText: '这些费用是在哪一次出差中花的：已批准或已关闭的都可以选。已关闭的会回到已批准。' },
           },
         },
       },
@@ -231,6 +246,7 @@ export const zhCN: TranslationData = {
           },
         },
         approver: { label: '审批人' },
+        rejection_reason: { label: '驳回原因', help: '驳回的人写下的原因。' },
         submitted_date: { label: '提交时间' },
         approved_date: { label: '批准时间' },
         description: { label: '备注' },
@@ -244,7 +260,13 @@ export const zhCN: TranslationData = {
       },
       _views: {
         all_expense_reports: { label: '全部报销单' },
-        my_expense_reports: { label: '我的报销单' },
+        my_expense_reports: {
+          label: '我的报销单',
+          emptyState: {
+            title: '还没有报销单',
+            message: '打开「费用」，对花掉的钱选择「提交报销」。报销单会自动生成，并显示在这里。',
+          },
+        },
         expense_reports_to_approve: {
           label: '待我审批的报销单',
           emptyState: {
@@ -273,7 +295,7 @@ export const zhCN: TranslationData = {
             payment_reference: { label: '付款参考号' },
           },
           refusals: {
-            FORBIDDEN: { message: '报销单获批准后，只有财务可以把它标记为已付款。' },
+            FORBIDDEN: { message: '报销单获批准后，只有报销会计可以把它标记为已付款。' },
             VALIDATION_FAILED: {
               message: '请打开报销单，再标记为已付款。',
               reasons: {
@@ -327,11 +349,18 @@ export const zhCN: TranslationData = {
           },
         },
         approver: { label: '审批人' },
+        rejection_reason: { label: '驳回原因', help: '驳回的人写下的原因。' },
         review_notes: { label: '检查提示', help: '智能体或规则发现的情况，写给审批人看。' },
       },
       _views: {
         all_travel_requests: { label: '全部出差申请' },
-        my_travel_requests: { label: '我的出差申请' },
+        my_travel_requests: {
+          label: '我的出差申请',
+          emptyState: {
+            title: '还没有出差申请',
+            message: '出差前要申请时，选择「新建出差申请」，再选择「提交」。没有出差申请也可以报销费用。',
+          },
+        },
         travel_requests_to_approve: {
           label: '待我审批的出差申请',
           emptyState: {
@@ -351,8 +380,9 @@ export const zhCN: TranslationData = {
       },
       _actions: {
         submit_expense_request: { label: '提交', successMessage: '出差申请 {{ record.name }} 已提交审批。' },
+        reopen_expense_request: { label: '退回草稿', successMessage: '出差申请 {{ record.name }} 已退回草稿。' },
         cancel_expense_request: { label: '取消出差', confirmText: '取消这次出差？取消后的申请不能重新打开，新的计划请重新申请。', successMessage: '出差申请 {{ record.name }} 已取消。' },
-        close_expense_request: { label: '关闭', successMessage: '出差申请 {{ record.name }} 已关闭。' },
+        close_expense_request: { label: '结束出差', confirmText: '结束这次出差？以后还有费用时，仍然可以用「按出差申请报销」提交，申请会回到已批准。', successMessage: '出差申请 {{ record.name }} 已关闭。' },
       },
     },
     hr_expense_request_line: {
