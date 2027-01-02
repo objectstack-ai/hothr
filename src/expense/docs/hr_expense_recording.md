@@ -132,8 +132,8 @@ the view at the top of a list opens the other views.
   the second. With nobody else to ask, an administrator decides.
 
 **Nobody decides their own, administrators included.** An administrator can set the status of somebody
-else's report through the API, to repair one whose approval cannot run, but not of their own, and does not
-become the owner of a report that was sent. A report is sent only with its owner's own expenses: whoever
+else's report through the API, to repair one whose approval cannot run, but not of their own, nor of
+one that was filed for them. Once a report is sent, nobody gives it to another owner. A report is sent only with its owner's own expenses: whoever
 gives a draft to another person gives them its expenses too, and **Pay To** then names that person.
 
 **A one-person organization.** Nobody approves a report they submitted, an

@@ -8,8 +8,8 @@ import { hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/v
  * Nobody decides what is their own, administrators included.
  *
  *   - A report is sent with its owner's expenses only.
- *   - An administrator sets a decision by hand to repair somebody else's report or trip, never their own,
- *     and does not become the owner of one that was sent.
+ *   - An administrator sets a decision by hand to repair somebody else's report or trip, never their own.
+ *   - Only a draft is given to another person.
  *
  * On the shipped app booted by `@objectstack/verify`, through REST as each person.
  */
@@ -125,11 +125,48 @@ describe('an administrator sets no decision on their own', () => {
     await refused(await patch(admin, 'hr_expense_request', id, { status: 'approved' }));
   });
 
-  it.each(['hr_expense_request', 'hr_expense_report'])('nor becomes the owner of one that was sent: %s', async (object) => {
-    const id = object === 'hr_expense_report' ? (await sentReport(spender)).id : await sentTrip(spender);
-    expect(await act(finance, id, 'approve')).toBe(200);
-    await refused(await patch(admin, object, id, { owner_id: adminId }));
-    expect((await row(object, id)).owner_id).toBe(spender.id);
-    expect((await patch(admin, object, id, { owner_id: finance.id })).status, 'anybody else may').toBe(200);
+  it('a report that was filed for the worker whose account they now have', async () => {
+    const worker = idOf(await call(admin, 'POST', '/data/hr_employee', { employee_number: `OWN-${++k}`, name: 'Own worker', hire_date: '2025-01-06' }));
+    const { id, line } = await draftReport(spender);
+    for (const [object, record] of [['hr_expense', line], ['hr_expense_report', id]] as const) await systemUpdate(verify, object, { id: record, filed_for: worker });
+    await systemUpdate(verify, 'hr_employee', { id: worker, user: adminId });
+    for (const status of ['approved', 'rejected', 'paid']) {
+      await refused(await patch(admin, 'hr_expense_report', id, { status }));
+    }
+    expect((await row('hr_expense_report', id)).status).toBe('draft');
+  });
+});
+
+describe('only a draft is given to another person', () => {
+  const kept = async (object: string, id: string): Promise<void> => {
+    const { owner_id, status } = await row(object, id);
+    for (const to of [adminId, finance.id, null]) {
+      const answer = await patch(admin, object, id, { owner_id: to });
+      expect(answer.status, answer.text).toBe(409);
+      expect(answer.body.userMessage).toMatch(/has been submitted, so it stays with its (owner|traveler)/);
+    }
+    expect(await row(object, id)).toMatchObject({ owner_id, status });
+    expect((await patch(admin, object, id, { owner_id })).status, 'the same owner is no change').toBe(200);
+  };
+  const sent = async (object: string, who: Person): Promise<string> => (object === 'hr_expense_report' ? (await sentReport(who)).id : sentTrip(who));
+
+  it.each(['hr_expense_request', 'hr_expense_report'])('once decided: %s', async (object) => {
+    for (const action of ['approve', 'reject']) {
+      const id = await sent(object, spender);
+      expect(await act(finance, id, action)).toBe(200);
+      await kept(object, id);
+    }
+  });
+
+  it.each(['hr_expense_request', 'hr_expense_report'])('while it is Submitted and nobody is asked: %s', async (object) => {
+    const id = await sent(object, spender);
+    await systemUpdate(verify, 'sys_approval_request', { id: (await pending(id)).id, status: 'recalled' });
+    await kept(object, id);
+  });
+
+  it('a trip that is still a draft is', async () => {
+    const id = idOf(await trip(spender));
+    expect((await patch(admin, 'hr_expense_request', id, { owner_id: finance.id })).status).toBe(200);
+    expect((await row('hr_expense_request', id)).owner_id).toBe(finance.id);
   });
 });

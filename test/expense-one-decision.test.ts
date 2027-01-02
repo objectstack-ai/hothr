@@ -381,13 +381,27 @@ it('a report that was recalled at the finance step is judged by its new first de
   await setManager(spender, manager);
   const id = await submit(spender);
   await act(manager, id, 'approve');
+  expect((await report(id)).first_approver).toBe(manager.id);
   await act(spender, id, 'recall');
-  expect((await report(id)).status).toBe('draft');
+  expect(await report(id)).toMatchObject({ status: 'draft', first_approver: null });
   await setManager(spender, finance);
   await ok(call(spender, 'PATCH', `/data/hr_expense_report/${id}`, { status: 'submitted' }));
   await act(finance, id, 'approve');
   expect((await report(id)).status).toBe('approved');
   expect(await approvals(id)).toHaveLength(2);
+});
+
+it('who decided first is forgotten when the report is sent again, and may decide the second step of the new round', async () => {
+  await financeManagers(finance);
+  await setManager(spender, manager);
+  const id = await submit(spender);
+  await act(spender, id, 'recall');
+  await systemUpdate(verify, 'hr_expense_report', { id, first_approver: finance.id });
+  await ok(call(spender, 'PATCH', `/data/hr_expense_report/${id}`, { status: 'submitted' }));
+  expect((await report(id)).first_approver ?? null).toBeNull();
+  await act(manager, id, 'approve');
+  expect((await report(id)).first_approver).toBe(manager.id);
+  await financeFollows(id, manager, finance);
 });
 
 it('a first step that is rejected asks nobody else', async () => {

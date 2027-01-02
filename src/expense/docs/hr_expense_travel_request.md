@@ -117,8 +117,8 @@ final. A **Closed** request still takes a late expense, which sets it back to
 takes a wrong payment back opens the request which that payment closed.
 
 **Nobody decides their own trip, administrators included.** An administrator can set the status of somebody else's
-request through the API, to repair one whose approval cannot run, but not of their own, and does not become the
-traveler of a request that was sent.
+request through the API, to repair one whose approval cannot run, but not of their own. Once a request is
+sent, nobody gives it to another traveler.
 
 Only a **Draft** request can be deleted. Once it is sent it stays on record,
 with its approval and its expense reports: to call off an approved trip,

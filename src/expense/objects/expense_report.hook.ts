@@ -8,8 +8,10 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *
  *   - **The approval decides.** A person who sets Approved or Rejected is
  *     refused; the report's approval writes them (an administrator may, to
- *     repair a report whose approval cannot run, and never their own: nor do they become the
- *     owner of one that was sent).
+ *     repair a report whose approval cannot run, and never their own, nor one for the
+ *     worker whose account they have).
+ *   - **Only a draft is given to another person**, whoever gives it: who owns a sent
+ *     report is who its approval kept out.
  *   - **The expense accountant marks it paid**, and only once it is approved: Mark as Paid
  *     (`../actions/expense.actions.ts`) judges the caller and writes as the
  *     system, so a person setting Paid themselves is refused. The date
@@ -114,6 +116,7 @@ const expenseReportRules: Hook = {
         paid: { message: 'Expense report {{name}} is paid, so it can no longer be changed.' },
         in_review: { message: 'Expense report {{name}} has already been submitted and is waiting for approval. Recall it to change it.' },
         not_asked: { message: 'Expense report {{name}} has been submitted, but its approval is not under way. Choose Back to Draft to change it, then submit it again.' },
+        owner: { message: 'Expense report {{name}} has been submitted, so it stays with its owner. Only a draft is given to another person.' },
         under_way: { message: 'Expense report {{name}} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.' },
         moved: { message: 'Expense report {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
         delete: { message: 'Only a draft expense report can be deleted. Expense report {{name}} has been submitted.' },
@@ -275,9 +278,21 @@ const expenseReportRules: Hook = {
 
     const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
     const me = String(ctx.user?.id ?? '');
-    const owners = [previous.owner_id, 'owner_id' in input || previous.id ? input.owner_id : me].map(idOf);
-    const takes = ctx.event === 'beforeUpdate' && was !== 'draft' && owners[1] === me && owners[0] !== me;
-    if (person && (takes || (moving && ['approved', 'rejected', 'paid'].includes(status) && owners.includes(me)))) {
+    if (ctx.event === 'beforeUpdate' && person && was !== 'draft' && 'owner_id' in input && idOf(input.owner_id) !== idOf(previous.owner_id)) {
+      const title = String(previous.name ?? 'This report');
+      throw Object.assign(refuse(
+        `Expense report ${title} has been submitted, so it stays with its owner. Only a draft is given to another person.`,
+        'RECORD_LOCKED',
+        409,
+      ), { reason: 'owner', params: { name: title } });
+    }
+    const workerId = idOf(previous.filed_for ?? input.filed_for);
+    const worker = api && workerId && (moving || ctx.event === 'beforeInsert')
+      ? await api.object('hr_employee').findOne({ where: { id: workerId }, fields: ['name', 'user', 'expense_filer'] })
+      : null;
+    // Whose money it is: the owner, before and after this write, and the worker by the account they have now.
+    const owners = [previous.owner_id, 'owner_id' in input || previous.id ? input.owner_id : me, worker?.user].map(idOf);
+    if (person && moving && ['approved', 'rejected', 'paid'].includes(status) && owners.includes(me)) {
       throw Object.assign(refuse(
         'Nobody decides their own expense report, administrators included. Another administrator can make this change.',
         'FORBIDDEN',
@@ -333,10 +348,6 @@ const expenseReportRules: Hook = {
     }
 
     const ownerId = idOf(previous.owner_id ?? input.owner_id);
-    const workerId = idOf(previous.filed_for ?? input.filed_for);
-    const worker = api && workerId && (moving || ctx.event === 'beforeInsert')
-      ? await api.object('hr_employee').findOne({ where: { id: workerId }, fields: ['name', 'user', 'expense_filer'] })
-      : null;
     const handedOver = ctx.event === 'beforeUpdate' && was === 'draft' && !workerId && idOf(input.owner_id) !== '' && idOf(input.owner_id) !== ownerId;
     const payeeId = handedOver ? idOf(input.owner_id) : ownerId;
     if (api && (handedOver || ((moving || ctx.event === 'beforeInsert') && !previous.pay_to))) {

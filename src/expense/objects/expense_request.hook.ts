@@ -9,7 +9,7 @@ import type { HookApi } from '../../base/objects/_hook-api';
  * Approved or Rejected when the approver decides. A person who sets either
  * status is refused, so nobody approves a trip by editing the record; an
  * administrator may, to repair a request whose approval cannot run, and never
- * their own: nor do they become the traveler of one that was sent.
+ * their own. Only a draft is given to another traveler, whoever gives it.
  *
  * Only the traveler submits it, and a draft has no approver, as on the report.
  *
@@ -53,6 +53,7 @@ const expenseRequestDecisionGuard: Hook = {
       reasons: {
         in_review: { message: 'Travel request {{name}} has already been submitted and is waiting for approval. Recall it to change it.' },
         not_asked: { message: 'Travel request {{name}} has been submitted, but its approval is not under way. Choose Back to Draft to change it, then submit it again.' },
+        owner: { message: 'Travel request {{name}} has been submitted, so it stays with its traveler. Only a draft is given to another person.' },
         under_way: { message: 'Travel request {{name}} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.' },
         moved: { message: 'Travel request {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
         paid: { message: 'Travel request {{name}} has an expense report that is already paid, so it can no longer be cancelled. To end the trip, use Close Trip.' },
@@ -164,8 +165,15 @@ const expenseRequestDecisionGuard: Hook = {
     const me = String(ctx.user?.id ?? '');
     const owners = [previous.owner_id, 'owner_id' in input || previous.id ? input.owner_id : me].map(idOf);
     const decides = (status === 'approved' || status === 'rejected' || filedClosed) && status !== previous.status;
-    const takes = ctx.event === 'beforeUpdate' && previous.status !== 'draft' && owners[1] === me && owners[0] !== me;
-    if (person && admin && (takes || (decides && owners.includes(me)))) {
+    if (ctx.event === 'beforeUpdate' && person && previous.status !== 'draft' && 'owner_id' in input && owners[1] !== owners[0]) {
+      const title = String(previous.name ?? '');
+      throw Object.assign(refuse(
+        `Travel request ${title} has been submitted, so it stays with its traveler. Only a draft is given to another person.`,
+        'RECORD_LOCKED',
+        409,
+      ), { reason: 'owner', params: { name: title } });
+    }
+    if (person && admin && decides && owners.includes(me)) {
       throw Object.assign(refuse(
         'Nobody decides their own travel request, administrators included. Another administrator can make this change.',
         'FORBIDDEN',
