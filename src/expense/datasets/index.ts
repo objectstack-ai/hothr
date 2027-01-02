@@ -14,6 +14,9 @@ import { defineDataset } from '@objectstack/spec/ui';
  *
  * PLATFORM-GAP objectstack-ai/objectstack#48227: split by Filed For, an approver who may not
  * open the worker's record reads its id and not the name.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#48389: an assistant that was signed in through the browser is
+ * refused the split by Filed For as soon as it holds a worker.
  */
 
 export const ExpenseSpendDataset = defineDataset({

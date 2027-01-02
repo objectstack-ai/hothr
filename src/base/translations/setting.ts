@@ -19,7 +19,7 @@ export const SettingTranslations: TranslationBundle = {
           only_one: { label: 'Only One' },
         },
         _views: {
-          hr_settings: { label: 'HR Settings', emptyState: { title: 'A Finance Manager decides from 2,000', message: 'This is the amount HotHR starts with. Choose New to set the one of your company.' } },
+          hr_settings: { label: 'HR Settings', emptyState: { title: 'A Finance Manager decides from 2,000', message: 'This is the amount HotHR starts with. Choose New HR Setting to set the one of your company.' } },
         },
         _validations: {
           setting_finance_amount_decimals: { message: 'The amount can have at most two decimals.' },
@@ -45,7 +45,7 @@ export const SettingTranslations: TranslationBundle = {
           only_one: { label: '唯一' },
         },
         _views: {
-          hr_settings: { label: '人事设置', emptyState: { title: '合计 2,000 起由财务主管审批', message: '这是 HotHR 的初始金额。点“新建”，设定你们公司自己的金额。' } },
+          hr_settings: { label: '人事设置', emptyState: { title: '合计 2,000 起由财务主管审批', message: '这是 HotHR 的初始金额。点“新建人事设置”，设定你们公司自己的金额。' } },
         },
         _validations: {
           setting_finance_amount_decimals: { message: '金额最多两位小数。' },
@@ -79,7 +79,7 @@ export const SettingTranslations: TranslationBundle = {
           only_one: { label: '唯一' },
         },
         _views: {
-          hr_settings: { label: '人事設定', emptyState: { title: '財務管理者は合計 2,000 から承認します', message: 'これは HotHR の初期値です。「新規」を選んで、会社の金額を設定してください。' } },
+          hr_settings: { label: '人事設定', emptyState: { title: '財務管理者は合計 2,000 から承認します', message: 'これは HotHR の初期値です。「人事設定を新規作成」を選んで、会社の金額を設定してください。' } },
         },
         _validations: {
           setting_finance_amount_decimals: { message: '金額は小数点以下2桁までです。' },
@@ -101,7 +101,7 @@ export const SettingTranslations: TranslationBundle = {
   'es-ES': {
     objects: {
       hr_setting: {
-        label: 'Ajustes de Recursos Humanos',
+        label: 'Ajuste de Recursos Humanos',
         pluralLabel: 'Ajustes de Recursos Humanos',
         description: 'Lo que la empresa fija una vez para HotHR: un único registro, a cargo de un administrador',
         fields: {
@@ -113,7 +113,7 @@ export const SettingTranslations: TranslationBundle = {
           only_one: { label: 'Único' },
         },
         _views: {
-          hr_settings: { label: 'Ajustes de Recursos Humanos', emptyState: { title: 'Un responsable financiero decide desde 2.000', message: 'Es el importe inicial de HotHR. Elija Nuevo para fijar el de su empresa.' } },
+          hr_settings: { label: 'Ajustes de Recursos Humanos', emptyState: { title: 'Un responsable financiero decide desde 2.000', message: 'Es el importe inicial de HotHR. Elija Nuevo Ajuste de Recursos Humanos para fijar el de su empresa.' } },
         },
         _validations: {
           setting_finance_amount_decimals: { message: 'El importe admite como máximo dos decimales.' },

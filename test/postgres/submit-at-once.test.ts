@@ -129,8 +129,12 @@ describe.each([
       return Promise.all([sent, changed]);
     });
     expect(answers[0].ok, JSON.stringify(answers[0])).toBe(true);
+    const [{ title }] = await app.database.query<{ title: string }>(
+      `select r.name as title from hr_expense e join hr_expense_report r on r.id = e.hr_expense_report where e.id = '${id}'`,
+    );
+    expect(title).toMatch(/^user1 · ER-\d{4,} · 2026-11-02$/);
     expect(refusal(answers[1])).toEqual([
-      409, 'RECORD_LOCKED', `Expense ${name} is on report user1 · 2026-11-02, which is waiting for approval. Recall the report to change it.`,
+      409, 'RECORD_LOCKED', `Expense ${name} is on report ${title}, which is waiting for approval. Recall the report to change it.`,
     ]);
     expect(left).toEqual([{ status: 'submitted', total: '40.00', expenses: [id] }]);
   });

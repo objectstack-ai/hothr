@@ -10,17 +10,46 @@ export const en = {
   other: { url: '/zh-Hans', lang: 'zh-Hans', name: '中文' },
   nav: { docs: 'Documentation', roadmap: 'What it covers' },
 
-  title: <>Ask before the trip. Report after it.</>,
-  intro: 'HotHR is open-source HR software that starts with travel and expenses, on your own server.',
+  title: <>HR software that follows your rules.</>,
+  intro: 'Open source, and made for your coding agent to change. Tell it the new rule: it writes a few lines that you can read, they are checked before they run, and the platform holds everybody to them.',
   /** While the README has its notice. */
   notice,
   run: 'Try it on your computer',
-  manual: 'Read the manual',
+  manual: 'See what a change takes',
   hero: 'An expense report of 2,176.00 for a trip, marked as paid, with its four expenses',
   phoneHero: 'The same expense report on a phone',
 
+  ask: { you: 'You say', quote: 'Add a project number to expenses. Make it required from 1,000 up.', agent: 'Your coding agent writes' },
+
+  change: {
+    title: 'Say what you want changed',
+    text: 'Most HR software asks you to work its way. In HotHR a rule is a few lines that you can read, and that your coding agent can write.',
+    steps: [
+      ['Your agent writes it', 'With its name in four languages and a column in the list that finance reads, the whole change above took 11 lines. You read them before you keep them.'],
+      ['It is checked before it runs', 'We misspelt a field on purpose. The check refused it within five seconds and named the right word.'],
+      ['It holds everywhere', 'An expense of 1,200 without a project number is refused on the screen, through the API and from an AI assistant. The rule was written once.'],
+    ] as [name: string, what: string][],
+    code: 'project_number: Field.text({\n  label: \'Project Number\',\n  requiredWhen: P`record.amount >= 1000`,\n})',
+    refused: 'unknown field `amout` on `hr_expense` — did you mean `amount`?',
+    screen: 'The expense form: with an amount of 1,200 the new field Project Number is required',
+    limit: 'The check finds what is written wrong. Whether it is what you meant, you still look at in the running app.',
+    how: 'Make your first change',
+  },
+
+  rules: {
+    title: 'The same rules for everyone, AI included',
+    text: 'HotHR runs on ObjectStack, an open-source platform. It checks permissions on every call, whether a person, a program or an assistant makes it.',
+    list: [
+      ['Nobody approves their own', 'Not a manager, not finance, and not an administrator.'],
+      ['Your assistant can do no more than you', 'Connect Claude or another assistant over MCP. It sees only what your account may see. When it signs in through the browser, sending, approving and marking as paid stay with a person.'],
+      ['Private stays private', 'Identity documents and bank accounts have permissions of their own. A manager does not see them.'],
+    ] as [name: string, what: string][],
+    all: 'Who may do what',
+    anchor: 'who-approves-it',
+  },
+
   trip: {
-    title: 'Follow one trip',
+    title: 'Start with trips and expenses',
     /** Between the two parts of a step. Chinese has none. */
     space: ' ',
     text: 'Emma Clark of the sales team visits a customer for four days. All names are invented.',
@@ -54,19 +83,6 @@ export const en = {
     expenses: 'The four expenses on the report, each with its category, who paid and the amount',
   },
 
-  positions: {
-    title: 'Four positions',
-    text: 'A person can hold more than one. Nobody approves a report of their own, whatever they hold.',
-    list: [
-      ['Employee', 'Records their own expenses and travel requests and sends them. Decides what is sent to them as a manager.'],
-      ['Finance Manager', 'Reads every report and travel request, approves the large reports, and keeps the expense standards.'],
-      ['Expense Accountant', 'Reads every report and travel request, marks approved reports as paid, and keeps the expense standards.'],
-      ['HR', 'Keeps all employee records, private details and bank accounts, and names who files for a worker. Sees nobody else’s expenses.'],
-    ] as [name: string, what: string][],
-    all: 'Who approves what',
-    anchor: 'who-approves-it',
-  },
-
   parts: {
     title: 'What it covers',
     list: partsOf(
@@ -85,13 +101,15 @@ export const en = {
   },
 
   yours: {
-    title: 'On your own server',
+    title: 'Yours, and it stays yours',
     parts: [
-      ['Your own database', 'The data is in a PostgreSQL that you run, and the receipts are files on the same server.', 'Install it', '/docs/install'],
-      ['Open source', 'The licence is the standard AGPL-3.0, and the source is on GitHub.', 'Read the source', site.github],
-      ['Made to be changed', 'Add a field, change a rule or an approval, and check it with the tests that come with it.', 'Change it', '/docs/change'],
+      ['Your server, your data', 'The data is in a PostgreSQL database that you run. Receipts are files on the same server.', 'Install it', '/docs/install'],
+      ['No price per person', 'HotHR is open source under AGPL-3.0. Run it and change it for as many people as you like. Others use your changed version over a network? Then you offer them its source.', 'Read the source', site.github],
+      ['Your changes come along', 'They are in Git beside ours. We updated a changed HotHR: the new field, its rule and the data were kept. Where you and we changed the same rule, look again; the tests that come with it help you find the place.', 'Change it', '/docs/change'],
     ] as [name: string, what: string, how: string, href: string][],
   },
+
+  end: { title: 'Try it with a rule of your own.', text: 'Four commands, and it runs on your own computer. Do you build for customers? Start with a rule of theirs.' },
 
   footer: { licence: 'HotHR, AGPL-3.0-only', tell: 'Tell us how your company works', platform: 'Built on ObjectStack' },
 };

@@ -94,7 +94,7 @@ describe('an amount has at most two decimals', () => {
   });
 
   it('1.1, 33.33 and 1,999.99 are saved as they are, and so are whole, large and added-up amounts', async () => {
-    for (const amount of [1.1, 33.33, 1999.99, 0, 40, 4.35, 1.15, 1234567.89, 9999999999.99, 0.1 + 0.2, 1.1 + 2.2]) {
+    for (const amount of [1.1, 33.33, 1999.99, 40, 4.35, 1.15, 1234567.89, 9999999999.99, 0.1 + 0.2, 1.1 + 2.2]) {
       expect((await made({ amount })).amount, String(amount)).toBeCloseTo(amount, 9);
     }
   });

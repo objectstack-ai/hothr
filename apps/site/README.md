@@ -25,10 +25,10 @@ a link leads nowhere or a file no longer has the shape it reads.
 | User Manual | `src/docs/hr_<chapter>_<page>.md` for the app package, `src/<module>/docs/` for a module | `<page>.zh.md` beside it |
 | The chapters of the manual, their names and order | the groups of the books in `src/<module>/books/` | `books` in `src/<module>/translations/zh-CN.ts` |
 | What HotHR does; Try it on your computer; Change HotHR | the [README](../../README.md): *What it does today* and *Not here yet*; *Run it*; *Check a change* | `content/readme/what.zh.md`, `try.zh.md`, `change.zh.md` |
-| The notice, and the banner on every page | the quotation at the top of the README. Both go when it goes | `content/notice.zh.json`; the banner is in `components/document.tsx` |
+| The notice on the home page, *HotHR Documentation*, *What HotHR Does* and *Install*, and *Preview* beside the name on every page | the quotation at the top of the README. Both go when it goes | `content/notice.zh.json`; *Preview* is in `components/logo.tsx`, the same in both languages |
 | The first page of the documentation | `content/index.md` | `content/index.zh.md` |
 | Installing and running HotHR | `content/run/install.md`, `people.md`, `address.md`, `mail.md`, `backup.md`, `update.md`, `trouble.md` | `<page>.zh.md` beside it |
-| The first change; connecting another system | `content/make/first-change.md`, `api.md` | `first-change.zh.md`, `api.zh.md` |
+| The first change; updating after it; connecting another system | `content/make/first-change.md`, `update-changed.md`, `api.md` | `<page>.zh.md` beside it |
 | The home page | `lib/home/en.tsx` | `lib/home/zh.tsx` |
 | The pictures of the home page | `docs/images/` | `docs/images/zh/`, the same names |
 
@@ -42,16 +42,16 @@ a link leads nowhere or a file no longer has the shape it reads.
   `/docs/expense/travel-request`. Whoever renames a page adds a line for each language to `public/_redirects`.
 - Pages for whoever runs the server go to `content/run/`, those for whoever changes HotHR to `content/make/`. `areas` in `scripts/collect.mjs` says where
   each stands in the menu. An area without a page is not shown.
-- `content/run/install.md` clones `main`, because no version is released yet. The first release changes the line, and the sentence above it, to its tag,
-  and `content/run/update.md` from `main` to tags.
+- `content/run/install.md`, `content/run/update.md` and `content/make/update-changed.md` name the version that they install or take in, in both languages. The pull
+  request of each release changes it: the build stops when it is not the version in `package.json`.
 - A block of ` ```metadata ` in the manual is drawn by the app and left out here.
 - The mark is that of `src/base/icon.ts`, also in `app/icon.svg`, `components/logo.tsx` and the two pictures for shared links, `public/og.png` and
   `public/og-zh.png`.
 
 ## Which version it describes
 
-Until the first release, the documentation is that of `main`, and the foot of its menu says "preview, not released yet". As soon as the repository has a
-tag `v*`, `pnpm build` takes every page under `/docs` from the tag of the version in `package.json`, so nobody reads about what they cannot install yet.
+Without any tag `v*` in the repository, the documentation is that of `main`, and the foot of its menu says "preview, not released yet"; `pnpm release`
+refuses to publish that. As soon as there is one, `pnpm build` takes every page under `/docs` from the tag of the version in `package.json`, so nobody reads about what they cannot install yet.
 The home page, the notice and the code of the site always come from `main`.
 
 A mistake in a page of a released version is corrected on `main`. When it should not wait for the next release, `corrections.json` names it, under the version: the full

@@ -156,7 +156,7 @@ request stays **Approved** once it is paid, for the hotel and the taxi.
   Choosing one sets it back to **Approved**, and the payment closes it again. A
   cancelled request takes no new report, and is not offered.
 - **A cancelled trip.** The reports that were made before the trip was cancelled go on as any
-  other, and none is held back. Each says **Trip Cancelled** under **Travel Request**: you read it before you send a recalled
+  other, and none is held back. Each says **Trip Cancelled** below its amounts: you read it before you send a recalled
   one again, your approver before they decide, and the expense accountant before they pay. It
   means that none of the trip's reports was paid **when it was cancelled**. One can be paid
   afterwards, and the request stays **Cancelled**.

@@ -75,6 +75,7 @@ git commit -m "Cost center on an expense"
 ## What next
 
 - **Required, or a list to choose from?** The fields around yours show how: `amount` has `required: true`, and `category` has `options`.
+- **HotHR goes on, and so does your change:** [Update a HotHR That You Changed](/docs/make/update-changed).
 - **Changes on the screen, in Studio,** stay in the database of that one installation. What you write in `src/` is checked, and goes wherever your HotHR goes.
 - **Others use your changed HotHR over a network?** Then read [what the licence asks](/docs/change).
 - An AI coding assistant finds the rules of this repository in [AGENTS.md](https://github.com/objectstack-ai/hothr/blob/main/AGENTS.md).

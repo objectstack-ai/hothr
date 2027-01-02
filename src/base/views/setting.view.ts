@@ -17,7 +17,7 @@ export const SettingViews = defineView({
     ],
     emptyState: {
       title: `A Finance Manager decides from ${EXPENSE_FINANCE_REVIEW_AMOUNT.toLocaleString('en-US')}`,
-      message: 'This is the amount HotHR starts with. Choose New to set the one of your company.',
+      message: 'This is the amount HotHR starts with. Choose New HR Setting to set the one of your company.',
     },
   },
 });

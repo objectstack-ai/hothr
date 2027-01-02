@@ -6,6 +6,8 @@ no CRM or ERP needed.
 > **This is a preview version.** HotHR is still being developed. Try it, but do not run your business on it yet: nobody promises that your data
 > survives an update.
 
+What is in each version, what to set up and what it cannot do yet: [the notes](CHANGELOG.md).
+
 ## What it does today
 
 - **Expenses**: record what you spent, with the receipt, who paid and the merchant.
@@ -56,7 +58,8 @@ pnpm verify      # validate, lint, translations, types, build, tests
 pnpm changeset   # say what changes for the administrator, or --empty when nothing does
 ```
 
-[Your first change](apps/site/content/make/first-change.md) goes from the wish to the screen, and [the API](apps/site/content/make/api.md) connects another system.
+[Your first change](apps/site/content/make/first-change.md) goes from the wish to the screen, [Update a HotHR that you changed](apps/site/content/make/update-changed.md) keeps it
+at the next update, and [the API](apps/site/content/make/api.md) connects another system.
 
 Whoever lets other people use a changed HotHR over a network has to offer them its source: that is what AGPL-3.0 asks, and the text of [LICENSE](LICENSE) decides.
 

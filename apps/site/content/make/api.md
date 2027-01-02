@@ -109,7 +109,7 @@ The answer has a status that says what kind of refusal it is, and the sentence t
 | read a colleague's expense by its `id` | `404` This record does not exist, or you do not have access to it. |
 | record an amount of 42.555 | `400` Amount can have at most two decimals. |
 | use the category `hotel` | `400` Category must be one of: travel, lodging, meals, equipment, other |
-| change an expense whose report waits for approval | `409` Expense Train is on report Ann Meyer · 2026-12-29, which is waiting for approval. Recall the report to change it. |
+| change an expense whose report waits for approval | `409` Expense Train is on report Ann Meyer · ER-0012 · 2026-12-29, which is waiting for approval. Recall the report to change it. |
 | mark her own report as paid | `403` Only an expense accountant marks an expense report as paid, once it is approved. |
 
 ⚠️ **One thing is not refused but left out.** Who sends a field that nobody may set, such as `"status":"approved"`, gets `201`, and the expense is a draft all the same. The answer
