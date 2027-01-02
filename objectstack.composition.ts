@@ -2,16 +2,17 @@
 
 import { baseFlows, createHotHrAppStack } from './src/base';
 import { expenseFlows, expenseStack } from './src/expense';
+import { leaveFlows, leaveStack } from './src/leave';
 
 /**
  * The package stacks of the artifact. They are built here, because
  * `objectstack.config.ts` may carry no named export: the build reads every
  * export of it as a stack key.
  */
-export const moduleStacks = [expenseStack];
+export const moduleStacks = [expenseStack, leaveStack];
 const moduleObjects = moduleStacks.flatMap((stack) => (stack.objects ?? []).map((object) => object.name));
 
 /** The app package is last: the artifact takes its identity from the last one. */
 export const packageStacks = [...moduleStacks, createHotHrAppStack(moduleObjects)];
 
-export const allFlows = [...baseFlows, ...expenseFlows];
+export const allFlows = [...baseFlows, ...expenseFlows, ...leaveFlows];

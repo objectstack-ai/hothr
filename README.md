@@ -33,22 +33,24 @@ What is in each version, what to set up and what it cannot do yet: [the notes](C
 - **Expense standards**: the company's limits, kept by finance. They are advice and block nothing.
 - **Employee records**: one for everybody who works for the company, with or without an account, with private details and a bank account that only
   the person, HR and, for the bank account, the expense accountant see; an administrator sees both with the numbers masked. The first list comes from Excel.
-- **Figures with one definition each**: what was spent, what is owed, and how many people work here, as far as the reader may see.
+- **Leave**, from version 0.2 on: ask for days off, and your manager decides; with no manager, HR does. HR sets the types of leave and grants the days of a year. Managers
+  see who of their people is away, and never a medical note. An administrator first creates the working calendar with the holidays.
+- **Figures with one definition each**: what was spent, what is owed, how many people work here, and how much leave was approved and remains, as far as the reader may see.
 - **For an AI assistant**: two skills, to file expenses from receipts and to check a report. Neither approves anything.
 - English, Simplified Chinese, Japanese and Spanish.
 
 | Position | Can |
 | --- | --- |
-| Employee | record and submit their own expenses and trips, and the expenses of workers without an account whom HR named them for, and decide what is sent to them as a manager |
-| Finance Manager | read every report and request, sign off large reports, keep the standards |
-| Expense Accountant | read every report and request, mark reports paid, their own too, keep the standards |
-| HR | keep the employee records, private details and bank accounts, and read all of them |
+| Employee | record and submit their own expenses and trips, ask for leave, file the expenses of workers without an account whom HR named them for, and decide what is sent to them as a manager |
+| Finance Manager | read every expense report and travel request, sign off large reports, keep the standards |
+| Expense Accountant | read every expense report and travel request, mark reports paid, their own too, keep the standards |
+| HR | keep the employee records, private details, bank accounts, types of leave and leave balances, enter leave for anybody, and read all of them |
 
-Every other member can record and submit their own and attach receipts, but not delete an expense.
+Every other member can record and submit their own, ask for leave and attach receipts, but not delete an expense.
 
 ## Not here yet
 
-Leave, and checklists for joining and leaving: see the
+Checklists for joining and leaving: see the
 [roadmap](docs/ROADMAP.md). A customer on a report or a trip is text, with no link to HotCRM.
 
 ## Install it for your company

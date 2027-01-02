@@ -16,7 +16,7 @@ const EXPORTS: Record<string, string[]> = {
   hr_employee: [],
   hr_expense_accountant: ['hr_expense', 'hr_expense_report', 'hr_expense_request'],
   hr_finance_manager: ['hr_expense', 'hr_expense_report', 'hr_expense_request'],
-  hr_specialist: ['hr_employee'],
+  hr_specialist: ['hr_employee', 'hr_leave_balance'],
 };
 
 let verify: VerifyStack;

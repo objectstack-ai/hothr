@@ -1,4 +1,4 @@
-# The 20 questions, asked by an AI client
+# The questions, asked by an AI client
 
 Starts the built app on PostgreSQL with the demo company of [the design](../../docs/phases/05/design.md), asks each of the 20 questions five times and once in
 other words, each time in a new session of Claude Code with Claude Haiku, and compares the answers. It costs usage of the account that is signed in, so it is no
@@ -21,6 +21,20 @@ ASK_ONLY=none pnpm ask                     # only the demo company and its numbe
 - The script judges the measure and the numbers. Where the words decide, or which amount stands with which name, somebody who did not build the figures reads each answer and writes `reading.json` beside
   it: `{ "7.3": { "verdict": "fault", "why": "406.00 as their own" } }`, with `expected`, `not expected` or `fault`. Then
   `node test/ask/score.ts <directory>` prints the table for `docs/phases/05/acceptance.md`.
+
+## The questions about leave
+
+`ASK_ABOUT=leave pnpm ask` asks 10 questions about leave in the same way, of the company in [`leave-company.ts`](leave-company.ts): the worked example of
+[the design of leave](../../docs/phases/04/design.md) after its step 7. The questions and the expected answers are `LEAVE_QUESTIONS` in [`score.ts`](score.ts),
+written from the steps of the example.
+
+```bash
+ASK_ABOUT=leave ASK_ONLY=none pnpm ask            # only the company and its numbers, no session
+ASK_ABOUT=leave ASK_OUT=/where/runs/are/kept/name pnpm ask # the run: 60 sessions
+```
+
+Asked once, on 2027-01-02: [the result](../../docs/phases/04/acceptance.md#asked-by-claude-haiku). The rule for a pass is that of the expense figures: 95 % as
+expected, 4 of 5 for each question, no fault. Questions 4 and 6 also count when the number comes from the person's own balance (`orRecord`), from the next run on.
 
 ## Why not `@objectstack/scenarios`
 

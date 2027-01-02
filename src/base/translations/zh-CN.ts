@@ -18,6 +18,7 @@ export const zhCN: TranslationData = {
       description: '你的档案、你为公司支出的费用、事先申请的出差，以及报销这些费用的报销单',
       navigation: {
         group_expenses: { label: '差旅报销' },
+        group_leave: { label: '休假' },
         nav_employees: { label: '员工档案' },
         nav_my_record: { label: '员工档案' },
       },

@@ -31,6 +31,7 @@ export const HotHrApp = App.create({
   },
   navigation: [
     { id: 'group_expenses', type: 'group', label: 'Travel and Expenses', icon: 'receipt', expanded: true, children: [] },
+    { id: 'group_leave', type: 'group', label: 'Leave', icon: 'calendar-off', expanded: true, children: [] },
     // One entry, two items: who keeps or pays employees opens on all of them,
     // everybody else on their own record.
     {
