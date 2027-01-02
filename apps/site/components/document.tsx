@@ -2,9 +2,7 @@
 
 import { lazy } from 'react';
 import { usePathname } from 'next/navigation';
-import { Banner } from 'fumadocs-ui/components/banner';
 import { RootProvider } from 'fumadocs-ui/provider/next';
-import { notice } from '@/.collected/home.json';
 
 const Search = lazy(() => import('./search'));
 
@@ -55,12 +53,6 @@ export function Document({ children }: { children: React.ReactNode }) {
           search={{ SearchDialog: Search, options: { api: chinese ? '/api/search-zh' : '/api/search' } }}
           i18n={{ locale: chinese ? 'zh-Hans' : 'en', locales, defaultLanguage: 'en', hideLocale: 'default-locale', translations: chinese ? zh : undefined }}
         >
-          {/* On every page, and nobody can close it, until the notice leaves the README. */}
-          {notice && (
-            <Banner className="bg-[#6d28d9] text-white">
-              {chinese ? '当前为预览版。可以试用，请先不要用它管理实际业务。' : 'Preview version. You can try it, but do not run your business on it yet.'}
-            </Banner>
-          )}
           {children}
         </RootProvider>
       </body>

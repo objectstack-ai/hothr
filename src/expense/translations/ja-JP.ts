@@ -191,7 +191,7 @@ export const jaJP: TranslationData = {
         owner_id: { label: '登録者' },
         name: { label: '説明' },
         filed_for: { label: '対象の従業員', help: 'ほかの人が代行する場合に、実際に支出した従業員。' },
-        expense_date: { label: '日付' },
+        expense_date: { label: '日付', help: 'お金を使った日。未来の日付は指定できません。ホテルなどを前払いした場合は、支払った日です。' },
         category: {
           label: 'カテゴリ',
           options: {
@@ -265,6 +265,8 @@ export const jaJP: TranslationData = {
       _validations: {
         expense_status_progression: { message: 'このステータス変更はできません。経費は精算書に従います：下書き → 提出済み → 承認済みまたは却下。精算書が取り消されるか修正に戻されると下書きに戻ります。' },
         expense_amount_decimals: { message: '金額は小数点以下2桁までです。' },
+        expense_amount_zero: { message: '金額に 0 は指定できません。実際に支払った金額を入力してください。' },
+        expense_date_future: { message: '日付を未来の日にすることはできません。実際にお金を使った日を入力してください。前払いの場合も、支払った日です。' },
       },
       _actions: {
         submit_for_reimbursement: { label: '精算を申請', successMessage: '精算を申請しました。「自分の精算書」で進捗を確認できます。', outcomeMessages: submitOutcomes, refusals: submitRefusals },

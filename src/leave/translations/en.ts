@@ -93,7 +93,7 @@ export const en: TranslationData = {
       _relatedLists: { hr_leave_document: { label: 'Documents' } },
       _views: {
         all_leave: { label: 'All Leave' },
-        my_leave: { label: 'My Leave', emptyState: { title: 'You have asked for no leave', message: 'Click New, fill in the days, save, then Submit.' } },
+        my_leave: { label: 'My Leave', emptyState: { title: 'You have asked for no leave', message: 'Choose New Leave Request, fill in the days and save. Then choose Submit.' } },
         team_calendar: { label: 'My Team Calendar' },
         team_leave: { label: 'My Team' },
         everybody_calendar: { label: 'Calendar' },

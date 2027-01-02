@@ -161,18 +161,6 @@ export const ExpenseReport = ObjectSchema.create({
       allowCreate: false,
     }),
 
-    // A sign, never a block (#119): a cancelled trip can have cost money, and whoever decides
-    // or pays the report reads that it was called off. A stored copy, as the amounts below are:
-    // written with the submission (`expense_report_rules`) and when the trip is cancelled
-    // (`expense_request_cancelled_sign`). Empty on every other report.
-    request_cancelled: Field.boolean({
-      label: 'Trip Cancelled',
-      group: 'trip',
-      readonly: true,
-      visibleWhen: TRIP_WAS_CANCELLED,
-      description: 'Whether the traveler cancelled the trip. None of its reports was paid when it was cancelled.',
-    }),
-
     // The request read from the report, for its approver (hotcrm#2580):
     // what was estimated, and what its reports in review, approved or paid
     // add up to, this one included once submitted. Stored copies, written with
@@ -236,6 +224,19 @@ export const ExpenseReport = ObjectSchema.create({
         relationshipField: 'hr_expense_report',
         filter: { paid_by: 'employee' },
       },
+    }),
+
+    // A sign, never a block (#119): a cancelled trip can have cost money, and whoever decides
+    // or pays the report reads that it was called off. A stored copy, as the amounts below are:
+    // written with the submission (`expense_report_rules`) and when the trip is cancelled
+    // (`expense_request_cancelled_sign`). Empty on every other report. Here, right after the
+    // amounts and not with the trip: whoever approves reads the total, and may not scroll (#149).
+    request_cancelled: Field.boolean({
+      label: 'Trip Cancelled',
+      group: 'basic',
+      readonly: true,
+      visibleWhen: TRIP_WAS_CANCELLED,
+      description: 'Whether the traveler cancelled the trip. None of its reports was paid when it was cancelled.',
     }),
 
     // The signs of its expenses (#58), counted here because the approval page shows the

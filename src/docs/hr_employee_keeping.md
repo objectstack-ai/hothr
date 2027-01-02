@@ -143,11 +143,15 @@ Right after deleting, choose **Undo**. Later, HR opens the recycle bin by its ad
 it is in no menu: `/_console/apps/app.objectstack.hothr/component/data/recycle-bin`. A bank account is listed there by the
 name of the bank, not of the employee.
 
-## An AI assistant reads what you read
+## What an AI assistant is handed
 
-An assistant that HR connects to HotHR reads document numbers and account numbers in full, as HR
-does, and **passes them to the AI service behind it**. Connect one only if your company
-allows that service to hold such data. For anybody else the numbers stay masked, except account
-numbers for an Expense Accountant.
+It depends on how the assistant was connected, under **Connect an AI Assistant** in the account menu:
 
-An assistant can also change what you can change. Ask it to show you a change before it saves it.
+- **Signed in through the browser**, it reaches no employee record, no private details and no bank account, neither
+  to read nor to change, also when HR or an administrator connected it.
+- **With a key from that page**, it reads what the owner of the key reads. With a key of HR that is every document
+  number and account number in full, and it **passes them to the AI service behind it**. Give it one only if your company
+  allows that service to hold such data. With a key of anybody else the numbers stay masked, except account
+  numbers for an Expense Accountant.
+
+An assistant with a key can also change what you can change. Ask it to show you a change before it saves it.

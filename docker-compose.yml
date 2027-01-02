@@ -18,6 +18,8 @@ services:
       OS_SECRET_KEY: ${OS_SECRET_KEY}
       # Where people open HotHR. Sign-in is refused at any other address.
       OS_BASE_URL: ${OS_BASE_URL:-http://localhost:8080}
+      # How long one step after a save may take, in milliseconds: with the platform's 250, a busy machine cuts steps off.
+      OS_SANDBOX_HOOK_TIMEOUT_MS: ${OS_SANDBOX_HOOK_TIMEOUT_MS:-2000}
     volumes:
       # Receipts and other attachments. The database holds only their names.
       - uploads:/srv/app/.objectstack/data/uploads

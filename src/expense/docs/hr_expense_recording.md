@@ -28,9 +28,14 @@ Open **Expenses** in the **HR** app, which shows **My Expenses**, and choose **N
 **Paid By** and, if you like, the **Merchant** and the **Receipt Number**.
 Attach the receipt in the **Attachments** tab.
 
-- **Amount** has at most two decimals. The form and the list round what you type:
+- **Date** is the day the money was spent, and can't be in the future. For something paid in
+  advance, such as a hotel, enter the day you paid. HotHR doesn't know your time zone, so it
+  takes a date once that day has begun somewhere in the world.
+- **Amount** can't be 0; the smallest is 0.01. It has at most two decimals. The form and the list round what you type:
   10.999 becomes 11.00. An import, or another program, that sends 10.999 is refused.
   The amount is in your organization's currency, and it is what is paid back.
+- An older expense with an amount of 0 or a date in the future stays as it is, and you can still
+  change the rest of it and submit it. Correct it before you do.
 - **Original Amount** and **Original Currency** are for a receipt in another currency:
   12.50 and EUR, beside an **Amount** of 13.60. You work out the **Amount** yourself;
   HotHR has no exchange rates. The form starts with your organization's currency, so
@@ -94,9 +99,10 @@ on one expense report, and it is submitted at once.
   submitted. One that cannot has no such button. Among several, it is left out, and
   the window says how many are. If one was put on a report in the meantime, nothing
   is submitted and the message names it.
-- The report's **Title** is your name and the expenses' dates, such as *Ann Meyer ·
-  2026-12-30 – 2026-12-31*, so that whoever decides tells two people's reports apart,
-  and finance finds yours by searching for your name. You can
+- The report's **Title** is your name, the report's number and the expenses' dates, such as
+  *Ann Meyer · ER-0012 · 2026-12-30 – 2026-12-31*, so that whoever decides or pays tells two
+  reports apart, and finance finds yours by searching for your name or the number. Reports made before
+  this version keep their title. You can
   change it while the report is a **Draft**. **Total** adds every
   expense on it; **To Pay Back** adds only the ones you paid yourself.
 
@@ -161,7 +167,7 @@ appears under **Approvals** on their home page; they can open each expense on
 it. For a report of a trip, the approval page says whether the trip is **Over the
 Trip Estimate**, this report included. When another report of the trip is sent,
 withdrawn or rejected in the meantime, the page marks the amount as **Changed** and shows the
-current one. It also says **Trip Cancelled** when that is so, marked **Changed** if that was after the
+current one. Below the amounts it also says **Trip Cancelled** when that is so, marked **Changed** if that was after the
 report was sent: the report can still be approved. A report that goes to the Finance Managers leaves **Approver** blank
 and is under the Approvals of each of them.
 When an administrator reassigns that step from Approvals, or the approver
@@ -324,8 +330,8 @@ answers about amounts, is in [Figures and Asking an AI](./hr_expense_figures.md)
   put in your own approval comment, and it never approves, rejects or marks
   paid.
 
-**Mark as Paid** stays a person's: no assistant is offered it.
+HotHR also refuses approving and **Mark as Paid** to an assistant that you signed in through the browser.
 
-**Before you give a key away:** an assistant that holds your API key acts with all of your rights and in your name,
-and can also submit expenses. Give a key only to a program that you trust with that. See
+**Before you give a key away:** an assistant that holds your API key acts with all of your rights and in your name. It
+can also submit expenses, and approve or mark reports paid where you may. Give a key only to a program that you trust with that. See
 [Figures and Asking an AI](./hr_expense_figures.md).

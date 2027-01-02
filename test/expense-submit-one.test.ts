@@ -75,10 +75,19 @@ describe('one expense is submitted from its row', () => {
   });
 });
 
-describe('a report\'s title says whose it is', () => {
+describe('a report\'s title says whose it is, and which', () => {
+  it('two reports of one person on one day differ by their number, which is that of each report', async () => {
+    const reports = [await submit(ann, '2026-12-30'), await submit(ann, '2026-12-30')];
+    for (const r of reports) {
+      expect(r.report_number).toMatch(/^ER-\d{4,}$/);
+      expect(r.name).toBe(`Ann Meyer · ${r.report_number} · 2026-12-30`);
+    }
+    expect(reports[0]!.name).not.toBe(reports[1]!.name);
+  });
+
   it('two people\'s reports of one day differ, in the approval and in the notice to the Finance Manager', async () => {
     const reports = [await submit(ann, '2026-12-31'), await submit(bob, '2026-12-31')];
-    expect(reports.map((r) => r.name)).toEqual(['Ann Meyer · 2026-12-31', 'Bob Tan · 2026-12-31']);
+    expect(reports.map((r) => r.name)).toEqual([`Ann Meyer · ${reports[0]!.report_number} · 2026-12-31`, `Bob Tan · ${reports[1]!.report_number} · 2026-12-31`]);
     const about = async (r: AnyRec): Promise<string> => {
       const [request] = await verify.rows('sys_approval_request', { record_id: r.id, status: 'pending' });
       const inbox = await verify.rows('sys_inbox_message', { user_id: finance.id });
@@ -102,12 +111,13 @@ describe('a report\'s title says whose it is', () => {
     const made = (await verify.actions.run('hr_expense', 'submit_trip_for_reimbursement', {
       as: ann.token, params: { _selectedIds: ids, hr_expense_request: trip.id },
     })) as AnyRec;
-    expect(await report(made.id)).toMatchObject({ name: 'Ann Meyer · 2026-12-01 – 2026-12-03', hr_expense_request: trip.id });
+    const stored = await report(made.id);
+    expect(stored).toMatchObject({ name: `Ann Meyer · ${stored.report_number} · 2026-12-01 – 2026-12-03`, hr_expense_request: trip.id });
   });
 
   it('finance finds a report by the submitter\'s name', async () => {
     const mine = await submit(ann, '2026-12-28', '2026-12-30', '2026-12-29');
-    expect(mine.name).toBe('Ann Meyer · 2026-12-28 – 2026-12-30');
+    expect(mine.name).toBe(`Ann Meyer · ${mine.report_number} · 2026-12-28 – 2026-12-30`);
     const found = (await call(finance, 'GET', '/data/hr_expense_report?search=Meyer&limit=50')).records as AnyRec[];
     expect(found.map((r) => r.id)).toContain(mine.id);
     expect(found.every((r) => r.owner_id === ann.id || r.owner_id?.id === ann.id), 'and nobody else\'s').toBe(true);
@@ -115,31 +125,35 @@ describe('a report\'s title says whose it is', () => {
 
   it('the title stays when the person is renamed, and a title typed by hand stays when the report is sent again', async () => {
     const person = await signUpPerson(verify, 'renamed@expense-submit-one.test', { name: 'Old Name', positions: ['hr_employee'] });
-    const { id } = await submit(person, '2026-12-05');
+    const { id, report_number } = await submit(person, '2026-12-05');
     await systemUpdate(verify, 'sys_user', { id: person.id, name: 'New Name' });
     const [request] = await verify.rows('sys_approval_request', { record_id: id, status: 'pending' });
     await call(person, 'POST', `/approvals/requests/${request!.id}/recall`, { comment: 'Recalled in test.' });
-    expect(await report(id)).toMatchObject({ name: 'Old Name · 2026-12-05', status: 'draft' });
+    expect(await report(id)).toMatchObject({ name: `Old Name · ${report_number} · 2026-12-05`, status: 'draft' });
     await call(person, 'PATCH', `/data/hr_expense_report/${id}`, { name: 'Trade fair' });
     await call(person, 'PATCH', `/data/hr_expense_report/${id}`, { status: 'submitted' });
     expect(await report(id)).toMatchObject({ name: 'Trade fair', status: 'submitted' });
-    expect((await submit(person, '2026-12-05')).name, 'the next report').toBe('New Name · 2026-12-05');
+    const next = await submit(person, '2026-12-05');
+    expect(next.name, 'the next report').toBe(`New Name · ${next.report_number} · 2026-12-05`);
   });
 
-  it('a very long name is shortened and the dates are not; a name of several lines reads on one', async () => {
+  it('a very long name is shortened, and the number and the dates are not; a name of several lines reads on one', async () => {
     const long = `${'Ana María '.repeat(20)}de la Cruz`;
-    const { name } = await submit(await named(long), '2026-12-01', '2026-12-04');
-    expect(name).toBe(`${'Ana María '.repeat(8).trim().slice(0, 79)}… · 2026-12-01 – 2026-12-04`);
-    expect((await submit(await named(' Ann \n  Meyer '), '2026-12-01')).name).toBe('Ann Meyer · 2026-12-01');
+    const { name, report_number } = await submit(await named(long), '2026-12-01', '2026-12-04');
+    expect(name).toBe(`${'Ana María '.repeat(8).trim().slice(0, 79)}… · ${report_number} · 2026-12-01 – 2026-12-04`);
+    const lines = await submit(await named(' Ann \n  Meyer '), '2026-12-01');
+    expect(lines.name).toBe(`Ann Meyer · ${lines.report_number} · 2026-12-01`);
     // Each of these is one letter in two halves, and no letter is cut in half.
-    expect((await submit(await named('𠮷'.repeat(90)), '2026-12-01')).name).toBe(`${'𠮷'.repeat(79)}… · 2026-12-01`);
+    const wide = await submit(await named('𠮷'.repeat(90)), '2026-12-01');
+    expect(wide.name).toBe(`${'𠮷'.repeat(79)}… · ${wide.report_number} · 2026-12-01`);
   });
 
   it('somebody without a name goes by their email address', async () => {
     for (const name of ['', '   ']) {
       const person = await named(name);
       const email = (await verify.rows('sys_user', { id: person.id }))[0]!.email as string;
-      expect((await submit(person, '2026-12-01')).name).toBe(`${email} · 2026-12-01`);
+      const made = await submit(person, '2026-12-01');
+      expect(made.name).toBe(`${email} · ${made.report_number} · 2026-12-01`);
     }
   });
 });

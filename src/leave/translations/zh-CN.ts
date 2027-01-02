@@ -179,7 +179,7 @@ export const zhCN: TranslationData = {
       _relatedLists: { hr_leave_document: { label: '证明材料' } },
       _views: {
         all_leave: { label: '全部休假' },
-        my_leave: { label: '我的休假', emptyState: { title: '你还没有申请过休假', message: '点「新建」，填好日期并保存，再点「提交」。' } },
+        my_leave: { label: '我的休假', emptyState: { title: '你还没有申请过休假', message: '点「新建休假申请」，填好日期并保存，再点「提交」。' } },
         team_calendar: { label: '我的下属日历' },
         team_leave: { label: '我的下属' },
         everybody_calendar: { label: '日历' },

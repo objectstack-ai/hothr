@@ -2,8 +2,8 @@ export const site = {
   url: 'https://hothr.ai',
   name: 'HotHR',
   github: 'https://github.com/objectstack-ai/hothr',
-  title: 'HotHR: open-source HR software, starting with travel and expenses',
-  description: 'Ask before the trip, report after it. HotHR is open-source HR software that starts with travel and expenses, on your own server.',
+  title: 'HotHR: HR software that follows your rules',
+  description: 'Open source, and made for your coding agent to change: a few lines that you can read, checked before they run, and the same rules for everyone. It starts with trips and expenses.',
 };
 
 /** The home page in each language, for search engines. */
