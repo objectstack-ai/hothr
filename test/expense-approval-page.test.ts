@@ -149,6 +149,83 @@ describe('sent, decided and sent again', { timeout: 30_000 }, () => {
     expect(trips((await asked(manager, await sent([70]))).payload)).toEqual([null, null]);
   });
 
+  describe('the trip was cancelled (#119)', () => {
+    const cancel = (trip: string): Promise<unknown> => press(traveler, 'hr_expense_request', 'cancel_expense_request', trip);
+    const pay = (id: string): Promise<unknown> => verify.actions.run('hr_expense_report', 'mark_expense_report_paid', {
+      as: accountant.token, recordId: id, params: { payment_date: '2026-12-10' },
+    });
+    const says = async (who: Person, id: string): Promise<unknown> =>
+      (await call(who, 'GET', `/data/hr_expense_report/${id}`)).body.record.request_cancelled ?? null;
+
+    it('a recalled report is sent again all the same: its traveler, its approvers and the accountant read it', async () => {
+      const trip = await approvedTrip(1000);
+      const id = await sent([2500], trip);
+      expect((await asked(manager, id)).payload.request_cancelled ?? null).toBeNull();
+      await decide(traveler, id, 'recall');
+      await cancel(trip);
+      expect(await says(traveler, id), 'before it is sent again').toBe(true);
+      await press(traveler, 'hr_expense_report', 'submit_expense_report', id);
+      expect((await asked(manager, id)).payload.request_cancelled, 'the approval page').toBe(true);
+      expect(await says(manager, id)).toBe(true);
+      await decide(manager, id, 'approve');
+      expect((await asked(finance, id)).payload.request_cancelled).toBe(true);
+      await decide(finance, id, 'approve');
+      expect(await says(accountant, id)).toBe(true);
+      await pay(id);
+      expect(await row('hr_expense_report', id)).toMatchObject({ status: 'paid', request_cancelled: true });
+      expect((await row('hr_expense_request', trip)).status, 'the payment does not close it').toBe('cancelled');
+    });
+
+    it('every report that is there when the trip is cancelled says so, and keeps its status and approval', async () => {
+      const trip = await approvedTrip(1000);
+      const [waiting, approved, rejected] = [await sent([100], trip), await sent([200], trip), await sent([300], trip)];
+      await decide(manager, approved, 'approve');
+      await decide(manager, rejected, 'reject', 'Not this one.');
+      const other = await sent([50], await approvedTrip(1000));
+      await cancel(trip);
+      for (const [id, status] of [[waiting, 'submitted'], [approved, 'approved'], [rejected, 'rejected']] as const) {
+        expect(await row('hr_expense_report', id)).toMatchObject({ status, request_cancelled: true });
+      }
+      // The approval keeps what was sent; its page shows the value of the report beside it, as Changed.
+      expect((await asked(manager, waiting)).payload.request_cancelled ?? null).toBeNull();
+      expect(await says(manager, waiting)).toBe(true);
+      await decide(manager, waiting, 'approve');
+      await pay(waiting);
+      expect((await row('hr_expense_report', waiting)).status).toBe('paid');
+      await press(traveler, 'hr_expense_report', 'reopen_expense_report', rejected);
+      expect(await says(traveler, rejected)).toBe(true);
+      expect(await says(traveler, other), 'a report of another trip').toBeNull();
+    });
+
+    it('a trip that is closed, and a report with no trip, say nothing', async () => {
+      const trip = await approvedTrip(1000);
+      const ids = [await sent([100], trip), await sent([100])];
+      await press(traveler, 'hr_expense_request', 'close_expense_request', trip);
+      for (const id of ids) expect((await row('hr_expense_report', id)).request_cancelled ?? null).toBeNull();
+    });
+
+    it('nobody writes it by hand', async () => {
+      const trip = await approvedTrip(1000);
+      const id = await sent([100], trip);
+      await decide(traveler, id, 'recall');
+      await call(traveler, 'PATCH', `/data/hr_expense_report/${id}`, { request_cancelled: true });
+      expect((await row('hr_expense_report', id)).request_cancelled ?? null).toBeNull();
+      await cancel(trip);
+      for (const who of [traveler.token, await verify.signIn()]) {
+        await verify.apiAs(who, 'PATCH', `/data/hr_expense_report/${id}`, { request_cancelled: false });
+        expect((await row('hr_expense_report', id)).request_cancelled).toBe(true);
+      }
+    });
+
+    it('is shown on the page only then, and in the window and the list an accountant pays from', () => {
+      expect(source(report.fields.request_cancelled.visibleWhen)).toBe('has(record.request_cancelled) && record.request_cancelled == true');
+      const button = (stack.actions as Rec[]).find((a) => a.name === 'mark_expense_report_paid')!;
+      expect(button.params).toContainEqual(expect.objectContaining({ field: 'request_cancelled', defaultFromRow: true, carryOver: true }));
+      const lists = (stack.views as Rec[]).flatMap((v) => Object.values((v.listViews ?? {}) as Rec)) as Rec[];
+      expect(lists.find((v) => v.name === 'expense_reports_to_pay')!.columns).toContainEqual(expect.objectContaining({ field: 'request_cancelled' }));
+    });
+  });
+
   it.each(['hr_expense_report', 'hr_expense_request'])('Back to Draft frees one whose approval never opened, and takes none away from its approver: %s', async (object) => {
     const button = object === 'hr_expense_report' ? 'reopen_expense_report' : 'reopen_expense_request';
     let id: string;

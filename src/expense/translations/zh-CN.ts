@@ -307,6 +307,7 @@ export const zhCN: TranslationData = {
         description: { label: '备注' },
         review_notes: { label: '检查提示', help: '检查发现的问题，供审批人阅读。' },
         hr_expense_request: { label: '出差申请', help: '这些费用所属的已批准出差申请。' },
+        request_cancelled: { label: '出差已取消', help: '出差人是否取消了这次出差。取消的时候，它的报销单都还没有付款。' },
         request_estimated_amount: { label: '出差预计金额', help: '出差申请上的预计金额。' },
         request_reported_amount: { label: '出差已申报', help: '这张出差申请下已提交、已批准、已付款的报销单合计。' },
         request_over_estimate: { label: '超出出差预计' },

@@ -621,6 +621,8 @@ export const MarkExpenseReportPaidAction: Action = {
     // For the eye: the report itself says who and how much, and the body reads neither.
     { name: 'payee', field: 'payee_name', label: 'Pay To', defaultFromRow: true, carryOver: true },
     { field: 'reimbursable_amount', defaultFromRow: true, carryOver: true },
+    // For the eye too (#119). Drawn on every report: a parameter's `visible` cannot read the record.
+    { field: 'request_cancelled', defaultFromRow: true, carryOver: true },
     // Never drawn and never sent: a list loads a field for an action only when a parameter names it,
     // and the window opens from a list too.
     { field: 'payee_id', defaultFromRow: true, visible: P`false` },

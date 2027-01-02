@@ -152,6 +152,7 @@ export const en: TranslationData = {
         description: { label: 'Remarks' },
         review_notes: { label: 'Review Notes', help: 'What a check found, for the approver to read.' },
         hr_expense_request: { label: 'Travel Request', help: 'The approved travel request these expenses were spent on.' },
+        request_cancelled: { label: 'Trip Cancelled', help: 'Whether the traveler cancelled the trip. None of its reports was paid when it was cancelled.' },
         request_estimated_amount: { label: 'Trip Estimate', help: 'The estimated amount on the travel request.' },
         request_reported_amount: { label: 'Reported for the Trip', help: "The totals of the travel request's submitted, approved and paid reports." },
         request_over_estimate: { label: 'Over the Trip Estimate' },

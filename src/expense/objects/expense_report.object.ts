@@ -7,6 +7,9 @@ import { EXPENSE_REPORT_STATUS_OPTIONS } from './_expense-picklists';
 /** A report that cites no travel request shows none of the trip's fields (hotcrm#2580). */
 const CITES_A_REQUEST = P`has(record.hr_expense_request) && record.hr_expense_request != null && record.hr_expense_request != ""`;
 
+/** Only a report whose trip was cancelled says so (#119). */
+const TRIP_WAS_CANCELLED = P`has(record.request_cancelled) && record.request_cancelled == true`;
+
 /** Only a report that was rejected with a comment shows the reason. */
 const REJECTED_FOR_A_REASON = P`has(record.rejection_reason) && record.rejection_reason != null && record.rejection_reason != ""`;
 
@@ -156,6 +159,18 @@ export const ExpenseReport = ObjectSchema.create({
       // A request is filed and approved on its own page first; the picker
       // offers no "Create new".
       allowCreate: false,
+    }),
+
+    // A sign, never a block (#119): a cancelled trip can have cost money, and whoever decides
+    // or pays the report reads that it was called off. A stored copy, as the amounts below are:
+    // written with the submission (`expense_report_rules`) and when the trip is cancelled
+    // (`expense_request_cancelled_sign`). Empty on every other report.
+    request_cancelled: Field.boolean({
+      label: 'Trip Cancelled',
+      group: 'trip',
+      readonly: true,
+      visibleWhen: TRIP_WAS_CANCELLED,
+      description: 'Whether the traveler cancelled the trip. None of its reports was paid when it was cancelled.',
     }),
 
     // The request read from the report, for its approver (hotcrm#2580):
