@@ -63,10 +63,14 @@ const report = async (now: 'draft' | 'approved', trip?: string) => {
   const action = trip ? 'submit_trip_for_reimbursement' : 'submit_for_reimbursement';
   const sent = await employee.user.action('hr_expense', action, { _selectedIds: [expense.id], ...(trip && { hr_expense_request: trip }) });
   expectOk(sent, action);
-  const [{ id }] = await app.database.query<{ id: string }>(`select hr_expense_report as id from hr_expense where id = '${expense.id}'`);
+  // The title: the employee, the first one made, the number of the report and the day of the expense.
+  const [{ id, title }] = await app.database.query<{ id: string; title: string }>(
+    `select r.id, r.name as title from hr_expense e join hr_expense_report r on r.id = e.hr_expense_report where e.id = '${expense.id}'`,
+  );
+  expect(title).toMatch(/^user1 · ER-\d{4,} · 2026-11-02$/);
   if (now === 'draft') await decide(employee, id, 'recall');
   else await decide(finance, id, 'approve');
-  return { id, expense };
+  return { id, title, expense };
 };
 
 const said = (answer: Answer) => (answer.ok ? 200 : [answer.status, answer.code, answer.message]);
@@ -98,15 +102,17 @@ const openApprovals = async (record: string) => {
 };
 
 const SENT = { status: 'submitted', total: '40.00', expenses: 1 };
-const TITLE = 'user1 · 2026-11-02'; // the employee, the first one made, and the day of the expense
-const reportSent = [409, 'RECORD_LOCKED', `Expense report ${TITLE} has already been submitted and is waiting for approval. Recall it to change it.`];
+const reportSent = (title: string) => [409, 'RECORD_LOCKED', `Expense report ${title} has already been submitted and is waiting for approval. Recall it to change it.`];
 const tripSent = (name: string) => [409, 'RECORD_LOCKED', `Travel request ${name} has already been submitted and is waiting for approval. Recall it to change it.`];
-const onSentReport = (name: string) =>
-  [409, 'RECORD_LOCKED', `Expense ${name} is on report ${TITLE}, which is waiting for approval. Recall the report to change it.`];
-const noExpenses = [400, 'VALIDATION_FAILED', `Add an expense to ${TITLE} before submitting it.`];
+const onSentReport = (name: string, title: string) =>
+  [409, 'RECORD_LOCKED', `Expense ${name} is on report ${title}, which is waiting for approval. Recall the report to change it.`];
+const noExpenses = (title: string) => [400, 'VALIDATION_FAILED', `Add an expense to ${title} before submitting it.`];
 
 describe('submitted twice: one approval', () => {
-  const draftReport = async () => ({ id: (await report('draft')).id, refused: reportSent });
+  const draftReport = async () => {
+    const { id, title } = await report('draft');
+    return { id, title, refused: reportSent(title) };
+  };
   const draftTrip = async () => {
     const { id, name } = await newTrip();
     return { id, refused: tripSent(name) };
@@ -158,10 +164,10 @@ describe('submitted twice: one approval', () => {
   test.each(['its employee', 'an administrator'])('a report or request that %s changes while it is sent stays as it was sent, and has one approval', async (who) => {
     const user = who === 'its employee' ? employee.user : app.owner;
     const cases = [
-      { object: 'hr_expense_report', field: 'name', value: 'Renamed', stays: TITLE, ...(await draftReport()) },
-      { object: 'hr_expense_request', field: 'destination', value: 'Shanghai', stays: 'Beijing', ...(await draftTrip()) },
+      { object: 'hr_expense_report', field: 'name', value: 'Renamed', ...(await draftReport()) },
+      { object: 'hr_expense_request', field: 'destination', value: 'Shanghai', ...(await draftTrip()), title: 'Beijing' },
     ] as const;
-    for (const { object, field, value, stays, id, refused } of cases) {
+    for (const { object, field, value, id, refused, title: stays } of cases) {
       const send = () => patch(object, id, { status: 'submitted' });
       expect(await inOrder(object, id, send, () => patch(object, id, { [field]: value }, user))).toEqual([200, refused]);
       expect(await app.database.query(`select ${field} as value from ${object} where id = '${id}'`)).toEqual([{ value: stays }]);
@@ -174,21 +180,21 @@ describe('a Draft report is sent while its only expense is corrected', () => {
   const edit = (id: string) => patch('hr_expense', id, { amount: 50 });
 
   test('sent, then the expense deleted: it stays on the report', async () => {
-    const { id, expense } = await report('draft');
-    expect(await inOrder('hr_expense_report', id, () => submit(id), () => remove('hr_expense', expense.id))).toEqual([200, onSentReport(expense.name)]);
+    const { id, title, expense } = await report('draft');
+    expect(await inOrder('hr_expense_report', id, () => submit(id), () => remove('hr_expense', expense.id))).toEqual([200, onSentReport(expense.name, title)]);
     expect(await stored(id)).toEqual(SENT);
   });
 
   test('the expense deleted, then sent: an empty report is not sent', async () => {
-    const { id, expense } = await report('draft');
-    expect(await inOrder('hr_expense_report', id, () => remove('hr_expense', expense.id), () => submit(id))).toEqual([200, noExpenses]);
+    const { id, title, expense } = await report('draft');
+    expect(await inOrder('hr_expense_report', id, () => remove('hr_expense', expense.id), () => submit(id))).toEqual([200, noExpenses(title)]);
     expect(await stored(id)).toEqual({ status: 'draft', total: '0.00', expenses: 0 });
     expect(await openApprovals(id)).toBe(0);
   });
 
   test('sent, then the expense changed: it stays as it was sent', async () => {
-    const { id, expense } = await report('draft');
-    expect(await inOrder('hr_expense_report', id, () => submit(id), () => edit(expense.id))).toEqual([200, onSentReport(expense.name)]);
+    const { id, title, expense } = await report('draft');
+    expect(await inOrder('hr_expense_report', id, () => submit(id), () => edit(expense.id))).toEqual([200, onSentReport(expense.name, title)]);
     expect(await stored(id)).toEqual(SENT);
   });
 
@@ -232,13 +238,13 @@ describe('a Draft report is sent while its only expense is corrected', () => {
 });
 
 describe('deleted while it is sent', () => {
-  const sentStays = `Only a draft expense report can be deleted. Expense report ${TITLE} has been submitted.`;
+  const sentStays = (title: string) => `Only a draft expense report can be deleted. Expense report ${title} has been submitted.`;
 
   test('a report that was sent first stays, an administrator\'s delete included', async () => {
     for (const who of [employee.user, app.owner]) {
-      const { id } = await report('draft');
+      const { id, title } = await report('draft');
       expect(await inOrder('hr_expense_report', id, () => submit(id), () => remove('hr_expense_report', id, who)))
-        .toEqual([200, [409, 'RECORD_LOCKED', sentStays]]);
+        .toEqual([200, [409, 'RECORD_LOCKED', sentStays(title)]]);
       expect(await stored(id)).toEqual(SENT);
       expect(await openApprovals(id)).toBe(1);
     }
@@ -312,18 +318,18 @@ describe('paid', () => {
     accountant.user.action('hr_expense_report', 'mark_expense_report_paid', { payment_date: '2026-12-01', payment_reference: reference }, id);
 
   test('twice: the first payment stays on record', async () => {
-    const { id } = await report('approved');
+    const { id, title } = await report('approved');
     expect(await inOrder('hr_expense_report', id, () => pay(id, 'first'), () => pay(id, 'second')))
-      .toEqual([200, [409, 'CONFLICT', `Only an approved expense report is marked as paid. Expense report ${TITLE} is not approved.`]]);
+      .toEqual([200, [409, 'CONFLICT', `Only an approved expense report is marked as paid. Expense report ${title} is not approved.`]]);
     expect(await app.database.query(`select status, payment_reference from hr_expense_report where id = '${id}'`))
       .toEqual([{ status: 'paid', payment_reference: 'first' }]);
   });
 
   test('while an administrator renames it: the title stays, and the answer says that the report changed', async () => {
-    const { id } = await report('approved');
+    const { id, title } = await report('approved');
     const rename = () => patch('hr_expense_report', id, { name: 'Renamed' }, app.owner);
     expect(await inOrder('hr_expense_report', id, () => pay(id, 'first'), rename)).toEqual([200, [409, 'RECORD_LOCKED',
-      `Expense report ${TITLE} has changed in the meantime, so nothing was saved. Open it again to see where it stands.`]]);
+      `Expense report ${title} has changed in the meantime, so nothing was saved. Open it again to see where it stands.`]]);
   });
 
   test('while another report of the same trip is sent: both go through', async () => {

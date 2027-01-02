@@ -26,6 +26,13 @@ describe('the forms and the button of the page', () => {
     expect(source(trip.visibleWhen)).toContain('record.hr_expense_request');
   });
 
+  // The approval page draws the fields by group and in the order of the object.
+  it('Trip Cancelled stands right after the two amounts, and not with the trip at the end (#149)', () => {
+    const first = Object.keys(report.fields).filter((f) => report.fields[f].group === 'basic');
+    expect((report.fieldGroups as Rec[])[0]!.key).toBe('basic');
+    expect(first.slice(first.indexOf('total_amount'), first.indexOf('total_amount') + 3)).toEqual(['total_amount', 'reimbursable_amount', 'request_cancelled']);
+  });
+
   it('the page\'s button is the next step, Back to Draft after a rejection included', () => {
     expect(report.actionLayout.record.pinned).toEqual(['submit_expense_report', 'reopen_expense_report', 'mark_expense_report_paid']);
     expect(request.actionLayout.record.pinned).toEqual(['submit_expense_request', 'reopen_expense_request']);
