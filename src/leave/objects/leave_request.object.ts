@@ -21,7 +21,8 @@ export const LeaveRequest = ObjectSchema.create({
   actionLayout: { record: { pinned: ['submit_leave_request', 'reopen_leave_request'] } },
   fieldGroups: [{ key: 'leave', label: 'Leave', icon: 'calendar-off' }, { key: 'review', label: 'Approval', icon: 'clipboard-check' }],
   fields: {
-    owner_id: Field.lookup('sys_user', { label: 'Owner', system: true, readonly: false, required: false, hidden: true }),
+    // On no form and no record page, but not `hidden`: the chip above *My ...* lists would then read `owner_id` and the id of the person (#172).
+    owner_id: Field.lookup('sys_user', { label: 'Owner', system: true, readonly: false, required: false, visibleWhen: P`false` }),
     name: Field.text({ label: 'Title', readonly: true, maxLength: 320, hidden: true }),
     employee_name: Field.text({ label: 'Employee Name', hidden: true, readonly: true, maxLength: 255 }),
     employee: Field.lookup('hr_employee', { label: 'Employee', group: 'leave', deleteBehavior: 'restrict', referenceNameVisible: true, readonlyWhen: SENT, description: 'You, unless HR enters it for somebody else.' }),

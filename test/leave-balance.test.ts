@@ -271,11 +271,12 @@ describe('from a list', () => {
     expect(await stored('imp2', '2028-01-01')).toBeUndefined();
     expect((await stored('imp1', '2028-01-01')).granted_by).toBe(P.dana!.id);
 
-    // The list that was exported comes back with one column changed.
+    // The list that was exported comes back with one column changed. Its column Owner decides nothing.
     const again = { writeMode: 'update', matchFields: ['employee', 'leave_type', 'starts_on'] };
-    const changed = await load(P.dana!, [next('imp1', { carried: 5 }), next('imp3', { carried: 4 })], again);
+    const changed = await load(P.dana!, [next('imp1', { carried: 5 }), next('imp3', { carried: 4, owner_id: P.li!.id })], again);
     expect(failed(changed), JSON.stringify(changed)).toEqual([[1, 'CONFLICT']]);
     expect([await remaining('imp1'), await remaining('imp3')]).toEqual([0, 0]);
+    expect((await stored('imp3', '2028-01-01')).owner_id).toBeNull();
   });
 });
 
