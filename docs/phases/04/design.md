@@ -1,14 +1,13 @@
 # Phase 4: leave
 
-**State: agreed on 2027-01-01 and 2027-01-02, except for what is marked [proposed].** It builds on [phase 2](../02/design.md) and [phase 3](../03/design.md), and is developed after 0.1, the first release, which contains them.
+**State: agreed on 2027-01-01 and 2027-01-02.** It builds on [phase 2](../02/design.md) and [phase 3](../03/design.md), and is developed after 0.1, the first release, which contains them.
 
-Jack decided three times on a decision card, each time by choosing an option:
+Jack decided four times on a decision card, each time by choosing an option:
 
 - 15:40 UTC, the scope and the order: leave first, checklists for joining and leaving afterwards. What he agreed to there is marked **[scope]**.
 - 16:13 UTC, this design, and that a manager sees the leave of their direct reports: 「同意，上级可看直接下属」. Marked **[owner]**.
 - 2027-01-02, 00:21 UTC, three changes from the [comparison with other systems](https://github.com/objectstack-ai/hothr/pull/68): 「都同意」. Leave over the end of a year for types without a balance, granting by employment type, and days carried over as a number of their own. Marked **[comparison]**.
-
-On 2027-01-02, 00:21 UTC, he added: 「我们的平台要考虑全球需求哦」. What follows from it is in [For use in any country](#for-use-in-any-country), and marked **[proposed]** where the text above it changes. He has not agreed to that yet.
+- 2027-01-02, 00:39 UTC, two changes [for use in any country](#for-use-in-any-country), after he had written 「我们的平台要考虑全球需求哦」: 「两处都改」. A leave year with its own dates, and medical papers that the manager does not read. Marked **[global]**. The second takes the files out of what he agreed to at 16:13 UTC the day before.
 
 ## What it gives people
 
@@ -40,8 +39,8 @@ One per employee, leave type and leave year. Two of them never overlap.
 | Field | Rule |
 | --- | --- |
 | Employee, Leave Type | never changed afterwards |
-| From, Until **[proposed]** | the leave year, never changed afterwards. 1 January to 31 December, or any other, such as 1 April to 31 March or a year from the day somebody joined. As agreed first, this was a *Year*, and always the calendar year |
-| Granted | days, with two decimals, because some countries earn 1.25 a month **[proposed]**; written by HR. Empty as long as only *Carried Over* is known |
+| From, Until **[global]** | the leave year, never changed afterwards. 1 January to 31 December, or any other, such as 1 April to 31 March or a year from the day somebody joined. As agreed first, this was a *Year*, and always the calendar year |
+| Granted | days, with two decimals, because some countries earn 1.25 a month **[global]**; written by HR. Empty as long as only *Carried Over* is known |
 | Carried Over **[comparison]** | days that came from the leave year before, with two decimals; empty unless HR, or for the HR person an administrator, enters or imports them |
 | Moved On **[comparison]** | what the next balance has as *Carried Over*, or 0; written by the system, and by nobody else, administrators included |
 | Approved, Waiting | the days of the requests in that state, summed by the platform |
@@ -78,7 +77,7 @@ HR may lower *Granted* or *Carried Over* below what is used. *Remaining* is then
 
 Comments and attachments are off, as on the employee record: the approver writes a comment with the decision.
 
-### `hr_leave_document`: Leave Document **[proposed]**
+### `hr_leave_document`: Leave Document **[global]**
 
 A medical note or another paper of one request, with a file and a note. The employee and HR read it, and an administrator to repair. **The manager does not.** The employee adds one before or after sending. Once the leave is sent, only HR changes or removes it, and not for their own leave. When a worker gets an account, they become theirs to read. As agreed first, files were attached to the request, where the manager reads them and whoever added one could remove it after approval ([objectstack#47668](https://github.com/objectstack-ai/objectstack/issues/47668)).
 
@@ -140,7 +139,7 @@ One step, and no second one for a long leave. A step that is handed to another p
 | | Leave requests | Leave balances | Leave types |
 | --- | --- | --- | --- |
 | **Employee**, own | read with documents, create, edit and delete a draft, submit, recall, cancel before it starts | read | read |
-| **Manager**, of direct reports | read what was sent, with type and note, and not the documents **[proposed]**; decide | nothing | read |
+| **Manager**, of direct reports | read what was sent, with type and note, and not the documents **[global]**; decide | nothing | read |
 | **HR** | read all, with documents; create and submit for anybody; cancel; end early | read and export all; create, edit, delete all but their own | read, create, edit, delete |
 | **Finance manager, expense accountant** | only as an employee or a manager | only their own | read |
 | **Substitute** | a request while it waits for them | nothing | read |
@@ -209,8 +208,8 @@ Steps 12 to 14 go on after step 11. Steps 15 and 16 are another company, so that
 12. **[comparison]** Uma joins as an intern, and Ivo full-time. Dana grants Annual Leave from 1 January 2027 again: 10 days for full-time: **1** made, **7** had some, and **1** left out by the choice. Then 5 days for interns: **1** made. Uma has 5 and Ivo 10.
 13. **[comparison]** Mark has 7.5 days left of 2027. Dana enters 3 as *Carried Over* for 2028: 2028 has **3** and 2027 has **4.5**. She grants 10 for 2028: **13**. She changes 3 to 5: **15** and **2.5**. She enters 8: refused, 7.5 remain.
 14. **[comparison]** Ivo asks for parental leave from 1 December 2027 to 1 March 2028: **92** days, one request. Another from 28 February to 5 March: refused, it overlaps. Uma asks for sick leave from 30 December to 4 January, with a calendar that ends on 31 December: refused, and the message names that day. The same dates as annual leave: refused, two requests; this is checked before the calendar.
-15. **[proposed]** A company with a leave year from April: Dana grants 10 days from 1 April 2027. Li asks for 30 December to 4 January: one request, **4** days. 30 March to 3 April 2028: refused, the leave year ends on 31 March.
-16. **[proposed]** Li asks for sick leave and adds the medical note, with a file. Li and Dana open it. Mark, who approves, finds neither the note nor the file, and a link to the file is refused. Li removes it after sending: refused. Dana removes it: done. Dana removes one of her own leave: refused.
+15. **[global]** A company with a leave year from April: Dana grants 10 days from 1 April 2027. Li asks for 30 December to 4 January: one request, **4** days. 30 March to 3 April 2028: refused, the leave year ends on 31 March.
+16. **[global]** Li asks for sick leave and adds the medical note, with a file. Li and Dana open it. Mark, who approves, finds neither the note nor the file, and a link to the file is refused. Li removes it after sending: refused. Dana removes it: done. Dana removes one of her own leave: refused.
 
 **How many rows each person reads** after step 7:
 
@@ -234,7 +233,7 @@ Also: carrying days over by rule, or for everybody with one button; days that ar
 
 ## For use in any country
 
-**[proposed]** The app holds no law of any country: HR enters types, days and years. What differs between countries has to fit in, though. Looked up on 2027-01-02, in official sources:
+The app holds no law of any country: HR enters types, days and years. What differs between countries has to fit in, though. Looked up on 2027-01-02, in official sources:
 
 | What differs | Example | In this design |
 | --- | --- | --- |
@@ -279,7 +278,7 @@ On 2027-01-01 and 2027-01-02, with a throwaway prototype on top of the code of p
 | Carrying over a gap of a month; changing the dates of a balance; granting 1.25 days | the limit holds over the gap; refused; kept as 1.25 |
 | Documents, with a file, on PostgreSQL | the record and the file are opened by the employee, HR and an administrator, and not by the manager or finance, by link or search. After sending, the employee cannot change or remove one, and HR not their own. A worker who gets an account reads theirs |
 
-**Not tried:** the notices on *Cancel Leave* and *End Early*, the end of an employment, a time zone other than UTC, a worker who gets an account, the one person who is HR and the only administrator (from the platform's documentation), the import and export of balances, the message that names the last day of the calendar, the screens of all that is marked [comparison] or [proposed], the dataset, the module switched off, the interface in Chinese. Those that matter are in *Done when* below.
+**Not tried:** the notices on *Cancel Leave* and *End Early*, the end of an employment, a time zone other than UTC, a worker who gets an account, the one person who is HR and the only administrator (from the platform's documentation), the import and export of balances, the message that names the last day of the calendar, the screens of all that is marked [comparison] or [global], the dataset, the module switched off, the interface in Chinese. Those that matter are in *Done when* below.
 
 ## Cards
 

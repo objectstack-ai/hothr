@@ -24,7 +24,7 @@ Project kind: product
   that names an account, the copy is written by the system alone, and no approval is decided by it. For a worker without an account,
   the manager on the record decides.
 - **Nobody approves their own.** A manager reads only what was sent to them. The one exception is leave: the requests that were sent by everybody who
-  reports to them now, with type and files, and not their drafts or balances.
+  reports to them now, with the type, and not their medical papers, drafts or balances.
 - **Marking a report paid records a payment.** HotHR moves no money and posts no ledger entry.
 - Left out on purpose: payroll, social insurance and income tax, attendance devices, recruiting, performance reviews.
 - The expense module was copied from HotCRM 7.2.0, where it is frozen. `hotcrm#NNN` in the code names the HotCRM card that decided a rule. A bug found
