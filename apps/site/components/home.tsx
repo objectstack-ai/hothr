@@ -39,17 +39,17 @@ export function Home({ text }: { text: HomeText }) {
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 text-[17px] leading-relaxed">
         <header className="grid items-center gap-12 pt-16 pb-16 md:pt-24 md:pb-24 lg:grid-cols-[7fr_5fr]">
           <div className="min-w-0">
-          <h1 className="display max-w-4xl text-[2.25rem] sm:text-[2.6rem] md:text-6xl">{text.title}</h1>
-          <p className="mt-7 max-w-2xl text-lg text-fd-muted-foreground md:text-xl">{text.intro}</p>
-          {text.notice && <p className="mt-6 max-w-2xl border-l-2 border-hot pl-4 text-fd-muted-foreground">{text.notice}</p>}
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href={`${docs}/try`} className="rounded-md bg-fd-foreground px-5 py-3 font-semibold text-fd-background hover:opacity-90">
-              {text.run}
-            </Link>
-            <Link href={`${docs}/make/first-change`} className="rounded-md border px-5 py-3 font-semibold hover:bg-fd-accent">
-              {text.manual}
-            </Link>
-          </div>
+            <h1 className="display max-w-4xl text-[min(2.25rem,9.5vw)] sm:text-[2.6rem] md:text-6xl">{text.title}</h1>
+            <p className="mt-7 max-w-2xl text-lg text-fd-muted-foreground md:text-xl">{text.intro}</p>
+            {text.notice && <p className="mt-6 max-w-2xl border-l-2 border-hot pl-4 text-fd-muted-foreground">{text.notice}</p>}
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href={`${docs}/try`} className="rounded-md bg-fd-foreground px-5 py-3 font-semibold text-fd-background hover:opacity-90">
+                {text.run}
+              </Link>
+              <Link href={`${docs}/make/first-change`} className="rounded-md border px-5 py-3 font-semibold hover:bg-fd-accent">
+                {text.manual}
+              </Link>
+            </div>
           </div>
           <div className="min-w-0 rounded-xl border bg-fd-card p-6">
             <p className="text-sm text-fd-muted-foreground">{ask.you}</p>
@@ -89,16 +89,15 @@ export function Home({ text }: { text: HomeText }) {
 
         <Section title={trip.title}>
           <p className="-mt-4 mb-10 max-w-2xl text-fd-muted-foreground">{trip.text}</p>
-        <div className="pb-14">
-          <div className="max-md:hidden">
-            <Screen name="report-paid.png" alt={text.hero} />
+          <div className="pb-14">
+            <div className="max-md:hidden">
+              <Screen name="report-paid.png" alt={text.hero} />
+            </div>
+            {/* A page this wide cannot be read on a phone. A phone shows the phone. */}
+            <div className="mx-auto max-w-[320px] md:hidden">
+              <Screen name="phone-report.png" alt={text.phoneHero} />
+            </div>
           </div>
-          {/* A page this wide cannot be read on a phone. A phone shows the phone. */}
-          <div className="mx-auto max-w-[320px] md:hidden">
-            <Screen name="phone-report.png" alt={text.phoneHero} />
-          </div>
-        </div>
-
           <div className="grid items-start gap-12 md:grid-cols-[2fr_3fr]">
             <div>
               <ol>
@@ -183,7 +182,7 @@ export function Home({ text }: { text: HomeText }) {
         </Section>
 
         <section className="border-t py-16 md:py-24">
-          <h2 className="display max-w-3xl text-3xl md:text-5xl">{end.title}</h2>
+          <h2 className="display max-w-3xl text-[min(1.875rem,7vw)] md:text-5xl">{end.title}</h2>
           <p className="mt-5 text-fd-muted-foreground">{end.text}</p>
           <Link href={`${docs}/try`} className="mt-8 inline-block rounded-md bg-fd-foreground px-5 py-3 font-semibold text-fd-background hover:opacity-90">{text.run}</Link>
         </section>
