@@ -18,7 +18,7 @@ function Section({ title, children, id }: { title: string; children: React.React
 
 /** The home page. Every language has this layout and its own texts and pictures: `lib/home`, `docs/images`. */
 export function Home({ text }: { text: HomeText }) {
-  const { url, docs, other, trip, positions, parts, yours, footer } = text;
+  const { url, docs, other, trip, ask, change, rules, end, parts, yours, footer } = text;
   const Screen = ({ name, alt }: { name: string; alt: string }) => (
     <img className="screen" src={`/images/${text.images}${name}`} alt={alt} {...sizeOf(text.images + name)} loading="lazy" />
   );
@@ -37,20 +37,59 @@ export function Home({ text }: { text: HomeText }) {
       ]}
     >
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 text-[17px] leading-relaxed">
-        <header className="pt-16 pb-14 md:pt-24">
-          <h1 className="display max-w-4xl text-[2.6rem] md:text-7xl">{text.title}</h1>
+        <header className="grid items-center gap-12 pt-16 pb-16 md:pt-24 md:pb-24 lg:grid-cols-[7fr_5fr]">
+          <div className="min-w-0">
+          <h1 className="display max-w-4xl text-[2.25rem] sm:text-[2.6rem] md:text-6xl">{text.title}</h1>
           <p className="mt-7 max-w-2xl text-lg text-fd-muted-foreground md:text-xl">{text.intro}</p>
           {text.notice && <p className="mt-6 max-w-2xl border-l-2 border-hot pl-4 text-fd-muted-foreground">{text.notice}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href={`${docs}/try`} className="rounded-md bg-fd-foreground px-5 py-3 font-semibold text-fd-background hover:opacity-90">
               {text.run}
             </Link>
-            <Link href={`${docs}/expense/recording`} className="rounded-md border px-5 py-3 font-semibold hover:bg-fd-accent">
+            <Link href={`${docs}/make/first-change`} className="rounded-md border px-5 py-3 font-semibold hover:bg-fd-accent">
               {text.manual}
             </Link>
           </div>
+          </div>
+          <div className="min-w-0 rounded-xl border bg-fd-card p-6">
+            <p className="text-sm text-fd-muted-foreground">{ask.you}</p>
+            <p className="mt-2 text-xl font-semibold leading-snug">{ask.quote}</p>
+            <p className="mt-7 border-t pt-5 text-sm text-fd-muted-foreground">{ask.agent}</p>
+            <pre className="mt-3 overflow-x-auto text-[11px] leading-relaxed sm:text-[13px]"><code>{change.code}</code></pre>
+          </div>
         </header>
-        <div className="pb-16 md:pb-24">
+        <Section title={change.title}>
+          <p className="-mt-4 mb-12 max-w-2xl text-fd-muted-foreground">{change.text}</p>
+          <ol className="grid gap-x-12 gap-y-12 md:grid-cols-2">
+            {change.steps.map(([name, what], i) => (
+              <li key={name} className={`min-w-0 border-t pt-5 ${i === 2 ? 'md:col-span-2' : ''}`}>
+                <h3 className="font-semibold"><span className="mr-3 tabular-nums text-hot">{i + 1}</span>{name}</h3>
+                <p className="mt-2 max-w-2xl text-fd-muted-foreground">{what}</p>
+                {i === 1 && <pre className="mt-5 whitespace-pre-wrap rounded-lg border border-red-500/40 bg-red-500/5 p-5 text-sm leading-relaxed"><code>{change.refused}</code></pre>}
+                {i === 2 && <div className="mt-6"><Screen name="rule-on-screen.png" alt={change.screen} /></div>}
+              </li>
+            ))}
+          </ol>
+          <p className="mt-10 max-w-2xl text-fd-muted-foreground">{change.limit}</p>
+          <p className="mt-4"><Link href={`${docs}/make/first-change`} className={more}>{change.how}</Link></p>
+        </Section>
+
+        <Section title={rules.title}>
+          <p className="-mt-4 mb-10 max-w-2xl text-fd-muted-foreground">{rules.text}</p>
+          <dl className="grid gap-10 md:grid-cols-3">
+            {rules.list.map(([name, what]) => (
+              <div key={name} className="border-t pt-5">
+                <dt className="font-semibold">{name}</dt>
+                <dd className="mt-2 text-fd-muted-foreground">{what}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-8"><Link href={`${docs}/expense/recording#${rules.anchor}`} className={more}>{rules.all}</Link></p>
+        </Section>
+
+        <Section title={trip.title}>
+          <p className="-mt-4 mb-10 max-w-2xl text-fd-muted-foreground">{trip.text}</p>
+        <div className="pb-14">
           <div className="max-md:hidden">
             <Screen name="report-paid.png" alt={text.hero} />
           </div>
@@ -60,8 +99,6 @@ export function Home({ text }: { text: HomeText }) {
           </div>
         </div>
 
-        <Section title={trip.title}>
-          <p className="-mt-4 mb-10 max-w-2xl text-fd-muted-foreground">{trip.text}</p>
           <div className="grid items-start gap-12 md:grid-cols-[2fr_3fr]">
             <div>
               <ol>
@@ -118,19 +155,6 @@ export function Home({ text }: { text: HomeText }) {
           </div>
         </Section>
 
-        <Section title={positions.title}>
-          <dl className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-            {positions.list.map(([name, what]) => (
-              <div key={name} className="border-t pt-5">
-                <dt className="font-semibold">{name}</dt>
-                <dd className="mt-2 text-fd-muted-foreground">{what}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-10 max-w-2xl text-fd-muted-foreground">{positions.text}</p>
-          <p className="mt-4"><Link href={`${docs}/expense/recording#${positions.anchor}`} className={more}>{positions.all}</Link></p>
-        </Section>
-
         <Section id="roadmap" title={parts.title}>
           <ul>
             {parts.list.map(({ name, what, state, page }) => (
@@ -157,6 +181,12 @@ export function Home({ text }: { text: HomeText }) {
             ))}
           </div>
         </Section>
+
+        <section className="border-t py-16 md:py-24">
+          <h2 className="display max-w-3xl text-3xl md:text-5xl">{end.title}</h2>
+          <p className="mt-5 text-fd-muted-foreground">{end.text}</p>
+          <Link href={`${docs}/try`} className="mt-8 inline-block rounded-md bg-fd-foreground px-5 py-3 font-semibold text-fd-background hover:opacity-90">{text.run}</Link>
+        </section>
       </main>
       <footer className="border-t">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-6 gap-y-2 px-5 py-8 text-sm text-fd-muted-foreground">
