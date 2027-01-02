@@ -426,12 +426,20 @@ const expenseReportLinesFollow: Hook = {
         orderBy: [{ field: 'id', order: 'asc' }],
         top: PAGE,
       });
+      // Those that change alike in one write, so a long report does not hold up everybody else (#39).
+      const alike = new Map<string, { patch: Record<string, unknown>; ids: string[] }>();
       for (const line of lines) {
         const patch: Record<string, unknown> = {};
         if (target && line.status !== target) patch.status = target;
         if (approver !== undefined && (line.approver ?? null) !== approver) patch.approver = approver;
         if (!Object.keys(patch).length) continue;
-        await api.object('hr_expense').update({ id: String(line.id), ...patch }, { where: { id: String(line.id) } });
+        const key = JSON.stringify(patch);
+        const group = alike.get(key) ?? { patch, ids: [] };
+        group.ids.push(String(line.id));
+        alike.set(key, group);
+      }
+      for (const { patch, ids } of alike.values()) {
+        await api.object('hr_expense').update(patch, { where: { id: { $in: ids } }, multi: true });
       }
       if (lines.length < PAGE) break;
       last = String(lines[lines.length - 1]!.id);

@@ -50,7 +50,7 @@ describe('the request is chosen at submit, never afterwards (hotcrm#2580)', () =
       { field: 'owner_id', operator: 'eq', value: '{current_user_id}' },
       { field: 'status', operator: 'in', value: ['approved', 'closed'] },
     ]);
-    expect(field.lookupColumns, 'Browse all records tells the two apart').toContain('status');
+    expect(field.lookupColumns.slice(0, 3), 'a line shows these three, which tell an open trip from a closed one').toEqual(['name', 'status', 'start_date']);
   });
 
   it('the amounts are kept by expense_report_request_totals, which refuses nothing', () => {
