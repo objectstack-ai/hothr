@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { MCPServerPlugin } from '@objectstack/mcp';
 import { bootStackOnce, type VerifyStack } from '@objectstack/verify';
 import artifact from '../objectstack.config';
+import { ExpenseSpendDataset, ExpensePaymentDataset } from '../src/expense/datasets/index';
 import { BOOT, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
@@ -98,4 +99,12 @@ it('an approver who may not open the worker\'s record has both amounts, and read
   expect(expenses.map((r) => r.filed_for?.name ?? 'own').sort()).toEqual(['Ana', 'own']);
   const { rows } = await figures('Max', ['filed_for']);
   expect((rows as Rec[]).map((r) => r.expense_amount).sort()).toEqual([500, 80]);
+});
+
+it('Person does not claim to be who spent the money: that is Filed For, for a worker', () => {
+  for (const dataset of [ExpenseSpendDataset, ExpensePaymentDataset]) {
+    const person = dataset.dimensions.find((d) => d.name === 'person');
+    expect(person, dataset.name).toBeDefined();
+    expect(JSON.stringify(person), dataset.name).not.toMatch(/spent by/i);
+  }
 });
