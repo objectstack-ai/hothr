@@ -97,6 +97,10 @@ it('7: nothing of the list closes when she has left, and HR hears of her own ope
   expect(await list(made.li)).toMatchObject({ status: 'under_way', open_tasks: 8 });
 });
 
+it('no step of the flows failed', async () => {
+  expect((await verify.rows('sys_automation_run', {})).filter((r) => r.status === 'failed').map((r) => [r.flow_name, r.error])).toEqual([]);
+});
+
 it('8: all are finished, the list is Completed; one is opened again, and it is under way', async () => {
   for (const task of await tasks(made.li)) if (task.status === 'open') expect(await mark('dana', task.id, 'done')).toBe('200');
   expect(await list(made.li)).toMatchObject({ status: 'completed', open_tasks: 0 });

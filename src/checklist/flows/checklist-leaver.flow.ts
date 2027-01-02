@@ -3,7 +3,10 @@
 import type * as Automation from '@objectstack/spec/automation';
 import { chain, raw } from '../../base/flows/_who';
 
-/** Somebody became Left: HR is told how many open tasks they have (`./leaver-tasks-notice.flow.ts`). What fails is told by `./checklist-nightly.flow.ts`. */
+/**
+ * Somebody became Left: HR is told how many open tasks they have (`./leaver-tasks-notice.flow.ts`). Whom the nightly
+ * run sets to Left, and what fails, is told by `./checklist-nightly.flow.ts`.
+ */
 export const ChecklistLeaverFlow: Automation.Flow = {
   name: 'checklist_leaver',
   label: 'Somebody Left: Their Own Tasks',
@@ -13,7 +16,7 @@ export const ChecklistLeaverFlow: Automation.Flow = {
   runAs: 'system',
   variables: [],
   nodes: [
-    { id: 'start', type: 'start', label: 'Start (set to Left)', config: { objectName: 'hr_employee', triggerType: 'record-after-update', condition: raw('record.status == "left" && previous.status != "left"') } },
+    { id: 'start', type: 'start', label: 'Start (set to Left)', config: { objectName: 'hr_employee', triggerType: 'record-after-update', condition: raw('current_user != null && record.status == "left" && previous.status != "left"') } },
     { id: 'tell_hr', type: 'subflow', label: 'Tell HR of Their Tasks', config: { flowName: 'checklist_leaver_notice', input: { employee_id: raw('record.id') } } },
     { id: 'end', type: 'end', label: 'End' },
   ] as Automation.Flow['nodes'],

@@ -4,7 +4,10 @@ import type * as Automation from '@objectstack/spec/automation';
 import { chain, raw } from '../../base/flows/_who';
 import { eventOf } from './checklist-notice.flow';
 
-/** At once, when a hook has written the key of something to tell. ⛔ Before *Start* there is no key, and so no run in the platform's log. */
+/**
+ * At once, when a hook has written the key of something to tell. ⛔ Before *Start* there is no key, and so no run in the
+ * platform's log. Not for what the nightly run writes: that names no user, and tells it itself.
+ */
 const tells = (name: string, label: string, description: string, objectName: string, field: string, from: string, flowName: string, step: string, input: Record<string, unknown>): Automation.Flow => ({
   name,
   label,
@@ -14,7 +17,7 @@ const tells = (name: string, label: string, description: string, objectName: str
   runAs: 'system',
   variables: [],
   nodes: [
-    { id: 'start', type: 'start', label: from, config: { objectName, triggerType: 'record-after-write', condition: raw(`record.${field} != null && (previous == null || record.${field} != previous.${field})`) } },
+    { id: 'start', type: 'start', label: from, config: { objectName, triggerType: 'record-after-write', condition: raw(`current_user != null && record.${field} != null && (previous == null || record.${field} != previous.${field})`) } },
     { id: 'tell', type: 'subflow', label: step, config: { flowName, input } },
     { id: 'end', type: 'end', label: 'End' },
   ] as Automation.Flow['nodes'],

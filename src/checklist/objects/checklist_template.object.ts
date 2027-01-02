@@ -19,8 +19,9 @@ export const ChecklistTemplate = ObjectSchema.create({
   userActions: { transfer: false },
   nameField: 'name',
   highlightFields: ['kind', 'active'],
-  relatedLists: [{ list: 'hr_checklist_template_task', label: 'Tasks', columns: ['what', 'how', 'who', 'person', 'days'] }],
+  relatedLists: [{ list: 'hr_checklist_template_task', label: 'Tasks', columns: ['what', 'who', 'person', 'days', 'how'] }],
   fields: {
+    owner_id: Field.lookup('sys_user', { label: 'Owner', system: true, readonly: false, required: false, hidden: true }),
     name: Field.text({ label: 'Name', required: true, maxLength: 200, unique: 'organization' }),
     kind: Field.select({ label: 'For', required: true, options: KINDS }),
     note: Field.textarea({ label: 'When to Use It', description: 'Such as for which country, or for interns.' }),

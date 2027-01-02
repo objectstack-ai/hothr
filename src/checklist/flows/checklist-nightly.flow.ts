@@ -24,7 +24,8 @@ export const ChecklistNightlyFlow: Automation.Flow = {
   runAs: 'system',
   variables: [],
   nodes: [
-    NIGHTLY,
+    // An hour after the run that sets people to Left (`../../base/flows/employee-leaving-nightly.flow.ts`), so that HR hears of their tasks in the same night.
+    { ...NIGHTLY, config: { schedule: { ...NIGHTLY.config.schedule, expression: '0 21 * * *' } } },
     { id: 'get_lists', type: 'get_record', label: 'Find the Checklists That Are Not Finished', config: { objectName: 'hr_checklist', filter: { status: { $in: ['preparing', 'under_way'] } }, fields: ['id'], limit: 100_000, outputVariable: 'lists' } },
     eachOne('follow', 'lists', 'Each Checklist', [
       { id: 'compare', type: 'update_record', label: 'Compare It With the Employee', config: { objectName: 'hr_checklist', filter: { id: raw('checklist.id') }, fields: { follow_by: null } } },
