@@ -192,14 +192,16 @@ page('make', 'change', 'Change HotHR', 'How to check a change, and where the rul
 // ── Pages of the site itself ────────────────────────────────────────────────
 const own = (path) => ({ text: read(`${texts}/${path}`), from: `${texts}/${path}` });
 pair('(start)/index.md', own('index.md'), 'index.zh.md', true);
-/** The pages of a folder of content/ in the order of the menu. A page that is new here is not in the released version yet. */
-const menu = (folder, names) => {
+/** The pages of a folder of content/ in the order of the menu. A page that is new here is not in the released version yet. Those in `short` have an address without the folder. */
+const menu = (folder, names, short = []) => {
+  const place = (name) => (short.includes(name) ? name : `${folder}/${name}`);
   const files = list(`${texts}/${folder}`).filter((name) => name.endsWith('.md') && !name.endsWith('.zh.md'));
   for (const file of files) {
     if (!names.includes(file.replace(/\.md$/, ''))) fail(`${texts}/${folder}/${file} is not in the menu`);
-    pair(`(${folder})/${folder}/${file}`, own(`${folder}/${file}`), `${folder}/${chineseOf(file)}`);
+    const name = file.replace(/\.md$/, '');
+    pair(`(${folder})/${place(name)}.md`, own(`${folder}/${file}`), `${folder}/${chineseOf(file)}`, name === 'install');
   }
-  return names.filter((name) => files.includes(`${name}.md`)).map((name) => `${folder}/${name}`);
+  return names.filter((name) => files.includes(`${name}.md`)).map(place);
 };
 
 // The areas of the documentation. Each is a tab, and the menu at the left shows the pages of one area only. The name in brackets is not in the address.
@@ -207,7 +209,7 @@ const menu = (folder, names) => {
 const areas = Object.entries({
   start: [['Start', 'What it does, and trying it'], ['入门', '它能做什么，以及怎样试用'], ['index', 'what', 'try']],
   manual: [['User Manual', 'For everyone who works in HotHR'], ['用户手册', '给每一位使用 HotHR 的人'], groups.map((group) => group.chapter)],
-  run: [['Install and Run', 'For the administrator of the server'], ['安装和运行', '给管理服务器的人'], menu('run', [])],
+  run: [['Install and Run', 'For the administrator of the server'], ['安装和运行', '给管理服务器的人'], menu('run', ['install'], ['install'])],
   make: [['Make It Yours', 'Changing HotHR'], ['二次开发', '修改 HotHR'], [...menu('make', []), 'change']],
 }).filter(([, [, , pages]]) => pages.length > 0);
 for (const [area, [[title, description], [chineseTitle, chineseDescription], pages]] of areas)
