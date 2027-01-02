@@ -79,6 +79,28 @@ test('the server stops during submits: what is Submitted has one open approval, 
   expect((await submitted()).map((record) => record.open)).toEqual([1, 1, 1, 1]);
 });
 
+test('a recall whose last write fails: the report is a Draft soon after, and can be sent again', async () => {
+  const expense = await newExpense();
+  expectOk(await submit(expense), 'submit');
+  const report = await reportOf(expense);
+  const request = await approval(report);
+  // The recall is recorded, and the write that moves the report loses its connection.
+  const letGo = await app.database.hold(`select id from hr_expense_report where id = '${report}' for update`);
+  const recalling = employee.user.call('POST', `/approvals/requests/${request}/recall`, {}).catch(() => undefined);
+  try {
+    await expect.poll(async () => (await open(report)).length, { timeout: 20_000 }).toBe(0);
+    await app.database.waiting(1);
+    await app.database.query("select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
+  } finally {
+    await letGo();
+  }
+  await recalling;
+  expect(await statusOf('hr_expense_report', report), 'the write did not land').toBe('submitted');
+  await expect.poll(() => statusOf('hr_expense_report', report), { timeout: 60_000 }).toBe('draft');
+  expectOk(await patch('hr_expense_report', report, { status: 'submitted' }), 'submit again');
+  await approval(report);
+});
+
 describe('Back to Draft waits for an approval that is under way', () => {
   const refused = (answer: Answer) => [answer.status, answer.code, answer.message];
   const underWay = [409, 'RECORD_LOCKED', expect.stringMatching(/was just submitted or decided, so it was not moved back to Draft\. Open it again in five minutes\.$/)];
