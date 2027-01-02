@@ -38,6 +38,8 @@ export const LeaveRequest = ObjectSchema.create({
     }),
     // Today in the company's time zone, for the hook: it decides whether a leave has started.
     company_today: Field.formula({ label: 'Today', hidden: true, returnType: 'text', expression: F`isoDate(today())` }),
+    // The end and the days after End Early, written with the days. Its change sends the notice.
+    ended_as: Field.text({ label: 'Ended Early As', hidden: true, readonly: true, maxLength: 40 }),
     days: Field.number({ label: 'Days', group: 'leave', scale: 1, readonly: true, description: 'Without weekends and holidays, by the calendar of the company.' }),
     reason: Field.textarea({ label: 'Note', group: 'leave', readonlyWhen: SENT }),
     balance: Field.lookup('hr_leave_balance', { label: 'Balance', group: 'leave', readonly: true, visibleWhen: SENT, deleteBehavior: 'restrict' }),

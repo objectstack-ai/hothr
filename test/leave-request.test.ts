@@ -3,7 +3,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { quiet, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import {
-  admin, ask, asked, balanceOf, call, create, decide, E, endEarly, fromToday, grant, inbox, left, leaveCompany, P, patch, pending, reads, reassign, row, said, send, T, told, until, verify, type Who,
+  admin, ask, asked, balanceOf, calendar, call, create, decide, E, endEarly, fromToday, grant, inbox, left, leaveCompany, P, patch, pending, reads, reassign, row, said, send, T, told, until, verify, type Who,
 } from './helpers/leave';
 
 /** What the worked example leaves out (`leave.test.ts`): who may change what, who reads what, and what happens when something changes around a leave. Eve is a second HR person. */
@@ -118,22 +118,84 @@ describe('the status', () => {
     expect(await patch(admin, REQUEST, dana, { status: 'cancelled' })).toBe(200);
   });
 
-  it('the day a leave starts is that of the company, not of UTC', async () => {
-    // At every hour one of the two has another day than UTC: behind it, a leave of UTC's today has not started; ahead of it, one of UTC's tomorrow has.
-    const behind = new Date().getUTCHours() < 10;
-    const zone = behind ? 'Pacific/Pago_Pago' : 'Pacific/Kiritimati';
-    const day = behind ? fromToday(0) : fromToday(1);
-    const first = await approved(P.uma!, P.mark!, { leave_type: T.parental, start_date: day, end_date: day });
+  it('the day a leave starts is that of the company, not of UTC: the evening before, and the morning of the first day', async () => {
     const { tenantId } = await verify.contextFor(admin);
-    await verify.seed('sys_setting', [{ namespace: 'localization', key: 'timezone', scope: 'tenant', organization_id: tenantId, value: zone }]);
+    await verify.seed('sys_setting', [{ namespace: 'localization', key: 'timezone', scope: 'tenant', organization_id: tenantId, value: 'UTC' }]);
     const [setting] = await verify.rows('sys_setting', { namespace: 'localization', key: 'timezone' });
     try {
-      const answer = await patch(P.uma!, REQUEST, first, { status: 'cancelled' });
-      if (behind) expect(answer, 'the evening before').toBe(200);
-      else expect(answer, 'the morning of the first day').toMatch(/^403 This leave has started/);
+      // At every hour one of the two has another day than UTC.
+      for (const zone of ['Pacific/Pago_Pago', 'Pacific/Kiritimati']) {
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: zone }).format(new Date());
+        const tomorrow = new Date(Date.parse(today) + 86_400_000).toISOString().slice(0, 10);
+        const starts = async (day: string) => approved(P.uma!, P.mark!, { leave_type: T.parental, start_date: day, end_date: day });
+        const [morning, evening] = [await starts(today), await starts(tomorrow)];
+        await systemUpdate(verify, 'sys_setting', { id: setting!.id, value: zone });
+        expect(await patch(P.uma!, REQUEST, morning, { status: 'cancelled' }), `${zone}: the morning of the first day`).toMatch(/^403 This leave has started/);
+        expect(await patch(P.uma!, REQUEST, evening, { status: 'cancelled' }), `${zone}: the evening before`).toBe(200);
+        await systemUpdate(verify, 'sys_setting', { id: setting!.id, value: 'UTC' });
+        expect(await patch(P.dana!, REQUEST, morning, { status: 'cancelled' })).toBe(200);
+      }
     } finally {
       await systemUpdate(verify, 'sys_setting', { id: setting!.id, value: 'UTC' });
     }
+  });
+
+  it('the days stand once it is sent, whatever a person writes on it', async () => {
+    const [li, dana] = [await approved(P.li!, P.mark!, days(2)), await approved(P.dana!, P.omar!, days(2))];
+    for (const id of [li, dana]) {
+      const { start_date, end_date } = await row(REQUEST, id);
+      const [first, last] = [String(start_date).slice(0, 10), String(end_date).slice(0, 10)];
+      // A holiday that is entered later: counting again would show.
+      const holiday = await create(admin, 'sys_work_calendar_exception', { calendar, date: first, kind: 'off' });
+      for (const who of [P.li!, P.dana!, admin]) {
+        for (const doc of [{ end_date: last }, { end_date: `${last}T00:00:00+14:00` }, { end_date: `${last}T00:00:00-12:00` }, { start_date: `${first}T00:00:00+14:00`, end_date: last }, { end_date: last, ends_midday: false }]) {
+          await patch(who, REQUEST, id, doc);
+          const now = await row(REQUEST, id);
+          expect([now.days, String(now.start_date).slice(0, 10), String(now.end_date).slice(0, 10)], JSON.stringify(doc)).toEqual([2, first, last]);
+        }
+      }
+      if (id === li) {
+        expect(await endEarly(P.dana!, id, last), 'HR counts it again').toBe(200);
+        expect((await row(REQUEST, id)).days).toBe(1);
+        await told('li', id, 'The days of the leave of li changed');
+      }
+      expect(said(await call(admin, 'DELETE', `/data/sys_work_calendar_exception/${holiday}`))).toBe(200);
+    }
+    const { start_date } = days();
+    const draft = await sick(P.li!, { start_date: `${start_date}T00:00:00+14:00`, end_date: ` ${start_date}T00:00:00+14:00` });
+    expect((await row(REQUEST, draft)).days, 'a draft is counted by its dates').toBe(1);
+  });
+
+  it('a request starts as a draft', async () => {
+    for (const to of ['submitted', 'approved', 'cancelled']) {
+      for (const [who, whose] of [[P.li!, {}], [P.dana!, { employee: E.li }]] as const) expect(said(await call(who, 'POST', `/data/${REQUEST}`, { ...whose, leave_type: T.sick, ...days(), status: to })), to).toMatch(/^409 A request starts as a draft/);
+    }
+    const draft = await sick(P.li!);
+    expect(await patch(P.dana!, REQUEST, draft, { employee: null })).toMatch(/^409 The employee of a request never changes/);
+    expect((await row(REQUEST, draft)).employee).toBe(E.li);
+  });
+
+  it('a weekend is no leave, and a morning and an afternoon of one day are two', async () => {
+    const { start_date } = days();
+    const saturday = new Date(Date.parse(start_date) + 5 * 86_400_000).toISOString().slice(0, 10);
+    expect(await send(P.li!, await sick(P.li!, { start_date: saturday, end_date: saturday }))).toMatch(/^409 There is no working day/);
+    const day = { start_date, end_date: start_date };
+    await sent(P.li!, { ...day, ends_midday: true });
+    await sent(P.li!, { ...day, starts_midday: true });
+    expect(await send(P.li!, await sick(P.li!, { ...day, starts_midday: true }))).toMatch(/^409 This overlaps/);
+  });
+
+  it('the approver goes with Back to Draft, and the manager is that of the moment it is sent', async () => {
+    const id = await sent(P.li!);
+    await until(async () => (await row(REQUEST, id)).approver === P.mark!.id);
+    await recall(P.li!, id);
+    expect((await row(REQUEST, id)).approver ?? null).toBeNull();
+    const draft = await sick(P.dana!, { employee: E.sam });
+    await quietly('hr_employee', { id: E.sam, manager: P.omar!.id });
+    expect((await row(REQUEST, draft)).manager, 'no flow has run').toBe(P.mark!.id);
+    expect(await send(P.dana!, draft)).toBe(200);
+    expect((await row(REQUEST, draft)).manager).toBe(P.omar!.id);
+    await systemUpdate(verify, 'hr_employee', { id: E.sam, manager: P.mark!.id });
   });
 
   it('End Early: never longer, not by half a day, and not before the first day', async () => {
@@ -145,6 +207,13 @@ describe('the status', () => {
     expect(await endEarly(P.dana!, id, on(2))).toMatch(/^409 End Early never/);
     expect(await endEarly(P.dana!, id, String(end_date).slice(0, 10))).toMatch(/^409 End Early never/);
     expect(await endEarly(P.dana!, id, on(-1))).toMatch(/^409 The new last day is before/);
+    const half = await approved(P.li!, P.mark!, { ...days(2), starts_midday: true });
+    const first = String((await row(REQUEST, half)).start_date).slice(0, 10);
+    expect(await endEarly(P.dana!, half, first, true), 'nothing would be left').toMatch(/^409 No day of this leave/);
+    expect((await row(REQUEST, half)).days).toBe(1.5);
+    const calendarDays = await approved(P.li!, P.mark!, { leave_type: T.parental, ...days(4) });
+    expect(await endEarly(P.dana!, calendarDays, String((await row(REQUEST, calendarDays)).start_date).slice(0, 10), true)).toBe(200);
+    expect(await row(REQUEST, calendarDays), 'calendar days have no halves').toMatchObject({ days: 1, ends_midday: false });
   });
 });
 
@@ -175,6 +244,34 @@ describe('the approval', () => {
     const li = await sent(P.li!);
     expect(await asked(li)).toEqual(['dana', 'eve']);
     await systemUpdate(verify, 'sys_user', { id: P.mark!.id, banned: false });
+  });
+
+  it('nobody decides a leave that became their own while it waited', async () => {
+    let number = 0;
+    const became = async (name: string, more: Rec, hand = false) => {
+      const person = await signUpPerson(verify, `${name}@leave.test`, { name, positions: ['hr_employee', ...(more.manager ? [] : ['hr_specialist'])] });
+      P[name] = person;
+      const worker = await create(admin, 'hr_employee', { employee_number: `L-OWN-${++number}`, name, hire_date: '2025-01-06', ...(more.manager ? { manager: hand ? P.mark!.id : person.id } : {}) });
+      const id = await sick(P.dana!, { employee: worker });
+      expect(await send(P.dana!, id)).toBe(200);
+      if (hand) expect(await reassign(id, person.id)).toBe(200);
+      expect(await asked(id)).toContain(name);
+      expect(await patch(P.eve!, 'hr_employee', worker, { user: person.id })).toBe(200);
+      await until(async () => (await row(REQUEST, id)).owner_id === person.id);
+      await decide(person, id);
+      await until(async () => (await status(id)) !== 'submitted');
+      expect(await status(id), name).toBe('draft');
+      await told('dana', id, `The leave request of ${name} is a draft again`);
+      return id;
+    };
+    await became('wes', { manager: true });
+    await became('hana', {});
+    const id = await became('ines', { manager: true }, true);
+    // Sent again, it is known to be theirs.
+    expect(await send(P.dana!, id)).toBe(200);
+    expect(await asked(id)).not.toContain('ines');
+    // Somebody else's approval counts as before.
+    await systemUpdate(verify, 'sys_user_position', { id: (await verify.rows('sys_user_position', { user_id: P.hana!.id, position: 'hr_specialist' }))[0]!.id, position: 'hr_expense_accountant' });
   });
 
   it('handed to another person: they read the request, and Approver names them', async () => {
@@ -210,6 +307,28 @@ describe('the approval', () => {
 });
 
 describe('notices', () => {
+  it('a leave that is ended early: one notice, also when only the last day moves', async () => {
+    const title = 'The days of the leave of li changed';
+    // Monday to Sunday, ended on Saturday, and then on Thursday.
+    const id = await approved(P.li!, P.mark!, days(7));
+    const on = async (add: number) => new Date(Date.parse(String((await row(REQUEST, id)).start_date).slice(0, 10)) + add * 86_400_000).toISOString().slice(0, 10);
+    expect(await endEarly(P.dana!, id, await on(6)), 'counted again, and the same').toBe(200);
+    for (const [add, count] of [[5, 1], [3, 2]] as const) {
+      expect(await endEarly(P.dana!, id, await on(add))).toBe(200);
+      for (const name of ['li', 'mark']) await until(async () => (await inbox(name, id)).filter((each) => each === title).length === count);
+    }
+    expect(await endEarly(P.dana!, id, await on(3)), 'nothing changes').toBe(200);
+    await new Promise((done) => setTimeout(done, 500));
+    expect((await inbox('li', id)).filter((each) => each === title)).toHaveLength(2);
+  });
+
+  it('who manages only workers without an account is asked for a substitute too', async () => {
+    await systemUpdate(verify, 'hr_employee', { id: E.sam, manager: P.eve!.id });
+    const id = await approved(P.eve!, P.omar!);
+    await told('eve', id, 'Name who approves while you are away');
+    await systemUpdate(verify, 'hr_employee', { id: E.sam, manager: P.mark!.id });
+  });
+
   it('a cancelled leave: the manager, and the employee when somebody else cancelled it, without the kind of leave', async () => {
     const own = await approved(P.li!, P.mark!);
     expect(await patch(P.li!, REQUEST, own, { status: 'cancelled' })).toBe(200);
@@ -294,12 +413,13 @@ describe('who reads what', () => {
   });
 
   it('a calendar link shows the name and no kind of leave', async () => {
-    const id = await approved(P.li!, P.mark!);
+    // A link has the leave of the months around today.
+    const id = await approved(P.uma!, P.mark!, { leave_type: T.parental, start_date: fromToday(30), end_date: fromToday(30) });
     const made = await call(P.mark!, 'POST', '/calendar-feeds', { object: REQUEST, view: 'team_calendar' });
     expect(made.status, JSON.stringify(made.body)).toBeLessThan(300);
     const url = JSON.stringify(made.body).match(/\/calendar-feeds\/([^/"]+)\/calendar\.ics/)![1];
     const text = await (await verify.api(`/calendar-feeds/${url}/calendar.ics`)).text();
-    expect(text).toContain('SUMMARY:li');
+    expect(text).toContain('SUMMARY:uma');
     expect(text).toContain(id);
     expect(text).not.toMatch(/sick|parental|annual|leave type/i);
   });

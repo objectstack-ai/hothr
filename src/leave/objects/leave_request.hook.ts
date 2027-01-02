@@ -101,7 +101,7 @@ const leaveRequestRules: Hook = {
       employeeId = String(own.id);
       input.employee = employeeId;
     }
-    if (!fresh && idOf(previous.employee) !== employeeId) throw conflict('employee_fixed', 'The employee of a request never changes.');
+    if (!fresh && (idOf(previous.employee) !== employeeId || ('employee' in input && !input.employee))) throw conflict('employee_fixed', 'The employee of a request never changes.');
     // Held, so that two requests of one person sent at once are judged one after the other, and a new one gets the owner of this moment.
     const held = { where: { id: employeeId }, fields: ['id', 'name', 'user', 'manager', 'hire_date', 'last_day'], top: 1, lockRows: true };
     const [employee] = await api.object('hr_employee').find(held);
@@ -117,6 +117,12 @@ const leaveRequestRules: Hook = {
     if (fresh && status !== 'draft') throw conflict('born_draft', 'A request starts as a draft.');
     if (person && input.status === 'submitted' && was === 'submitted' && readBefore !== 'submitted') throw conflict('sent_already', 'This request was sent already.');
 
+    // The days are counted from what this write holds, so a date is written as it is judged, without a time or an offset.
+    for (const f of ['start_date', 'end_date']) {
+      if (/^\d{4}-\d{2}-\d{2}/.test(day(input[f]))) input[f] = day(input[f]);
+    }
+    // Calendar days have no halves.
+    if (was === 'approved' && previous.count_by === 'calendar' && 'ends_midday' in input) input.ends_midday = false;
     const changed = (f: string): boolean => {
       if (!(f in input)) return false;
       if (f.endsWith('_midday')) return Boolean(input[f]) !== Boolean(previous[f]);
@@ -216,6 +222,7 @@ const leaveRequestFits: Hook = {
         no_calendar: { message: 'There is no working calendar for these days yet. An administrator enters it under Setup.' },
         calendar_ends: { message: 'The working calendar goes up to {{day}}. An administrator enters the days after it under Setup.' },
         no_days: { message: 'There is no working day in this request.' },
+        nothing_left: { message: 'No day of this leave would be left. Cancel the leave instead.' },
         overlap: { message: 'This overlaps {{name}}, {{from}} to {{until}}.' },
         too_many: { message: 'Not enough days of {{type}}: this takes {{days}}, and {{left}} remain until {{until}}.' },
       },
@@ -236,7 +243,8 @@ const leaveRequestFits: Hook = {
     const was = previous.id ? String(previous.status ?? 'draft') : 'new';
     const sending = input.status === 'submitted' && was !== 'submitted';
     const draft = was === 'new' || (was === 'draft' && ['start_date', 'end_date', 'starts_midday', 'ends_midday', 'leave_type'].some((f) => f in input));
-    const early = was === 'approved' && 'end_date' in input;
+    // End Early writes as the platform. What a person writes on an approved leave never counts its days again.
+    const early = was === 'approved' && 'end_date' in input && (!ctx.user?.id || Boolean(ctx.session?.isSystem));
     if (!sending && !draft && !early) return;
 
     const row = await R.findOne({ where: { id } });
@@ -252,8 +260,15 @@ const leaveRequestFits: Hook = {
         : conflict('no_calendar', 'There is no working calendar for these days yet. An administrator enters it under Setup.');
     };
     if (!sending) {
-      if (early && counted === null) throw await uncovered();
-      await R.update({ id, days: counted }, { where: { id } });
+      if (!early) {
+        await R.update({ id, days: counted }, { where: { id } });
+        return;
+      }
+      if (counted === null) throw await uncovered();
+      if (Number(counted) <= 0) throw conflict('nothing_left', 'No day of this leave would be left. Cancel the leave instead.');
+      const same = last === day(previous.end_date) && Boolean(row.ends_midday) === Boolean(previous.ends_midday) && Number(counted) === Number(previous.days);
+      // The notice waits for `ended_as`, so there is one, and it has the new days.
+      if (!same) await R.update({ id, days: counted, ended_as: `${last}${row.ends_midday ? ' midday' : ''}, ${counted}` }, { where: { id } });
       return;
     }
 

@@ -109,6 +109,23 @@ test('a type is switched off its balance while leave of it is sent: one of both'
   await clear(id);
 });
 
+test('leave of a worker is sent while their account is filled in: it is never approved by themselves', async () => {
+  for (const order of ['account first', 'send first']) {
+    const [mark] = (await people(app, 1, 'hr_employee')) as [Person];
+    const worker = (await hr.user.create('hr_employee', { employee_number: `W-${order}`, name: `Wes, ${order}`, hire_date: '2025-01-06', manager: mark.id })).id;
+    const id = (await hr.user.create('hr_leave_request', { employee: worker, leave_type: sick, start_date: '2027-06-07', end_date: '2027-06-08' })).id;
+    const sendIt = () => hr.user.call('PATCH', `/data/hr_leave_request/${id}`, { status: 'submitted' });
+    const link = () => app.owner.call('PATCH', `/data/hr_employee/${worker}`, { user: mark.id });
+    const answers = await inOrder(order === 'account first' ? link : sendIt, order === 'account first' ? sendIt : link, worker);
+    expect(answers.map((answer) => answer.ok), `${order}: ${JSON.stringify(answers)}`).toEqual([true, true]);
+    const pending = async () => (await app.database.query<{ id: string }>(`select id from sys_approval_request where record_id = '${id}' and status = 'pending'`))[0]?.id;
+    await expect.poll(pending, { timeout: 20_000 }).toBeTruthy();
+    const answer = await mark.user.call('POST', `/approvals/requests/${await pending()}/approve`, { comment: 'Mine' });
+    // Asked or not, by the moment at which the approval opened: it does not count.
+    await expect.poll(async () => (await stored(id)).status, { timeout: 20_000 }).toBe(answer.ok ? 'draft' : 'submitted');
+  }
+});
+
 test('one request is sent twice: one approval', async () => {
   const id = await ask(sick, '2027-11-01', '2027-11-02');
   expect(ok(await inOrder(() => send(id), () => send(id)))).toBe(1);
@@ -151,7 +168,8 @@ test('two balances that overlap, and a year granted twice', async () => {
     hr.user.call('POST', '/data/hr_leave_balance', { employee, leave_type: annual, starts_on, ends_on, granted: 1 })));
   expect(ok(answers)).toBe(1);
   await Promise.all([1, 2].map(() => hr.user.action('hr_leave_balance', 'grant_leave', { leave_type: annual, starts_on: '2029-01-01', granted: 10, types: ['full_time'] }).catch(() => null)));
-  expect(await app.database.query(`select id from hr_leave_balance where starts_on = '2029-01-01'`)).toHaveLength(1);
+  expect(await app.database.query(`select id from hr_leave_balance where starts_on = '2029-01-01' and employee = '${employee}'`)).toHaveLength(1);
+  expect(await app.database.query(`select employee from hr_leave_balance where starts_on = '2029-01-01' group by employee having count(*) > 1`), 'nobody has two').toEqual([]);
 });
 
 test('an HR person writes a balance while its employee record gets their account: refused, or reported', async () => {

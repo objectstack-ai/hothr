@@ -11,6 +11,10 @@ import type * as Automation from '@objectstack/spec/automation';
  * - When there is none, or their account is switched off: the HR people, without the person and the sender. When
  *   nobody of them is left, the platform asks the administrators.
  *
+ * Whose leave it is can change while it waits: HR fills in the account of a worker. So the employee is read again
+ * after an approval, and one that was given by the person whose leave it is by then does not count: the request goes
+ * back to Draft, and whoever sent it is told.
+ *
  * The manager is stamped into `approver` before the approval opens, because the approver reads the request by it
  * (`../../base/security/permission-sets.ts`). `./leave-approver-reassign.flow.ts` keeps it right.
  */
@@ -20,8 +24,10 @@ const NO_MANAGER = P`!has(vars.managerRecord) || vars.managerRecord == null || !
   || (has(vars.managerRecord.banned) && vars.managerRecord.banned == true)`;
 const RECALLED = P`has(vars.approver_review) && has(vars.approver_review.decision) && vars.approver_review.decision == "recall"`;
 const NOT_RECALLED = P`!has(vars.approver_review) || !has(vars.approver_review.decision) || vars.approver_review.decision != "recall"`;
-const MANAGES = P`has(vars.report) && vars.report != null && has(vars.report.id)`;
-const MANAGES_NOBODY = P`!has(vars.report) || vars.report == null || !has(vars.report.id)`;
+const THEIRS = P`has(vars.employee) && vars.employee != null && has(vars.employee.user) && vars.employee.user != null
+  && has(vars.approval) && vars.approval != null && has(vars.approval.actor_id) && vars.approval.actor_id == vars.employee.user`;
+const MANAGES = P`(has(vars.report) && vars.report != null && has(vars.report.id)) || (has(vars.worker) && vars.worker != null && has(vars.worker.id))`;
+const MANAGES_NOBODY = P`(!has(vars.report) || vars.report == null || !has(vars.report.id)) && (!has(vars.worker) || vars.worker == null || !has(vars.worker.id))`;
 
 /** A filter on no value fails the run, so nobody is asked for by an id nobody has. */
 const MANAGER = cel`coalesce(
@@ -67,6 +73,17 @@ export const LeaveRequestApprovalFlow: Automation.Flow = {
         lockRecord: true,
       },
     },
+    { id: 'get_approval', type: 'get_record', label: 'Who Approved', config: { objectName: 'sys_approval_action', filter: { request_id: cel`vars.approver_review.requestId`, action: 'approve' }, fields: ['actor_id'], outputVariable: 'approval' } },
+    { id: 'get_employee_now', type: 'get_record', label: 'Whose Leave It Is Now', config: { objectName: 'hr_employee', filter: { id: cel`record.employee` }, outputVariable: 'employee' } },
+    { id: 'check_own', type: 'decision', label: 'Their Own by Now?' },
+    { id: 'not_counted', type: 'update_record', label: 'Back to Draft (approved by the employee)', config: { ...REQUEST, fields: { status: 'draft' } } },
+    {
+      id: 'tell_sender', type: 'notify', label: 'Tell Who Sent It',
+      config: {
+        recipients: [cel`record.submitted_by`], template: 'hr_leave_back_to_draft', sourceObject: 'hr_leave_request', sourceId: cel`record.id`,
+        templateData: { employee: cel`record.employee_name`, from: cel`record.start_date`, until: cel`record.end_date` },
+      },
+    },
     { id: 'mark_approved', type: 'update_record', label: 'Mark Approved', config: { ...REQUEST, fields: { status: 'approved' } } },
     {
       id: 'get_rejection', type: 'get_record', label: 'Get the Reason',
@@ -75,6 +92,8 @@ export const LeaveRequestApprovalFlow: Automation.Flow = {
     { id: 'mark_rejected', type: 'update_record', label: 'Mark Rejected', config: { ...REQUEST, fields: { status: 'rejected', rejection_reason: REASON } } },
     { id: 'back_to_draft', type: 'update_record', label: 'Back to Draft (recalled)', config: { ...REQUEST, fields: { status: 'draft' } } },
     { id: 'get_reports', type: 'get_record', label: 'Does Anybody Report to Them?', config: { objectName: 'sys_user', filter: { manager_id: cel`coalesce(vars.employee.user, "none")` }, outputVariable: 'report' } },
+    // Workers without an account have their manager on the employee record.
+    { id: 'get_workers', type: 'get_record', label: 'Or a Worker Without an Account?', config: { objectName: 'hr_employee', filter: { manager: cel`coalesce(vars.employee.user, "none")`, status: 'active' }, outputVariable: 'worker' } },
     { id: 'check_reports', type: 'decision', label: 'A Manager?' },
     {
       // Only the manager can name who decides while they are away.
@@ -92,12 +111,19 @@ export const LeaveRequestApprovalFlow: Automation.Flow = {
     { id: 'e_has_manager', source: 'check_manager', target: 'stamp', type: 'conditional', label: 'Has a manager', condition: HAS_MANAGER },
     { id: 'e_no_manager', source: 'check_manager', target: 'approver_review', type: 'conditional', label: 'No manager', condition: NO_MANAGER },
     { id: 'e_stamped', source: 'stamp', target: 'approver_review', type: 'default' },
-    { id: 'e_approve', source: 'approver_review', target: 'mark_approved', type: 'default', label: 'approve' },
+    { id: 'e_approve', source: 'approver_review', target: 'get_approval', type: 'default', label: 'approve' },
+    { id: 'e_approval', source: 'get_approval', target: 'get_employee_now', type: 'default' },
+    { id: 'e_employee_now', source: 'get_employee_now', target: 'check_own', type: 'default' },
+    { id: 'e_own', source: 'check_own', target: 'not_counted', type: 'conditional', label: 'Their own', condition: THEIRS },
+    { id: 'e_not_own', source: 'check_own', target: 'mark_approved', type: 'default', isDefault: true, label: 'Of somebody else' },
+    { id: 'e_not_counted', source: 'not_counted', target: 'tell_sender', type: 'default' },
+    { id: 'e_told', source: 'tell_sender', target: 'end', type: 'default' },
     { id: 'e_reject', source: 'approver_review', target: 'get_rejection', type: 'conditional', label: 'reject', condition: NOT_RECALLED },
     { id: 'e_recall', source: 'approver_review', target: 'back_to_draft', type: 'conditional', label: 'reject', condition: RECALLED },
     { id: 'e_rejection', source: 'get_rejection', target: 'mark_rejected', type: 'default' },
     { id: 'e_approved', source: 'mark_approved', target: 'get_reports', type: 'default' },
-    { id: 'e_reports', source: 'get_reports', target: 'check_reports', type: 'default' },
+    { id: 'e_reports', source: 'get_reports', target: 'get_workers', type: 'default' },
+    { id: 'e_workers', source: 'get_workers', target: 'check_reports', type: 'default' },
     { id: 'e_manages', source: 'check_reports', target: 'remind', type: 'conditional', label: 'Manages somebody', condition: MANAGES },
     { id: 'e_manages_nobody', source: 'check_reports', target: 'end', type: 'conditional', label: 'Manages nobody', condition: MANAGES_NOBODY },
     { id: 'e_reminded', source: 'remind', target: 'end', type: 'default' },

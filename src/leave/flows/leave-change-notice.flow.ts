@@ -7,7 +7,7 @@ import type * as Automation from '@objectstack/spec/automation';
  * An approved leave that is cancelled or ended early is told to the employee and their manager, but not to the one
  * of them who did it. It names the person and the days, ⛔ never the kind of leave.
  *
- * Ended early is seen by its days: the platform counts them again after the write of the last day.
+ * Ended early is seen by `ended_as`, which the hook writes once, after the days are counted again.
  */
 const notice = (name: string, label: string, description: string, from: string, condition: ReturnType<typeof P>, template: string, data: Record<string, ReturnType<typeof cel>>): Automation.Flow => ({
   name,
@@ -40,6 +40,7 @@ export const LeaveCancelledNoticeFlow = notice(
   P`previous.status == "approved" && record.status == "cancelled"`, 'hr_leave_cancelled', {},
 );
 export const LeaveEndedEarlyNoticeFlow = notice(
-  'leave_ended_early_notice', 'Notice: Leave Ended Early', 'Tell the employee and the manager that the days of an approved leave changed.', 'Start (days of an approved leave changed)',
-  P`previous.status == "approved" && record.status == "approved" && record.days != previous.days`, 'hr_leave_ended_early', { days: cel`record.days` },
+  'leave_ended_early_notice', 'Notice: Leave Ended Early', 'Tell the employee and the manager that the end or the days of an approved leave changed.', 'Start (end or days of an approved leave changed)',
+  P`previous.status == "approved" && record.status == "approved" && has(record.ended_as) && record.ended_as != null
+    && (!has(previous.ended_as) || record.ended_as != previous.ended_as)`, 'hr_leave_ended_early', { days: cel`record.days` },
 );
