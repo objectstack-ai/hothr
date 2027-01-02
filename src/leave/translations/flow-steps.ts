@@ -1,0 +1,151 @@
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
+
+import type { TranslationBundle } from '@objectstack/spec/system';
+
+/** The step names of the leave module's flows; see the expense module's file of the same name. */
+export const LeaveFlowStepTranslations: TranslationBundle = {
+  'zh-CN': {
+    flows: {
+      leave_request_approval: {
+        label: '休假申请审批',
+        nodes: {
+          start: { label: '开始（提交了申请）' },
+          get_employee: { label: '读取员工档案' },
+          get_user: { label: '读取员工的用户' },
+          get_sender: { label: '读取提交人' },
+          get_manager: { label: '读取上级' },
+          check_manager: { label: '有上级？' },
+          stamp: { label: '记录审批人' },
+          mark_approved: { label: '标记为已批准' },
+          mark_rejected: { label: '标记为已驳回' },
+          back_to_draft: { label: '退回草稿' },
+          get_reports: { label: '查找其下属' },
+          check_reports: { label: '是上级？' },
+          remind: { label: '提醒指定代理人' },
+          end: { label: '结束' },
+        },
+      },
+      leave_follows_employee: {
+        label: '休假跟随员工档案',
+        nodes: {
+          start: { label: '开始（上级或账号有改动）' },
+          requests: { label: '更新申请' },
+          manager: { label: '移交尚未结束的申请' },
+          documents: { label: '更新证明材料' },
+          balances: { label: '更新余额' },
+          end: { label: '结束' },
+        },
+      },
+      leave_balance_own_writer_notice: {
+        label: '通知：余额由员工本人录入',
+        nodes: {
+          start: { label: '开始（填写了账号）' },
+          get_balances: { label: '查找此人录入的余额' },
+          get_hr: { label: '查找其他人事' },
+          get_admins: { label: '查找管理员' },
+          each: { label: '逐个余额' },
+          one: { label: '一个余额' },
+          not_told: { label: '没有通知' },
+          tell: { label: '通知人事和管理员' },
+          end: { label: '结束' },
+        },
+      },
+    },
+  },
+  'ja-JP': {
+    flows: {
+      leave_request_approval: {
+        label: '休暇申請の承認',
+        nodes: {
+          start: { label: '開始（申請の提出時）' },
+          get_employee: { label: '従業員を取得' },
+          get_user: { label: 'そのユーザーを取得' },
+          get_sender: { label: '提出者を取得' },
+          get_manager: { label: '上司を取得' },
+          check_manager: { label: '上司がいるか？' },
+          stamp: { label: '承認者を記録' },
+          mark_approved: { label: '承認済みにする' },
+          mark_rejected: { label: '却下にする' },
+          back_to_draft: { label: '下書きに戻す' },
+          get_reports: { label: '部下がいるかを検索' },
+          check_reports: { label: '上司か？' },
+          remind: { label: '代理者の指定を依頼' },
+          end: { label: '終了' },
+        },
+      },
+      leave_follows_employee: {
+        label: '休暇を従業員記録に合わせる',
+        nodes: {
+          start: { label: '開始（上司またはアカウントの変更時）' },
+          requests: { label: '申請を更新' },
+          manager: { label: '終わっていない申請を引き継ぐ' },
+          documents: { label: '書類を更新' },
+          balances: { label: '残高を更新' },
+          end: { label: '終了' },
+        },
+      },
+      leave_balance_own_writer_notice: {
+        label: '通知：本人が入力した休暇残高',
+        nodes: {
+          start: { label: '開始（アカウントの入力時）' },
+          get_balances: { label: 'その人が入力した残高を検索' },
+          get_hr: { label: 'ほかの人事担当者を検索' },
+          get_admins: { label: '管理者を検索' },
+          each: { label: '残高ごと' },
+          one: { label: '残高一件' },
+          not_told: { label: '通知できず' },
+          tell: { label: '人事と管理者に通知' },
+          end: { label: '終了' },
+        },
+      },
+    },
+  },
+  'es-ES': {
+    flows: {
+      leave_request_approval: {
+        label: 'Aprobación de la solicitud de permiso',
+        nodes: {
+          start: { label: 'Inicio (solicitud enviada)' },
+          get_employee: { label: 'Obtener el empleado' },
+          get_user: { label: 'Obtener su usuario' },
+          get_sender: { label: 'Obtener quién la envió' },
+          get_manager: { label: 'Obtener el responsable' },
+          check_manager: { label: '¿Tiene responsable?' },
+          stamp: { label: 'Anotar el aprobador' },
+          mark_approved: { label: 'Marcar como aprobada' },
+          mark_rejected: { label: 'Marcar como rechazada' },
+          back_to_draft: { label: 'Volver a borrador' },
+          get_reports: { label: 'Buscar quién depende de la persona' },
+          check_reports: { label: '¿Es responsable?' },
+          remind: { label: 'Pedir que nombre un sustituto' },
+          end: { label: 'Fin' },
+        },
+      },
+      leave_follows_employee: {
+        label: 'Los permisos siguen al empleado',
+        nodes: {
+          start: { label: 'Inicio (cambió el responsable o la cuenta)' },
+          requests: { label: 'Actualizar las solicitudes' },
+          manager: { label: 'Traspasar lo que no ha terminado' },
+          documents: { label: 'Actualizar los documentos' },
+          balances: { label: 'Actualizar los saldos' },
+          end: { label: 'Fin' },
+        },
+      },
+      leave_balance_own_writer_notice: {
+        label: 'Aviso: saldo introducido por el propio empleado',
+        nodes: {
+          start: { label: 'Inicio (se rellenó la cuenta)' },
+          get_balances: { label: 'Buscar los saldos que introdujo' },
+          get_hr: { label: 'Buscar a las demás personas de RR. HH.' },
+          get_admins: { label: 'Buscar a los administradores' },
+          each: { label: 'Cada saldo' },
+          one: { label: 'Un saldo' },
+          not_told: { label: 'Sin aviso' },
+          tell: { label: 'Avisar a RR. HH. y a los administradores' },
+          end: { label: 'Fin' },
+        },
+      },
+    },
+  },
+};

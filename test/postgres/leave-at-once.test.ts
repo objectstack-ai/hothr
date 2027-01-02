@@ -23,8 +23,9 @@ beforeAll(async () => {
     code: 'std', name: 'Company', timezone: 'UTC', is_default: true, maintained_from: '2026-01-01', maintained_through: '2030-12-31',
     monday_periods: worked, tuesday_periods: worked, wednesday_periods: worked, thursday_periods: worked, friday_periods: worked,
   });
-  annual = (await hr.user.create('hr_leave_type', { name: 'Annual Leave' })).id;
-  sick = (await hr.user.create('hr_leave_type', { name: 'Sick Leave', uses_balance: false })).id;
+  const example = async (name: string) => (await app.database.query<{ id: string }>(`select id from hr_leave_type where name = '${name}'`))[0]!.id;
+  annual = await example('Annual Leave');
+  sick = await example('Sick Leave');
   year = (await hr.user.create('hr_leave_balance', { employee, leave_type: annual, starts_on: '2027-01-01', ends_on: '2027-12-31', granted: 5 })).id;
 });
 afterAll(() => app?.stop());
@@ -45,12 +46,12 @@ const clear = async (...ids: string[]) => {
     expect((await li.user.call('DELETE', `/data/hr_leave_request/${id}`)).ok).toBe(true);
   }
 };
-/** Both wait for the employee, in this order, and then go on. */
-const inOrder = async (first: () => Promise<Answer>, second: () => Promise<Answer>) => {
-  const letGo = await app.database.hold(`select id from hr_employee where id = '${employee}' for update`);
+/** All wait for the employee, in this order, and then go on. */
+const inOrder = async (first: () => Promise<Answer>, second: () => Promise<Answer>, of = employee, ...more: (() => Promise<Answer>)[]) => {
+  const letGo = await app.database.hold(`select id from hr_employee where id = '${of}' for update`);
   const calls: Promise<Answer>[] = [];
   try {
-    for (const call of [first, second]) {
+    for (const call of [first, second, ...more]) {
       calls.push(call());
       await app.database.waiting(calls.length);
     }
@@ -128,8 +129,33 @@ test('two balances that overlap, and a year granted twice', async () => {
   const answers = await Promise.all([['2030-01-01', '2030-12-31'], ['2030-04-01', '2031-03-31']].map(([starts_on, ends_on]) =>
     hr.user.call('POST', '/data/hr_leave_balance', { employee, leave_type: annual, starts_on, ends_on, granted: 1 })));
   expect(ok(answers)).toBe(1);
-  await Promise.all([1, 2].map(() => hr.user.action('hr_leave_balance', 'grant_leave', { leave_type: annual, starts_on: '2029-01-01', granted: 10 }).catch(() => null)));
+  await Promise.all([1, 2].map(() => hr.user.action('hr_leave_balance', 'grant_leave', { leave_type: annual, starts_on: '2029-01-01', granted: 10, types: ['full_time'] }).catch(() => null)));
   expect(await app.database.query(`select id from hr_leave_balance where starts_on = '2029-01-01'`)).toHaveLength(1);
+});
+
+test('an HR person writes a balance while its employee record gets their account: refused, or reported', async () => {
+  for (const order of ['account first', 'balance first']) {
+    const [eve] = (await people(app, 1, 'hr_specialist')) as [Person];
+    const own = (await hr.user.create('hr_employee', { employee_number: `E-${order}`, name: `Eve, ${order}`, hire_date: '2025-01-06' })).id;
+    const link = () => hr.user.call('PATCH', `/data/hr_employee/${own}`, { user: eve.id });
+    const write = () => eve.user.call('POST', '/data/hr_leave_balance', { employee: own, leave_type: annual, starts_on: '2027-01-01', ends_on: '2027-12-31', granted: 25 });
+    const answers = await inOrder(order === 'account first' ? link : write, order === 'account first' ? write : link, own);
+    expect(answers.map((answer) => answer.ok), `${order}: ${JSON.stringify(answers)}`).toEqual([true, order === 'balance first']);
+    const told = async () => (await app.database.query(`select id from sys_inbox_message where user_id = '${hr.id}' and title like '%Eve, ${order}%'`)).length;
+    for (let i = 0; i < 60 && order === 'balance first' && !(await told()); i++) await wait(50);
+    expect(await told(), order).toBe(order === 'balance first' ? 1 : 0);
+  }
+});
+
+test('days carried over are raised while they are lowered: judged by what is stored', async () => {
+  const next = (await hr.user.create('hr_leave_balance', { employee, leave_type: annual, starts_on: '2028-01-01', ends_on: '2028-12-31', carried: 5 })).id;
+  const carry = (carried: number) => () => hr.user.call('PATCH', `/data/hr_leave_balance/${next}`, { carried });
+  const id = await ask(annual, '2027-12-27', '2027-12-30');
+  // Lowered to 0, asked for, and the 5 that the third one read before are refused.
+  const answers = await inOrder(carry(0), () => send(id), employee, carry(5));
+  expect(answers.map((answer) => answer.ok), JSON.stringify(answers)).toEqual([true, true, false]);
+  await clear(id);
+  expect((await hr.user.call('DELETE', `/data/hr_leave_balance/${next}`)).ok).toBe(true);
 });
 
 test('the file of a paper is opened by the employee, HR and an administrator', async () => {

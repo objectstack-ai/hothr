@@ -18,6 +18,7 @@ export const en: TranslationData = {
       description: 'Your record, what you spent for the company, the trips you ask for beforehand, and the reports that pay you back',
       navigation: {
         group_expenses: { label: 'Travel and Expenses' },
+        group_leave: { label: 'Leave' },
         nav_employees: { label: 'Employee Records' },
         nav_my_record: { label: 'Employee Records' },
       },

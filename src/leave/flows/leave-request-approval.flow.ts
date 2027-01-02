@@ -2,12 +2,13 @@
 
 import { P, cel } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
+
 const HAS = P`has(vars.managerRecord) && vars.managerRecord != null && has(vars.managerRecord.id) && vars.managerRecord.id != null && (!has(vars.managerRecord.banned) || vars.managerRecord.banned != true)`;
 const NONE = P`!has(vars.managerRecord) || vars.managerRecord == null || !has(vars.managerRecord.id) || vars.managerRecord.id == null || (has(vars.managerRecord.banned) && vars.managerRecord.banned == true)`;
 const RECALLED = P`has(vars.approver_review) && has(vars.approver_review.decision) && vars.approver_review.decision == "recall"`;
 const NOT_RECALLED = P`!has(vars.approver_review) || !has(vars.approver_review.decision) || vars.approver_review.decision != "recall"`;
 const set = (id: string, label: string, status: string) => ({ id, type: 'update_record', label, config: { objectName: 'hr_leave_request', filter: { id: cel`record.id` }, fields: { status } } });
-export const LeaveApprovalFlow: Automation.Flow = {
+export const LeaveRequestApprovalFlow: Automation.Flow = {
   name: 'leave_request_approval', label: 'Leave Request Approval', description: 'The manager decides; HR when there is none.', type: 'record_change', status: 'active', runAs: 'system', variables: [],
   nodes: [
     { id: 'start', type: 'start', label: 'Start', config: { objectName: 'hr_leave_request', triggerType: 'record-after-update', condition: P`record.status == "submitted" && previous.status != "submitted"` } },
@@ -39,16 +40,3 @@ export const LeaveApprovalFlow: Automation.Flow = {
     { id: 'p', source: 'remind', target: 'end', type: 'default' }, { id: 'q', source: 'mark_rejected', target: 'end', type: 'default' }, { id: 'r', source: 'back_to_draft', target: 'end', type: 'default' },
   ],
 };
-export const LeaveFollowsEmployeeFlow: Automation.Flow = {
-  name: 'leave_follows_employee', label: 'Leave Follows the Employee', description: 'Another manager or account: requests and balances follow.', type: 'record_change', status: 'active', runAs: 'system', variables: [],
-  nodes: [
-    { id: 'start', type: 'start', label: 'Start', config: { objectName: 'hr_employee', triggerType: 'record-after-update', condition: P`record.manager != previous.manager || record.user != previous.user` } },
-    { id: 'requests', type: 'update_record', label: 'Update the Requests', config: { objectName: 'hr_leave_request', filter: { employee: cel`record.id` }, fields: { owner_id: cel`record.user` }, multi: true } },
-    { id: 'manager', type: 'update_record', label: 'Hand Over What Is Not Past', config: { objectName: 'hr_leave_request', filter: { employee: cel`record.id`, end_date: { $gte: cel`isoDate(today())` } }, fields: { manager: cel`record.manager` }, multi: true } },
-    { id: 'documents', type: 'update_record', label: 'Update the Documents', config: { objectName: 'hr_leave_document', filter: { employee: cel`record.id` }, fields: { owner_id: cel`record.user` }, multi: true } },
-    { id: 'balances', type: 'update_record', label: 'Update the Balances', config: { objectName: 'hr_leave_balance', filter: { employee: cel`record.id` }, fields: { owner_id: cel`record.user` }, multi: true } },
-    { id: 'end', type: 'end', label: 'End' },
-  ] as Automation.Flow['nodes'],
-  edges: [{ id: 'a', source: 'start', target: 'requests', type: 'default' }, { id: 'b', source: 'requests', target: 'manager', type: 'default' }, { id: 'b2', source: 'manager', target: 'documents', type: 'default' }, { id: 'b3', source: 'documents', target: 'balances', type: 'default' }, { id: 'c', source: 'balances', target: 'end', type: 'default' }],
-};
-export const leaveFlows = [LeaveApprovalFlow, LeaveFollowsEmployeeFlow];

@@ -18,6 +18,7 @@ export const jaJP: TranslationData = {
       description: 'あなたの記録、会社のために支払った経費、事前に申請する出張、そしてそれを払い戻す精算書',
       navigation: {
         group_expenses: { label: '出張と経費' },
+        group_leave: { label: '休暇' },
         nav_employees: { label: '従業員の記録' },
         nav_my_record: { label: '従業員の記録' },
       },

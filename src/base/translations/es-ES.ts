@@ -18,6 +18,7 @@ export const esES: TranslationData = {
       description: 'Su ficha, lo que gastó para la empresa, los viajes que solicita de antemano y los informes que se lo reembolsan',
       navigation: {
         group_expenses: { label: 'Viajes y gastos' },
+        group_leave: { label: 'Vacaciones y permisos' },
         nav_employees: { label: 'Fichas de empleados' },
         nav_my_record: { label: 'Fichas de empleados' },
       },

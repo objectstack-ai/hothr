@@ -55,7 +55,7 @@ const asked = async (id: string) => {
   return Object.entries(P).filter(([, person]) => who.includes(person.id)).map(([name]) => name);
 };
 const grant = async (who: Who, params: Rec) => {
-  const answer = await call(who, 'POST', '/actions/hr_leave_balance/grant_leave', { params: { leave_type: T.annual, ...params } });
+  const answer = await call(who, 'POST', '/actions/hr_leave_balance/grant_leave', { params: { leave_type: T.annual, types: ['full_time', 'part_time', 'temporary', 'intern'], ...params } });
   return answer.status === 200 ? answer.body.data ?? answer.body : said(answer);
 };
 const balanceOf = async (name: string, from: string): Promise<Rec> => (await verify.rows('hr_leave_balance', { employee: E[name], starts_on: from }))[0]!;
@@ -86,8 +86,9 @@ beforeAll(async () => {
   });
   for (const day of ['08', '09', '10', '11', '12']) await create(admin, 'sys_work_calendar_exception', { calendar, date: `2027-02-${day}`, kind: 'off' });
   await create(admin, 'sys_work_calendar_exception', { calendar, date: '2027-02-06', kind: 'on', periods: worked });
-  T.annual = await create(P.dana!, 'hr_leave_type', { name: 'Annual Leave' });
-  T.sick = await create(P.dana!, 'hr_leave_type', { name: 'Sick Leave', uses_balance: false });
+  // Examples that the app comes with.
+  T.annual = (await verify.rows('hr_leave_type', { name: 'Annual Leave' }))[0]!.id;
+  T.sick = (await verify.rows('hr_leave_type', { name: 'Sick Leave' }))[0]!.id;
   T.parental = await create(P.dana!, 'hr_leave_type', { name: 'Parental Leave', uses_balance: false, count_by: 'calendar' });
 }, 180_000);
 
@@ -99,7 +100,7 @@ describe('leave, in the order of the worked example', () => {
     expect(await grant(P.dana!, { starts_on: '2027-01-01', granted: 10 })).toMatchObject({ made: 0, kept: 7, self: 1 });
     expect(await grant(P.li!, { starts_on: '2029-01-01', granted: 10 })).toMatch(/^403/);
     const own = { leave_type: T.annual, starts_on: '2027-01-01', ends_on: '2027-12-31', granted: 10 };
-    expect(said(await call(P.dana!, 'POST', '/data/hr_leave_balance', { ...own, employee: E.dana }))).toMatch(/^403 Nobody changes their own balance/);
+    expect(said(await call(P.dana!, 'POST', '/data/hr_leave_balance', { ...own, employee: E.dana }))).toMatch(/^403 Nobody changes their own leave balance/);
     await create(admin, 'hr_leave_balance', { ...own, employee: E.dana });
     expect(await patch(P.dana!, 'hr_leave_balance', (await balanceOf('li', '2027-01-01')).id, { granted: 5 })).toBe(200);
   });
@@ -162,7 +163,7 @@ describe('leave, in the order of the worked example', () => {
     const next = { employee: E.mark, leave_type: T.annual, starts_on: '2028-01-01', ends_on: '2028-12-31' };
     const id = await create(P.dana!, 'hr_leave_balance', { ...next, carried: 3 });
     expect([(await left('mark')).remaining, (await left('mark', '2028-01-01')).remaining]).toEqual([7, 3]);
-    expect(await patch(P.dana!, 'hr_leave_balance', id, { carried: 11 })).toMatch(/^409 10 days remain/);
+    expect(await patch(P.dana!, 'hr_leave_balance', id, { carried: 11 })).toMatch(/^409 Only 10 days remain/);
     expect(await patch(P.dana!, 'hr_leave_balance', id, { starts_on: '2028-02-01' })).toMatch(/never change/);
     expect(said(await call(P.dana!, 'POST', '/data/hr_leave_balance', { ...next, starts_on: '2028-04-01', ends_on: '2029-03-31' }))).toMatch(/^409 There is a balance/);
   });
