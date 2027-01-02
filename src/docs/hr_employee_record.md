@@ -51,7 +51,7 @@ When your bank account is changed, or the **Account** of your record, you get a 
   people they file for in **Workers I File For**, until HR names somebody else or the
   person gets an account.
 - Whoever holds a finance position does not see when a contract ends, not on their own
-  record, their reports' or that of somebody they file for. Ask HR. An AI assistant that holds their API key may tell them
+  record, their reports' or that of somebody they file for. Ask HR. An AI assistant that holds a key of theirs may tell them
   that HotHR does not record the date; it is only hidden from them.
 - **An empty tab means "nothing that you may see".** The page says *No related records
   found*, also when there is a record that is not for you.
@@ -61,7 +61,7 @@ When your bank account is changed, or the **Account** of your record, you get a 
 
 ## How many people work here
 
-Ask an AI assistant that holds an API key of yours, in your own words: "How many people work
+Ask an AI assistant that holds a key of yours, in your own words: "How many people work
 here, by department?" The figure is called **Headcount that you can see**, because it counts the active
 employees whose records you may open: the whole company for HR, finance and
 administrators, yourself and your direct reports for a manager, and 1 for anybody else. Whoever files for

@@ -100,7 +100,7 @@ An approver who may not open the worker's employee record sees a code in place o
 The name is on the expense and on its report.
 
 An assistant that you signed in through the browser refuses a split by **Filed For** as soon as an expense
-of a worker is in it, because it reaches no employee record. One with an API key answers it.
+of a worker is in it, because it reaches no employee record. One with a key answers it.
 
 ## Whose records a figure holds
 
@@ -145,7 +145,7 @@ the same page. The key is shown once.
 **An assistant acts as you**, and never has more rights than you. How you connected it decides what
 it reaches:
 
-| | Signed in through the browser | With an API key |
+| | Signed in through the browser | With a key |
 | --- | --- | --- |
 | Expenses, expense reports, travel requests and the figures above | what you may see | what you may see |
 | Employee records, private details, bank accounts, and how many people work here | nothing, whoever you are | what you may see |

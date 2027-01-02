@@ -135,8 +135,8 @@ It depends on how the assistant was connected, under **Connect an AI Assistant**
 
 - **Signed in through the browser**, it reaches no employee record, no private details and no bank account, neither
   to read nor to change, also when HR or an administrator connected it.
-- **With an API key**, it reads what the owner of the key reads. With a key of HR that is every document number and account
-  number in full, and it **passes them to the AI service behind it**. Give it one only if your company
+- **With a key from that page**, it reads what the owner of the key reads. With a key of HR that is every document
+  number and account number in full, and it **passes them to the AI service behind it**. Give it one only if your company
   allows that service to hold such data. With a key of anybody else the numbers stay masked, except account
   numbers for an Expense Accountant.
 
