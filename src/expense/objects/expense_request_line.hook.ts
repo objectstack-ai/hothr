@@ -12,7 +12,9 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *   leg that is already there are held by their own `parent`-scoped
  *   `readonlyWhen` (`./expense_request_line.object.ts`), which leaves the
  *   booking reference open; adding or removing a whole leg is a change of
- *   plan that no field lock can see, so it is judged here.
+ *   plan that no field lock can see, so it is judged here. The request is held
+ *   while it is judged (#69): a leg written while the request is sent is on the
+ *   plan that the approver gets, or it is refused.
  * - `expense_request_line_number` — `line_number`, as on the order line.
  */
 const expenseRequestLineLock: Hook = {
@@ -81,10 +83,17 @@ const expenseRequestLineLock: Hook = {
       cancelled: 'so its legs are fixed: only a Booking Reference can still be written.',
       closed: 'so its legs are fixed: only a Booking Reference can still be written.',
     };
+    const requests = (ctx.api as HookApi | undefined)?.object('hr_expense_request');
+    // Held until the leg is saved, and in one order, so that two moves never wait for each other.
+    const held: Record<string, Record<string, unknown> | undefined> = {};
+    for (const id of [...new Set(ids)].sort()) {
+      if (typeof id !== 'string' || !id) continue;
+      const query = { where: { id }, fields: ['id', 'request_number', 'status'], lockRows: true };
+      held[id] = (await requests?.find(query))?.[0];
+    }
     for (const id of ids) {
       if (typeof id !== 'string' || !id) continue;
-      const request = await (ctx.api as HookApi | undefined)?.object('hr_expense_request')
-        .findOne({ where: { id }, fields: ['request_number', 'status'] });
+      const request = held[id];
       const status = typeof request?.status === 'string' ? request.status : '';
       if (!LABELS[status]) continue;
       const name = String(request?.request_number ?? '');

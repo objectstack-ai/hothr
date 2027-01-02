@@ -209,7 +209,7 @@ describe('a travel request goes to the traveler\'s manager (expense_request_appr
     expect(stored.name).toMatch(/^Customer visit /);
   });
 
-  it('is cancelled or closed by the traveler once approved, and both are final', async () => {
+  it('is cancelled or closed by the traveler once approved: Cancelled is final, and a Closed one is not cancelled', async () => {
     const cancelled = await approved();
     await update({ id: cancelled, status: 'cancelled' }, traveler.token);
     expect((await row(cancelled)).status).toBe('cancelled');

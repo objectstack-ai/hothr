@@ -58,13 +58,16 @@ const approve = async (as: string, id: string): Promise<number> => {
 };
 /** What an assistant answers this person with: what they get back in all, and what is still owed to them. */
 const owed = async (as: string): Promise<number[]> => {
+  const [row] = await figures(as, 'hr_expense_payment', { measures: ['my_reimbursement_amount', 'my_unpaid_amount'] });
+  return [Number(row?.my_reimbursement_amount ?? 0), Number(row?.my_unpaid_amount ?? 0)];
+};
+const figures = async (as: string, datasetName: string, selection: Rec): Promise<Rec[]> => {
   const response = await verify.api('/mcp', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${who[as]!.token}` },
-    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'query_dataset', arguments: { datasetName: 'hr_expense_payment', selection: { measures: ['my_reimbursement_amount', 'my_unpaid_amount'] } } } }),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'query_dataset', arguments: { datasetName, selection } } }),
   });
-  const [row] = JSON.parse(((await response.json()) as Rec).result.content[0].text).rows as Rec[];
-  return [Number(row?.my_reimbursement_amount ?? 0), Number(row?.my_unpaid_amount ?? 0)];
+  return JSON.parse(((await response.json()) as Rec).result.content[0].text).rows as Rec[];
 };
 /** The workers that "Workers I File For" lists for its reader. */
 const filesFor = async (as: string): Promise<string[]> =>
@@ -126,6 +129,13 @@ it('3: Ruth has three reports to pay, 2,424.50, and nothing to Li', async () => 
   expect([await owed('Mark'), await owed('Li')], 'what is owed to a filer is their own alone').toEqual([[64, 64], [0, 0]]);
   await ok('Ruth', 'POST', `/actions/hr_expense_report/mark_expense_report_paid/${report.Sam}`, { params: { payment_date: '2027-01-02' } });
   expect((await stored('hr_expense_report', report.Sam!)).status).toBe('paid');
+});
+
+it('the figures by person and Filed For keep apart what Mark spent, Sam\'s under Mark and Ana\'s under Li (#102)', async () => {
+  for (const [dataset, measure] of [['hr_expense_spend', 'expense_amount'], ['hr_expense_payment', 'reimbursement_amount']] as const) {
+    const rows = await figures('Ruth', dataset, { measures: [measure], dimensions: ['person', 'filed_for'] });
+    expect(rows.map((r) => [r.person, r.filed_for ?? 'own', r[measure]]).sort(), dataset).toEqual([['Li', 'Ana', 2300], ['Mark', 'Sam', 60.5], ['Mark', 'own', 64]]);
+  }
 });
 
 it('5: Sam gets an account: the report of 30.00 goes on, the draft of 12.00 is deleted and entered by Sam', async () => {

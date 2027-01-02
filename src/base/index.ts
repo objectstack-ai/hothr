@@ -40,6 +40,10 @@ export const createHotHrAppStack = (artifactObjects: readonly string[]): ObjectS
     engines: { protocol: '^19.0.0' },
   },
   requires: ['automation', 'triggers', 'auth', 'ui', 'approvals', 'sharing'],
+  // A web server on the same machine usually stands in front, and every request comes from it (#117).
+  // The address it passes on is the person's; without this, everybody shares one sign-in limit.
+  // ⛔ Loopback only: in a wider range, whoever reaches the port writes any address into the header.
+  server: { trustProxy: { networks: ['127.0.0.1', '::1'] } },
   i18n: {
     defaultLocale: 'en',
     supportedLocales: ['en', 'zh-CN', 'ja-JP', 'es-ES'],

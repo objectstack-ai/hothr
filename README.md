@@ -56,6 +56,10 @@ pnpm verify      # validate, lint, translations, types, build, tests
 pnpm changeset   # say what changes for the administrator, or --empty when nothing does
 ```
 
+[Your first change](apps/site/content/make/first-change.md) goes from the wish to the screen, and [the API](apps/site/content/make/api.md) connects another system.
+
+Whoever lets other people use a changed HotHR over a network has to offer them its source: that is what AGPL-3.0 asks, and the text of [LICENSE](LICENSE) decides.
+
 Contributor and agent rules are in [AGENTS.md](./AGENTS.md).
 
 ## Origin
