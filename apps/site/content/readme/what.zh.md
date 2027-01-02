@@ -1,7 +1,7 @@
 ---
 title: HotHR 能做什么
 description: 现在能做什么，谁能做什么，以及还没有什么。
-english: 'f9495de8dd86'
+english: '6154a70b62ea'
 ---
 
 - **费用**：记下你花了什么，附上票据，写明谁付的钱和商户。

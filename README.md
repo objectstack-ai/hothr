@@ -42,8 +42,8 @@ What is in each version, what to set up and what it cannot do yet: [the notes](C
 | Position | Can |
 | --- | --- |
 | Employee | record and submit their own expenses and trips, ask for leave, file the expenses of workers without an account whom HR named them for, and decide what is sent to them as a manager |
-| Finance Manager | read every report and request, sign off large reports, keep the standards |
-| Expense Accountant | read every report and request, mark reports paid, their own too, keep the standards |
+| Finance Manager | read every expense report and travel request, sign off large reports, keep the standards |
+| Expense Accountant | read every expense report and travel request, mark reports paid, their own too, keep the standards |
 | HR | keep the employee records, private details, bank accounts, types of leave and leave balances, enter leave for anybody, and read all of them |
 
 Every other member can record and submit their own, ask for leave and attach receipts, but not delete an expense.
