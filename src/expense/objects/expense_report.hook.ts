@@ -91,6 +91,7 @@ const expenseReportRules: Hook = {
         not_filer: { message: 'You do not file expenses for {{worker}} any more, so this report cannot be sent. You can delete it.' },
         hr_position: { message: 'Somebody with the HR position sends no expenses for somebody else.' },
         no_record: { message: 'To file for somebody else, you need an employee record of your own with the status Active. Ask HR.' },
+        assistant: { message: 'An assistant does not send an expense report for approval. The person who filed it sends it with Submit, on the page of the report.' },
       },
     },
     VALIDATION_FAILED: {
@@ -331,6 +332,14 @@ const expenseReportRules: Hook = {
           'FORBIDDEN',
           403,
         ), { reason: 'submit' });
+      }
+      // As on the travel request: a Submit the person confirmed is expected to run as the person.
+      if (person && ctx.session?.principalKind === 'agent') {
+        throw Object.assign(refuse(
+          'An assistant does not send an expense report for approval. The person who filed it sends it with Submit, on the page of the report.',
+          'FORBIDDEN',
+          403,
+        ), { reason: 'assistant' });
       }
       if (api && workerId) {
         const workerName = String(worker?.name ?? '');

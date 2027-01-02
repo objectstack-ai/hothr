@@ -12,6 +12,11 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *
  * Only the traveler submits it, and a draft has no approver, as on the report.
  *
+ * **An assistant leaves Submitted, Cancelled and Closed to the traveler**
+ * (`principalKind: 'agent'`). The rule expects what the platform does on 19.1.0: a call the person
+ * confirmed runs as the person, not as the assistant. Should that change, this rule
+ * refuses the confirmed action too; `test/expense-assistant-submit.test.ts` then fails.
+ *
  * Cancelled and Closed are the traveler's own, one click each
  * (`../actions/expense-request.actions.ts`); the state machine on the object
  * allows them from Approved only. A trip with a paid report is closed and no
@@ -43,6 +48,9 @@ const expenseRequestDecisionGuard: Hook = {
       message: 'A travel request is approved or rejected by its approver, under Approvals on the home page, once it is submitted.', status: 403,
       reasons: {
         submit: { message: 'A travel request is submitted by its traveler, and by nobody for them.' },
+        assistant: { message: 'An assistant does not send a travel request for approval. Its traveler sends it with Submit, on the page of the request.' },
+        assistant_cancel: { message: 'An assistant does not cancel a trip. Its traveler does, with Cancel Trip, on the page of the request.' },
+        assistant_close: { message: 'An assistant does not close a trip. Its traveler does, with Close Trip, on the page of the request.' },
         reopen: { message: 'A closed travel request goes back to Approved when its traveler submits a late expense for it with Submit for a Trip, or when an administrator undoes the payment that closed it, and in no other way.' },
       },
     },
@@ -57,7 +65,7 @@ const expenseRequestDecisionGuard: Hook = {
       },
     },
   },
-  description: 'Leave the decision on a travel request to its approval: a person cannot set Approved or Rejected by hand. Only the traveler submits, a draft has no approver, and only a late report, or a payment taken back, sets a closed request back to Approved. A trip with a paid report is closed, not cancelled.',
+  description: 'Leave the decision on a travel request to its approval: a person cannot set Approved or Rejected by hand. Only the traveler submits, an assistant leaves submitting, cancelling and closing to them, a draft has no approver, and only a late report, or a payment taken back, sets a closed request back to Approved. A trip with a paid report is closed, not cancelled.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope (hotcrm#1075), repeated in every handler that refuses: a
     // lowered body has no module scope and `extractHookBody` THROWS on an import.
@@ -148,6 +156,17 @@ const expenseRequestDecisionGuard: Hook = {
       const ownerId = String((owner && typeof owner === 'object' ? (owner as { id?: unknown }).id : owner) ?? '');
       if (ownerId && ownerId !== String(ctx.user?.id)) {
         throw Object.assign(refuse('A travel request is submitted by its traveler, and by nobody for them.', 'FORBIDDEN', 403), { reason: 'submit' });
+      }
+    }
+    if (person && ctx.session?.principalKind === 'agent' && status !== previous.status) {
+      if (status === 'submitted') {
+        throw Object.assign(refuse('An assistant does not send a travel request for approval. Its traveler sends it with Submit, on the page of the request.', 'FORBIDDEN', 403), { reason: 'assistant' });
+      }
+      if (status === 'cancelled') {
+        throw Object.assign(refuse('An assistant does not cancel a trip. Its traveler does, with Cancel Trip, on the page of the request.', 'FORBIDDEN', 403), { reason: 'assistant_cancel' });
+      }
+      if (status === 'closed') {
+        throw Object.assign(refuse('An assistant does not close a trip. Its traveler does, with Close Trip, on the page of the request.', 'FORBIDDEN', 403), { reason: 'assistant_close' });
       }
     }
     if (person && previous.status === 'closed' && status === 'approved') {
