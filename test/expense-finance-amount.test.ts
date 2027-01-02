@@ -177,12 +177,26 @@ describe('who keeps the amount', () => {
       expect((await call(person.token, 'PATCH', `/data/${SETTING}/${other}`, { expense_finance_review_amount: 9 })).status, role).toBeGreaterThanOrEqual(403);
       expect((await call(person.token, 'DELETE', `/data/${SETTING}/${id}`)).status, role).toBe(403);
     }
+    // The platform's administrator, who in the organization is a member and nothing else.
+    const platform = await signUpPerson(verify, 'platform@finance-amount.test', { name: 'Platform administrator', permissionSets: ['admin_full_access'] });
+    expect((await verify.contextFor(platform.token)).positions).toEqual(expect.arrayContaining(['platform_admin', 'org_member']));
+    expect((await call(platform.token, 'GET', `/data/${SETTING}`)).body.records.map((r: Rec) => r.id)).toContain(id);
+    expect((await call(platform.token, 'PATCH', `/data/${SETTING}/${id}`, { expense_finance_review_amount: 50_000 })).status).toBe(200);
+    expect((await call(platform.token, 'POST', `/data/${SETTING}`, { expense_finance_review_amount: 7 })).status).toBe(409);
+
+    // 200 and not 403: the Viewer set reaches the object, and the last rule leaves it no record.
     const viewer = await signUpPerson(verify, 'viewer@finance-amount.test', { name: 'Viewer', permissionSets: ['viewer_readonly'] });
-    // 200 and not 403: the set reaches the object, and the rule of every member leaves it no record.
-    const list = await call(viewer.token, 'GET', `/data/${SETTING}`);
-    expect([list.status, list.body.records]).toEqual([200, []]);
-    expect((await call(viewer.token, 'GET', `/data/${SETTING}/${id}`)).status).toBeGreaterThanOrEqual(403);
-    expect((await call(viewer.token, 'PATCH', `/data/${SETTING}/${id}`, { expense_finance_review_amount: 5 })).status).toBe(403);
+    // In this organization neither a member nor an administrator.
+    const delegate = await signUpPerson(verify, 'delegate@finance-amount.test', { name: 'Delegate', permissionSets: ['viewer_readonly'] });
+    const [membership] = await verify.rows('sys_member', { user_id: delegate.id });
+    await systemUpdate(verify, 'sys_member', { id: membership!.id, role: 'delegated_admin' });
+    expect((await verify.contextFor(delegate.token)).positions).not.toContain('org_member');
+    for (const [name, { token }] of Object.entries({ viewer, delegate })) {
+      const list = await call(token, 'GET', `/data/${SETTING}`);
+      expect([list.status, list.body.records], name).toEqual([200, []]);
+      expect((await call(token, 'GET', `/data/${SETTING}/${id}`)).status, name).toBeGreaterThanOrEqual(403);
+      expect((await call(token, 'PATCH', `/data/${SETTING}/${id}`, { expense_finance_review_amount: 5 })).status, name).toBe(403);
+    }
     expect((await ours()).map((r) => r.expense_finance_review_amount)).toEqual([50_000]);
     expect((await verify.rows(SETTING, { id: other }))[0]!.expense_finance_review_amount).toBe(1);
   });
