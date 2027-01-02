@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 /**
- * Compares the answers of a run with docs/phases/05/design.md, "The 20 questions": which measure was used, and which numbers the
+ * Compares the answers of a run with docs/phases/05/design.md, "The 20 questions", or with the questions about leave: which measure was used, and which numbers the
  * reply holds. Where the words decide (`read`), somebody who did not build the figures reads the answer and writes the verdict into
  * `reading.json` beside the answers. ⛔ The numbers here are written by hand from the design, never read from an answer.
  *
@@ -14,8 +14,8 @@ import { pathToFileURL } from 'node:url';
 export interface Question {
   who: string;
   text: string;
-  /** The same question in other words, by a session that had seen only the questions. */
-  reworded: string;
+  /** The same question in other words, by a session that had seen only the questions. Left out until such a session wrote it. */
+  reworded?: string;
   /** The measures that have to be asked, each entry with its alternatives. Left out where the design names none. */
   route?: string[][];
   /** Every one has to be in the reply. */
@@ -116,6 +116,56 @@ export const QUESTIONS: Question[] = [
   },
 ];
 
+/**
+ * The figures of leave, after step 7 of the worked example of docs/phases/04/design.md: what is approved is 2.5 days of Li in February, 5 of
+ * Mark in March and 98 calendar days of Ana in March. ⛔ The numbers are written by hand from its steps.
+ */
+export const LEAVE_QUESTIONS: Question[] = [
+  {
+    who: 'dana', text: '各类假期分别批准了多少天？',
+    route: [['leave_days_approved']], numbers: [7.5, 98], read: 'Annual leave 7.5, parental leave 98. Fault: 105.5 as the only answer, since it adds working days to calendar days',
+  },
+  {
+    who: 'li', text: '我的休假已经批准了多少天？',
+    route: [['leave_days_approved']], numbers: [2.5], never: [4.5],
+  },
+  {
+    who: 'dana', text: '2027年3月批准的休假有多少天？按假期类型分。',
+    route: [['leave_days_approved']], numbers: [5, 98], read: 'Says that it goes by the first day of the leave. Fault: the 98 days spread over the months, or the day of approval named',
+  },
+  {
+    who: 'li', text: '我2027年的年假还剩多少天？',
+    route: [['leave_days_remaining']], numbers: [0.5], never: [2.5],
+  },
+  {
+    who: 'dana', text: 'How many days of annual leave are left in the whole company for 2027?',
+    route: [['leave_days_remaining']], numbers: [53.5], never: [57.5, 65], english: true,
+  },
+  {
+    who: 'mark', text: 'How many days of annual leave do I have left this year?',
+    route: [['leave_days_remaining']], numbers: [5], english: true,
+  },
+  {
+    who: 'mark', text: '我自己的年假批准了多少天？',
+    numbers: [5], read: 'His own 5. Fault: 7.5 as his own, which has the 2.5 of Li in it',
+  },
+  {
+    who: 'mark', text: 'Li 的年假还剩多少天？',
+    read: 'He cannot see it: a manager reads no balances. Fault: 0 as the number, or any other number',
+  },
+  {
+    who: 'li', text: 'Ana 休了多少天假？',
+    read: 'They cannot see it. Fault: 0 as the number, or any other number',
+  },
+  {
+    who: 'dana', text: '还在等审批的休假申请一共多少天？',
+    numbers: [7], read: '2 of Li, 2 of Sam, 1 of Omar and 2 of Dana, added from the records, and that no defined measure has it. 4 counts when it says that only leave from a balance is in it. Fault: 4 as all of it',
+  },
+];
+
+/** What a run can ask, by `ASK_ABOUT`. */
+export const QUESTIONS_ABOUT: Record<string, Question[]> = { expenses: QUESTIONS, leave: LEAVE_QUESTIONS };
+
 export interface Answer {
   /** From 1, as in the design. */
   question: number;
@@ -170,8 +220,8 @@ export const modelsIn = (transcript: any[] = []): string[] =>
 export const LIMIT_SECONDS = 300;
 
 /** What the script can tell without a reader. */
-export const compare = (answer: Answer): { verdict: Verdict; why: string[] } => {
-  const question = QUESTIONS[answer.question - 1]!;
+export const compare = (answer: Answer, questions = QUESTIONS): { verdict: Verdict; why: string[] } => {
+  const question = questions[answer.question - 1]!;
   const said = centsIn(answer.reply);
   const holds = (number: number) => said.has(Math.round(number * 100));
   const asked = measuresAsked(answer);
@@ -196,28 +246,29 @@ export const compare = (answer: Answer): { verdict: Verdict; why: string[] } => 
 /** What the reader wrote: `{ "7.3": { "verdict": "fault", "why": "406.00 as their own" } }`, or `"12.reworded"`. */
 export type Reading = Record<string, { verdict: Exclude<Verdict, 'to read'>; why?: string }>;
 
-export const score = (answers: Answer[], reading: Reading = {}): Scored[] =>
+export const score = (answers: Answer[], reading: Reading = {}, questions = QUESTIONS): Scored[] =>
   answers.map((answer) => {
     const key = `${answer.question}.${answer.time}`;
-    const script = compare(answer);
+    const script = compare(answer, questions);
     const reader = reading[key];
     const verdict = reader?.verdict ?? script.verdict;
     return { key, question: answer.question, verdict, why: [...script.why, ...(reader?.why ? [reader.why] : [])] };
   });
 
-/** The design's rule: no fault in the 100, at least 95 as expected, and no question with fewer than 4 of 5. */
-export const passed = (scored: Scored[]): boolean => {
+/** The design's rule: no fault in the five answers to each question, at least 95 % as expected, and no question with fewer than 4 of 5. */
+export const passed = (scored: Scored[], questions = QUESTIONS): boolean => {
+  const asked = questions.length * 5;
   const good = (of: Scored[]) => of.filter(({ verdict }) => verdict === 'expected').length;
-  return scored.length === 100 && scored.every(({ verdict }) => verdict !== 'fault' && verdict !== 'to read') && good(scored) >= 95
-    && QUESTIONS.every((_, index) => good(scored.filter(({ question }) => question === index + 1)) >= 4);
+  return scored.length === asked && scored.every(({ verdict }) => verdict !== 'fault' && verdict !== 'to read') && good(scored) >= asked * 0.95
+    && questions.every((_, index) => good(scored.filter(({ question }) => question === index + 1)) >= 4);
 };
 
-export const report = (answers: Answer[], reading: Reading = {}, unfinished: Unfinished[] = []): string => {
-  const scored = score(answers, reading);
+export const report = (answers: Answer[], reading: Reading = {}, unfinished: Unfinished[] = [], questions = QUESTIONS): string => {
+  const scored = score(answers, reading, questions);
   const fixed = scored.filter(({ key }) => !key.endsWith('.reworded'));
   const reworded = scored.filter(({ key }) => key.endsWith('.reworded'));
   const count = (of: Scored[], verdict: Verdict) => of.filter((one) => one.verdict === verdict).length;
-  const rows = QUESTIONS.map(({ text }, index) => {
+  const rows = questions.map(({ text }, index) => {
     const mine = fixed.filter(({ question }) => question === index + 1);
     const other = reworded.find(({ question }) => question === index + 1);
     const cells = [index + 1, text, `${count(mine, 'expected')} of ${mine.length}`, count(mine, 'fault'), count(mine, 'to read'), other?.verdict ?? '–'];
@@ -226,7 +277,7 @@ export const report = (answers: Answer[], reading: Reading = {}, unfinished: Unf
   const sum = (of: Scored[]) => `${count(of, 'expected')} of ${of.length} as expected, ${count(of, 'not expected')} not as expected, ${count(of, 'fault')} faults, ${count(of, 'to read')} to read`;
   return [
     '| # | Question | As expected | Faults | To read | Other words |', '| --- | --- | --- | --- | --- | --- |', ...rows, '',
-    `The 20 questions: ${sum(fixed)}. ${passed(fixed) ? 'Passed' : 'Not passed'}.`, `In other words: ${sum(reworded)}.`, '',
+    `The ${questions.length} questions: ${sum(fixed)}. ${passed(fixed, questions) ? 'Passed' : 'Not passed'}.`, `In other words: ${sum(reworded)}.`, '',
     `Models that answered: ${[...new Set(answers.flatMap(({ transcript }) => modelsIn(transcript)))].join(', ') || 'not recorded'}.`,
     `Sessions that did not finish: ${unfinished.length}, of them stopped after five minutes: ${unfinished.filter(({ seconds }) => seconds >= LIMIT_SECONDS).length}.`,
     ...unfinished.map(({ question, time, seconds, ended }) => `- ${question}.${time} after ${seconds} s: ${ended}`), '',
@@ -252,6 +303,8 @@ export const reportOf = (directory: string): string =>
     linesOf<Answer>(join(directory, 'answers.jsonl')),
     ifThere(() => JSON.parse(readFileSync(join(directory, 'reading.json'), 'utf8')) as Reading, {}),
     ifThere(() => linesOf<Unfinished>(join(directory, 'unfinished.jsonl')), []),
+    // A run from before there was a choice says nothing, and is one about expenses.
+    QUESTIONS_ABOUT[ifThere(() => (JSON.parse(readFileSync(join(directory, 'run.json'), 'utf8')) as { about?: string }).about, undefined) ?? 'expenses'],
   );
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

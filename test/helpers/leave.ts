@@ -77,8 +77,11 @@ export const endEarly = async (who: Who, id: string, end_date: string, ends_midd
 export const fromToday = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 
 /** `more` are people beside those of the example: a name, its manager and its positions. */
-export const leaveCompany = async (...more: [name: string, manager: string, ...positions: string[]][]): Promise<void> => {
-  verify = await hothrStack();
+export const leaveCompany = (...more: [name: string, manager: string, ...positions: string[]][]): Promise<void> => leaveCompanyOn(hothrStack(), ...more);
+
+/** The same company on a stack that a test starts itself. */
+export const leaveCompanyOn = async (stack: Promise<VerifyStack>, ...more: [name: string, manager: string, ...positions: string[]][]): Promise<void> => {
+  verify = await stack;
   admin = await verify.signIn();
   const all: [string, string, ...string[]][] = [
     ['omar', '', 'hr_finance_manager'], ['dana', 'omar', 'hr_specialist'], ['mark', 'omar'], ['li', 'mark'], ['ruth', 'omar', 'hr_expense_accountant'], ...more,

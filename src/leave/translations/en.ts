@@ -139,4 +139,41 @@ export const en: TranslationData = {
       approvals: { approver_review: { label: 'Manager Review' } },
     },
   },
+  datasets: {
+    hr_leave_approved: {
+      label: 'Approved Leave',
+      description: 'Days of leave that were approved, by the month of the first day. HR and administrators see everybody. A manager sees their own and the leave of their direct reports. Anybody else, finance included, sees only their own.',
+      dimensions: {
+        leave_type: { label: 'Leave Type', description: 'The kind of leave, as the company named it, such as annual leave or sick leave. Some kinds count working days and others calendar days.' },
+        first_day: { label: 'First Day', description: 'The first day of the leave. All its days count there, also those of the next month or the next year.' },
+      },
+      measures: {
+        leave_days_approved: { label: 'Leave Days Approved', description: 'Days of approved leave, all counted in the month of the first day. Leave that has not begun yet is in it, so it can be more than what was taken by today. What waits, was rejected or was cancelled is not. Ask by leave type: some types count working days and others calendar days. It holds everybody whose leave the reader may see, for a manager also their direct reports.' },
+      },
+    },
+    hr_leave_remaining: {
+      label: 'Leave Balances',
+      description: 'Days of leave that remain, and what they are made of, for the types that take from a balance. HR and administrators see everybody. Anybody else, a manager included, sees only their own.',
+      dimensions: {
+        leave_type: { label: 'Leave Type', description: 'The kind of leave, as the company named it. Only kinds that take from a balance are here; sick leave usually is not.' },
+        leave_year: { label: 'Leave Year Begins', description: 'The first day of the leave year, such as 1 January or 1 April. What remains of a leave year that is over is not days to take.' },
+      },
+      measures: {
+        leave_days_remaining: { label: 'Leave Days Remaining', description: 'What may still be asked for: granted and carried over, less what moved on, is approved or waits. Ask by the day the leave year begins: what remains of a past year is not days to take. It holds everybody whose balance the reader may see, also who has left the company.' },
+        days_available: { label: 'Days Granted and Carried Over', description: 'All days of the leave year, before anything was taken or moved on.' },
+        days_granted: { label: 'Days Granted', description: 'Days that HR granted, without those carried over.' },
+        days_carried_over: { label: 'Days Carried Over', description: 'Days that came from the leave year before. They are in Leave Days Remaining of this year, and no longer in that of the year before.' },
+        days_moved_on: { label: 'Days Moved On', description: 'Days that the next leave year took over.' },
+        days_used: { label: 'Days Taken from Balances', description: 'Days of approved leave that take from a balance, by leave year. For all approved leave use Leave Days Approved.' },
+        days_waiting: { label: 'Days Held by Waiting Requests', description: 'Days of requests that take from a balance and are not decided yet. Waiting leave of other types is not in it.' },
+      },
+    },
+  },
+  books: {
+    hr_leave_manual: {
+      label: 'HotHR Leave Manual',
+      description: 'The working calendar to begin with, granting the days of a year, asking for leave, who approves it, who reads what, and what each figure counts.',
+      groups: { leave: { label: 'Leave' } },
+    },
+  },
 };
