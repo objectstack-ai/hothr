@@ -34,6 +34,8 @@ export const Employee = ObjectSchema.create({
   nameField: 'name',
   searchableFields: ['name', 'employee_number'],
   highlightFields: ['employee_number', 'department', 'job_title', 'status'],
+  // Active or Left is no stage: without this the page takes Status for one, and asks "Change stage?".
+  stageField: false,
 
   fieldGroups: [
     { key: 'basic', label: 'Employee', icon: 'id-card' },

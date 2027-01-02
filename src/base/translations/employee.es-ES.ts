@@ -137,6 +137,7 @@ export const employee = {
           message: 'Nadie asigna ni quita su propio usuario en «Cuenta». Lo hace otra persona de Recursos Humanos o un administrador.',
           reasons: {
             self: { message: 'Nadie asigna ni quita su propio usuario en «Cuenta». Lo hace otra persona de Recursos Humanos o un administrador.' },
+            own_record: { message: 'Nadie elimina ni restaura su propia ficha de empleado. Lo hace otra persona de Recursos Humanos o un administrador.' },
             filer_hr: { message: 'Alguien con el puesto de Recursos Humanos no puede presentar los gastos de otra persona. Elija a otra persona.' },
           },
         },
