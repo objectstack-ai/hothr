@@ -143,13 +143,26 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           if (request.status === 'closed') await T.update({ id: String(request.id), status: 'approved', closed_by_payment: false }, { where: { id: String(request.id) } });
         }
         const made = await R.insert(doc);
+        // In one write for all that change alike, not one by one: each write of an
+        // expense adds up the report again, and holds up everybody else's submit (#39).
+        const alike = new Map();
         for (const row of rows) {
-          const patch = { id: String(row.id), hr_expense_report: String(made.id) };
+          const patch = { hr_expense_report: String(made.id) };
           if (row.status !== 'draft') patch.status = 'draft';
           // A row written before Paid By was required may read empty: it is
           // the employee's, as the default is, and is paid back.
           if (!row.paid_by) patch.paid_by = 'employee';
-          await E.update(patch, { where: { id: String(row.id) } });
+          // No Receipt is judged as the expense goes on the report (\`expense_receipt_number\`);
+          // given here, it is part of the one write.
+          if (row.receipt_count !== null && row.receipt_count !== undefined) patch.no_receipt = Number(row.receipt_count) === 0;
+          const key = JSON.stringify(patch);
+          if (!alike.has(key)) alike.set(key, { patch, ids: [] });
+          alike.get(key).ids.push(String(row.id));
+        }
+        for (const group of alike.values()) {
+          for (let i = 0; i < group.ids.length; i += 500) {
+            await E.update(group.patch, { where: { id: { $in: group.ids.slice(i, i + 500) } }, multi: true });
+          }
         }
         if (!drafts.has(workerId)) {
           try {
