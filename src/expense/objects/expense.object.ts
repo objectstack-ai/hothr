@@ -17,8 +17,8 @@ import {
  *
  * An expense names no project: project costs are HotPSA's.
  *
- * The amount is in the organization's currency, as every amount here is
- * (REQ-0012: multi-currency is not started).
+ * The amount is in the organization's currency, as every amount here is. What the
+ * receipt says in another currency stands beside it (#87), and nothing adds it up.
  *
  * `private` to the person who spent it (the owner). Whoever approves its
  * report reaches it through `expense_approver_edit`, which shares it to the
@@ -42,17 +42,21 @@ export const Expense = ObjectSchema.create({
   // report field is read-only, so the platform drops a report a person names
   // and the new expense would land on no report at all. A related list's
   // create toolbar evaluates this against the HOST record, and only a report
-  // carries a report number, so the project page's Expenses list keeps it.
+  // carries a report number, so the project page's Expenses list keeps it. On an
+  // employee's page (the host with an employee number) their filer alone has it.
   //
   // No Change Owner (hotcrm#2697): the owner is who Spent the money, by rule, not a
   // holder of work to hand on.
   userActions: {
     create: {
-      visibleWhen: P`!has(record.report_number)`,
+      visibleWhen: P`!has(record.report_number)
+        && (!has(record.employee_number) || (has(record.expense_filer) && record.expense_filer == current_user.id))`,
     },
     transfer: false,
   },
   nameField: 'name',
+  // `receipt_key` too: whoever types a number without its spaces finds every way it was written.
+  searchableFields: ['name', 'merchant', 'receipt_number', 'receipt_key'],
   highlightFields: ['amount', 'expense_date', 'paid_by', 'status'],
 
   fieldGroups: [
@@ -61,7 +65,7 @@ export const Expense = ObjectSchema.create({
 
   fields: {
     owner_id: Field.lookup('sys_user', {
-      label: 'Spent By',
+      label: 'Recorded By',
       group: 'basic',
       system: true,
       readonly: false,
@@ -73,6 +77,21 @@ export const Expense = ObjectSchema.create({
       group: 'basic',
       required: true,
       maxLength: 200,
+    }),
+
+    // The worker without an account who spent the money (docs/phases/03/design.md);
+    // empty when the person who recorded it did. Set on create alone, by the
+    // worker's filer (`./expense.hook.ts`), from the worker's page or an import.
+    // The approver need not be able to open the employee, so the name is served.
+    filed_for: Field.lookup('hr_employee', {
+      label: 'For',
+      group: 'basic',
+      deleteBehavior: 'restrict',
+      referenceNameVisible: true,
+      allowCreate: false,
+      lookupFilters: [{ field: 'expense_filer', operator: 'eq', value: '{current_user_id}' }],
+      visibleWhen: P`has(record.filed_for) && record.filed_for != null`,
+      description: 'The worker who spent the money, when somebody else files it.',
     }),
 
     expense_date: Field.date({ label: 'Date', group: 'basic', required: true }),
@@ -89,6 +108,24 @@ export const Expense = ObjectSchema.create({
       group: 'basic',
       required: true,
       min: 0,
+    }),
+
+    // What the receipt says, when it is in another currency (#87): for the person who checks it.
+    // ⛔ No exchange rate and no amount at home: Amount is what is paid back, and the employee
+    // types it. No figure and no total reads these two. `expense_original_currency` keeps them
+    // together. The decimals are the currency's own, so 10.125 KWD is saved.
+    original_amount: Field.currency({
+      label: 'Original Amount',
+      description: 'The amount on a receipt in another currency. Leave empty otherwise.',
+      group: 'basic',
+      min: 0,
+      currencyConfig: { currencyMode: 'record', currencyField: 'original_currency' },
+    }),
+    original_currency: Field.text({
+      label: 'Original Currency',
+      description: 'The currency on the receipt, such as EUR. Kept only with an original amount.',
+      group: 'basic',
+      valueDomain: 'iso_4217_currency',
     }),
 
     // REQ-0011's first model: who paid, where, on which receipt, and how the
@@ -113,6 +150,52 @@ export const Expense = ObjectSchema.create({
     receipt_number: Field.text({
       label: 'Receipt Number',
       group: 'basic',
+      maxLength: 100,
+    }),
+
+    // Two signs for the approver and finance (#58), never a block: the expense has no
+    // attachment, and its receipt number is on another expense, whoever filed that one.
+    // The platform counts the attachments, whenever one is added or removed.
+    receipt_count: Field.summary({
+      label: 'Receipts',
+      group: 'basic',
+      readonly: true,
+      hidden: true,
+      description: 'How many files are attached.',
+      summaryOperations: {
+        object: 'sys_attachment',
+        field: 'id',
+        function: 'count',
+        relationshipField: 'parent_id',
+        filter: { parent_object: 'hr_expense' },
+      },
+    }),
+
+    // Written by `expense_receipt_missing` from the count, a moment after it moves.
+    no_receipt: Field.boolean({
+      label: 'No Receipt',
+      group: 'basic',
+      readonly: true,
+      defaultValue: true,
+      description: 'Nothing is attached to this expense.',
+    }),
+
+    // Written by `expense_receipt_number`. It says only that the number is on another
+    // expense, never whose.
+    receipt_number_repeated: Field.boolean({
+      label: 'Number Reused',
+      group: 'basic',
+      readonly: true,
+      defaultValue: false,
+      description: 'The receipt number is on another expense too.',
+    }),
+
+    // The receipt number without spaces and in capitals, which is what is compared.
+    receipt_key: Field.text({
+      label: 'Receipt Number, Compared',
+      group: 'basic',
+      readonly: true,
+      hidden: true,
       maxLength: 100,
     }),
 
@@ -217,8 +300,10 @@ export const Expense = ObjectSchema.create({
     { fields: ['status'] },
     { fields: ['expense_date'] },
     { fields: ['hr_expense_report'] },
+    { fields: ['filed_for'] },
     // A duplicate check by receipt number is one indexed query (hotcrm#2616).
     { fields: ['receipt_number'] },
+    { fields: ['receipt_key'] },
   ],
 
   enable: {

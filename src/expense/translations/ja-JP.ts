@@ -18,6 +18,10 @@ const submitRefusals = {
       nothing_selected: { message: '精算を申請する経費を選択してください。' },
       expense_on_report: { message: '経費 {{name}} はすでに経費精算書に含まれています。' },
       expense_approved: { message: '経費 {{name}} はすでに承認済みです。' },
+      not_filer: { message: '経費 {{name}} は {{worker}} のものです。あなたはこの人の代行者ではなくなったため、削除だけができます。' },
+      hr_position: { message: '人事の担当者は、ほかの人の経費を提出できません。' },
+      no_record: { message: 'ほかの人の経費を代行するには、ステータスが「在籍」の本人の従業員の記録が必要です。人事に問い合わせてください。' },
+      trip_for_worker: { message: '経費 {{name}} は {{worker}} のものです。出張の精算に含められるのは自分の経費だけです。' },
       request_unavailable: { message: '選択した出張申請はあなたのものではないか、すでに存在しません。' },
       request_cancelled: { message: '出張申請 {{request}} は取り消されているため、新しい経費精算書は受け付けません。' },
       request_not_approved: { message: '出張申請 {{request}} はまだ承認されていません。精算できるのは承認済みの出張申請のみです。' },
@@ -34,6 +38,13 @@ const submitRefusals = {
       others_submitted: { message: 'ほかの経費精算書 {{count}} 件は申請されました。' },
     },
   },
+};
+
+/** What the person reads when a report went out with a sign (#58): one set for both submits. */
+const submitOutcomes = {
+  no_receipt: '申請しました。領収書のない経費：{{ result.no_receipt }} 件。領収書は今からでも経費に添付できます。',
+  number_repeated: '申請しました。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。間違いの場合は「自分の精算書」で精算書を取り下げてください。',
+  both_signs: '申請しました。領収書のない経費：{{ result.no_receipt }} 件。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。直すには「自分の精算書」で精算書を取り下げてください。',
 };
 
 export const jaJP: TranslationData = {
@@ -58,6 +69,22 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    expense_original_currency: {
+      refusals: { VALIDATION_FAILED: { message: '原通貨の金額には通貨が必要です。領収書の原通貨（EUR など）を選んでください。' } },
+    },
+    expense_filed_for: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'あなたはこの従業員の経費の代行者ではありません。代行者は人事が従業員の記録で指定します。',
+          reasons: {
+            not_filer: { message: 'あなたはこの従業員の経費の代行者ではありません。代行者は人事が従業員の記録で指定します。' },
+            hr_position: { message: '人事の担当者は、ほかの人の経費を登録できません。' },
+            no_record: { message: 'ほかの人の経費を代行するには、ステータスが「在籍」の本人の従業員の記録が必要です。人事に問い合わせてください。' },
+          },
+        },
+        CONFLICT: { message: '「対象の従業員」は登録時に決まり、変更できません。経費を削除して登録し直してください。' },
+      },
+    },
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
@@ -67,6 +94,9 @@ export const jaJP: TranslationData = {
             pay: { message: '経費精算書は承認後、経費担当が「支払済みにする」で支払済みにします。' },
             undo: { message: '支払済みの経費精算書が承認済みに戻るのは、管理者が「支払済みを取り消す」を選んだときだけです。' },
             submit: { message: '経費精算書を提出できるのは支出した本人だけです。代わりに提出することはできません。' },
+            not_filer: { message: 'あなたは {{worker}} の経費の代行者ではなくなったため、この精算書は提出できません。削除だけができます。' },
+            hr_position: { message: '人事の担当者は、ほかの人の経費を提出できません。' },
+            no_record: { message: 'ほかの人の経費を代行するには、ステータスが「在籍」の本人の従業員の記録が必要です。人事に問い合わせてください。' },
           },
         },
         VALIDATION_FAILED: {
@@ -140,8 +170,9 @@ export const jaJP: TranslationData = {
       pluralLabel: '経費',
       description: '従業員が会社のために支払った費用（領収書付き）',
       fields: {
-        owner_id: { label: '支出者' },
+        owner_id: { label: '登録者' },
         name: { label: '説明' },
+        filed_for: { label: '対象の従業員', help: 'ほかの人が代行する場合に、実際に支出した従業員。' },
         expense_date: { label: '日付' },
         category: {
           label: 'カテゴリ',
@@ -154,6 +185,8 @@ export const jaJP: TranslationData = {
           },
         },
         amount: { label: '金額' },
+        original_amount: { label: '原通貨の金額', help: '領収書が別の通貨の場合の、領収書上の金額。それ以外は空欄にします。' },
+        original_currency: { label: '原通貨', help: '領収書の通貨（EUR など）。原通貨の金額がある場合だけ保存されます。' },
         paid_by: {
           label: '支払者',
           help: '立て替えた従業員（精算対象）、または会社。',
@@ -164,6 +197,10 @@ export const jaJP: TranslationData = {
         },
         merchant: { label: '支払先' },
         receipt_number: { label: '領収書番号' },
+        receipt_count: { label: '領収書の数', help: '添付されているファイルの数。' },
+        no_receipt: { label: '領収書なし', help: 'この経費には何も添付されていません。' },
+        receipt_number_repeated: { label: '番号が使用済み', help: '別の経費にも同じ領収書番号があります。' },
+        receipt_key: { label: '領収書番号（照合用）' },
         source: {
           label: '登録元',
           help: '手入力、エージェントによる登録、またはインポート。',
@@ -212,12 +249,17 @@ export const jaJP: TranslationData = {
         expense_amount_decimals: { message: '金額は小数点以下2桁までです。' },
       },
       _actions: {
-        submit_for_reimbursement: { label: '精算を申請', successMessage: '精算を申請しました。「自分の精算書」で進捗を確認できます。', refusals: submitRefusals },
+        submit_for_reimbursement: { label: '精算を申請', successMessage: '精算を申請しました。「自分の精算書」で進捗を確認できます。', outcomeMessages: submitOutcomes, refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: '出張申請に紐づけて精算',
           description: 'これらの経費を、承認済みまたは完了の出張申請に紐づけて精算します。',
           submitText: '申請',
           successMessage: '出張申請に紐づけて精算を申請しました。「自分の精算書」で進捗を確認できます。',
+          outcomeMessages: submitOutcomes,
+          notices: {
+            no_receipt: { body: 'この経費には領収書がありません。' },
+            number_repeated: { body: 'この経費の領収書番号は、別の経費でも使われています。' },
+          },
           refusals: submitRefusals,
           params: {
             hr_expense_request: { label: '出張申請', helpText: 'これらの経費を使った出張申請。承認済みのものと完了したものを選べます。完了したものは承認済みに戻ります。' },
@@ -231,11 +273,18 @@ export const jaJP: TranslationData = {
       description: 'まとめて承認され、従業員に払い戻される経費',
       fields: {
         owner_id: { label: '提出者' },
+        filed_for: { label: '対象の従業員', help: 'ほかの人が代行する場合に、実際に支出した従業員。' },
+        pay_to: { label: '支払先' },
+        payee_id: { label: '支払先 ID' },
+        payee_name: { label: '受取人' },
+        filed_for_user: { label: '従業員のアカウント' },
         report_number: { label: '精算書番号' },
         name: { label: 'タイトル' },
         customer: { label: '顧客', help: '支出の対象となった顧客（ある場合）。' },
         total_amount: { label: '合計' },
         reimbursable_amount: { label: '払戻額', help: '従業員が立て替えた経費。' },
+        expenses_without_receipt: { label: '領収書なしの件数', help: '何も添付されていない経費の件数。' },
+        expenses_with_repeated_number: { label: '使用済み番号の件数', help: '別の経費にも同じ領収書番号がある経費の件数。' },
         status: {
           label: 'ステータス',
           options: {

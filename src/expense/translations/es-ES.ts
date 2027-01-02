@@ -18,6 +18,10 @@ const submitRefusals = {
       nothing_selected: { message: 'Selecciona los gastos que quieres enviar para reembolso.' },
       expense_on_report: { message: 'El gasto {{name}} ya está en un informe de gastos.' },
       expense_approved: { message: 'El gasto {{name}} ya está aprobado.' },
+      not_filer: { message: 'El gasto {{name}} es de {{worker}} y ya no presentas sus gastos. Solo puedes eliminarlo.' },
+      hr_position: { message: 'Alguien con el puesto de Recursos Humanos no envía gastos de otra persona.' },
+      no_record: { message: 'Para presentar gastos de otra persona necesitas tu propia ficha de empleado con el estado Activo. Pregunta a Recursos Humanos.' },
+      trip_for_worker: { message: 'El gasto {{name}} es de {{worker}}. Un viaje solo admite tus propios gastos.' },
       request_unavailable: { message: 'La solicitud de viaje elegida no es tuya o ya no existe.' },
       request_cancelled: { message: 'La solicitud de viaje {{request}} está cancelada, así que no admite nuevos informes de gastos.' },
       request_not_approved: { message: 'La solicitud de viaje {{request}} aún no está aprobada. Solo se puede rendir gastos contra una solicitud de viaje aprobada.' },
@@ -34,6 +38,13 @@ const submitRefusals = {
       others_submitted: { message: 'Se enviaron {{count}} informes más.' },
     },
   },
+};
+
+/** What the person reads when a report went out with a sign (#58): one set for both submits. */
+const submitOutcomes = {
+  no_receipt: 'Enviado. Gastos sin recibo: {{ result.no_receipt }}. Todavía puedes adjuntarlo en el gasto.',
+  number_repeated: 'Enviado. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Si es un error, retira el informe en Mis informes.',
+  both_signs: 'Enviado. Gastos sin recibo: {{ result.no_receipt }}. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Para corregirlo, retira el informe en Mis informes.',
 };
 
 export const esES: TranslationData = {
@@ -58,6 +69,22 @@ export const esES: TranslationData = {
         },
       },
     },
+    expense_original_currency: {
+      refusals: { VALIDATION_FAILED: { message: 'El importe original necesita su moneda. Elija la moneda original del recibo, por ejemplo, EUR.' } },
+    },
+    expense_filed_for: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'No presentas los gastos de este trabajador. Recursos Humanos indica quién lo hace, en la ficha de empleado.',
+          reasons: {
+            not_filer: { message: 'No presentas los gastos de este trabajador. Recursos Humanos indica quién lo hace, en la ficha de empleado.' },
+            hr_position: { message: 'Alguien con el puesto de Recursos Humanos no registra gastos de otra persona.' },
+            no_record: { message: 'Para presentar gastos de otra persona necesitas tu propia ficha de empleado con el estado Activo. Pregunta a Recursos Humanos.' },
+          },
+        },
+        CONFLICT: { message: 'Para se define al registrar el gasto y no se puede cambiar. Elimina el gasto y regístralo de nuevo.' },
+      },
+    },
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
@@ -67,6 +94,9 @@ export const esES: TranslationData = {
             pay: { message: 'Un contable de gastos marca un informe de gastos como pagado, con Marcar como pagado, una vez aprobado.' },
             undo: { message: 'Un informe de gastos pagado vuelve a Aprobado cuando un administrador elige Deshacer el pago marcado, y de ninguna otra forma.' },
             submit: { message: 'Un informe de gastos lo envía la persona que hizo el gasto, y nadie en su lugar.' },
+            not_filer: { message: 'Ya no presentas los gastos de {{worker}}, así que este informe no se puede enviar. Solo puedes eliminarlo.' },
+            hr_position: { message: 'Alguien con el puesto de Recursos Humanos no envía gastos de otra persona.' },
+            no_record: { message: 'Para presentar gastos de otra persona necesitas tu propia ficha de empleado con el estado Activo. Pregunta a Recursos Humanos.' },
           },
         },
         VALIDATION_FAILED: {
@@ -140,8 +170,9 @@ export const esES: TranslationData = {
       pluralLabel: 'Gastos',
       description: 'Un gasto que una persona pagó para la empresa, con su recibo',
       fields: {
-        owner_id: { label: 'Gastado por' },
+        owner_id: { label: 'Registrado por' },
         name: { label: 'Descripción' },
+        filed_for: { label: 'Para', help: 'El trabajador que hizo el gasto, cuando lo presenta otra persona.' },
         expense_date: { label: 'Fecha' },
         category: {
           label: 'Categoría',
@@ -154,6 +185,8 @@ export const esES: TranslationData = {
           },
         },
         amount: { label: 'Importe' },
+        original_amount: { label: 'Importe original', help: 'El importe de un recibo en otra moneda. Si no, déjelo vacío.' },
+        original_currency: { label: 'Moneda original', help: 'La moneda del recibo, por ejemplo, EUR. Solo se guarda con un importe original.' },
         paid_by: {
           label: 'Pagado por',
           help: 'El empleado, a quien se le reembolsa, o la empresa.',
@@ -164,6 +197,10 @@ export const esES: TranslationData = {
         },
         merchant: { label: 'Comercio' },
         receipt_number: { label: 'Número de recibo' },
+        receipt_count: { label: 'Recibos', help: 'Cuántos archivos hay adjuntos.' },
+        no_receipt: { label: 'Sin recibo', help: 'Este gasto no tiene nada adjunto.' },
+        receipt_number_repeated: { label: 'Número ya usado', help: 'El número de recibo figura también en otro gasto.' },
+        receipt_key: { label: 'Número de recibo para comparar' },
         source: {
           label: 'Origen',
           help: 'Escrito por una persona, por un agente o importado.',
@@ -212,12 +249,17 @@ export const esES: TranslationData = {
         expense_amount_decimals: { message: 'El importe admite como máximo dos decimales.' },
       },
       _actions: {
-        submit_for_reimbursement: { label: 'Enviar para reembolso', successMessage: 'Enviado para reembolso. Síguelo en Mis informes.', refusals: submitRefusals },
+        submit_for_reimbursement: { label: 'Enviar para reembolso', successMessage: 'Enviado para reembolso. Síguelo en Mis informes.', outcomeMessages: submitOutcomes, refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: 'Enviar para un viaje',
           description: 'Rinde estos gastos en una de tus solicitudes de viaje aprobadas o cerradas.',
           submitText: 'Enviar',
           successMessage: 'Enviado para reembolso con la solicitud de viaje. Síguelo en Mis informes.',
+          outcomeMessages: submitOutcomes,
+          notices: {
+            no_receipt: { body: 'Este gasto no tiene recibo.' },
+            number_repeated: { body: 'El número de recibo de este gasto figura también en otro gasto.' },
+          },
           refusals: submitRefusals,
           params: {
             hr_expense_request: { label: 'Solicitud de viaje', helpText: 'Tu solicitud de viaje a la que corresponden estos gastos, aprobada o cerrada. Una cerrada vuelve a Aprobada.' },
@@ -231,11 +273,18 @@ export const esES: TranslationData = {
       description: 'Gastos enviados juntos para su aprobación y reembolso',
       fields: {
         owner_id: { label: 'Enviado por' },
+        filed_for: { label: 'Para', help: 'El trabajador que hizo el gasto, cuando lo presenta otra persona.' },
+        pay_to: { label: 'Pagar a' },
+        payee_id: { label: 'ID del beneficiario' },
+        payee_name: { label: 'Beneficiario' },
+        filed_for_user: { label: 'Cuenta del trabajador' },
         report_number: { label: 'Número de informe' },
         name: { label: 'Título' },
         customer: { label: 'Cliente', help: 'El cliente para el que fue el gasto, si lo hay.' },
         total_amount: { label: 'Total' },
         reimbursable_amount: { label: 'A reembolsar', help: 'Los gastos que pagó el propio empleado.' },
+        expenses_without_receipt: { label: 'Sin recibo', help: 'Cuántos gastos no tienen nada adjunto.' },
+        expenses_with_repeated_number: { label: 'Número ya usado', help: 'Cuántos gastos tienen un número de recibo que figura también en otro gasto.' },
         status: {
           label: 'Estado',
           options: {
