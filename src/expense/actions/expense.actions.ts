@@ -25,7 +25,7 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
       const R = ctx.api.object('hr_expense_report');
       const T = ctx.api.object('hr_expense_request');
       // The report's title begins with the name of whose money it was, the submitter or the
-      // worker, in full unless it is very long: the dates after it are never cut off.
+      // worker, in full unless it is very long: what comes after it is never cut off.
       const nameOf = (v) => {
         const letters = Array.from(String(v || '').replace(/\\s+/g, ' ').trim());
         return letters.length > 80 ? letters.slice(0, 79).join('').trim() + '…' : letters.join('');
@@ -143,6 +143,12 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           if (request.status === 'closed') await T.update({ id: String(request.id), status: 'approved', closed_by_payment: false }, { where: { id: String(request.id) } });
         }
         const made = await R.insert(doc);
+        // The report has its number once it is made, and the title carries it from here on (#149).
+        // After the name, so that a narrow list cuts off the dates and not the number.
+        if (made.report_number) {
+          made.name = (whose ? whose + ' · ' : '') + made.report_number + ' · ' + dates;
+          await R.update({ id: String(made.id), name: made.name }, { where: { id: String(made.id) } });
+        }
         // In one write for all that change alike, not one by one: each write of an
         // expense adds up the report again, and holds up everybody else's submit (#39).
         const alike = new Map();
@@ -350,9 +356,9 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
  * expense, a right click, or ⋯ on a phone (#55). ⛔ Never declare a
  * `selectedIds` param.
  *
- * The title is the submitter's name, or the worker's on a report for one, and the
- * expenses' date range: whose money it was tells two reports of the same days apart where a title stands alone (Home, a
- * notice), and it reads the same in every language (#55). No amount: it changes
+ * The title is the submitter's name, or the worker's on a report for one, the report's number
+ * (#149) and the expenses' date range: the name and the number tell two reports of the same days apart where a title
+ * stands alone (Home, a notice, Mark as Paid for several), and it reads the same in every language (#55). No amount: it changes
  * after a recall, and the title does not. Somebody without a name goes by their
  * email address, as in the approval itself. The title is a copy, as of the
  * submission: who sent a report is its Submitted By.

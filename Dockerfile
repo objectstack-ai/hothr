@@ -37,5 +37,9 @@ COPY --from=build --chown=node:node /app/dist/objectstack.json /srv/app/objectst
 # Uploaded files. A new volume takes its owner from this directory: without it only root could write there.
 RUN mkdir -p /srv/app/.objectstack/data/uploads
 
+# A step that HotHR does after a save, such as setting the expenses of a recalled report back to Draft, may take two seconds
+# of processor time. The platform's quarter of a second also counts while a busy machine works for others, and cuts such a step off.
+ENV OS_SANDBOX_HOOK_TIMEOUT_MS=2000
+
 # OS_DATABASE_URL, OS_AUTH_SECRET, and OS_SECRET_KEY are injected at runtime —
 # never bake them into the image.

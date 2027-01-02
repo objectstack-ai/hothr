@@ -7,6 +7,10 @@ import { defineDataset } from '@objectstack/spec/ui';
  * one definition for reports and for an AI client over MCP. It counts the records its
  * reader may see, which for most people is their own, so its name says so.
  * A description is what an AI reads, and the synonyms hold all languages in one list.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#48389: an assistant that was signed in through the browser
+ * reaches no object with `access: private`, so it is told that this dataset does not exist.
+ * With an API key it answers. The manual says so (`src/docs/hr_employee_record.md`).
  */
 export const HeadcountDataset = defineDataset({
   name: 'hr_headcount',

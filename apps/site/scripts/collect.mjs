@@ -10,7 +10,7 @@
 //   src/<module>/books/               the names and the order of the chapters
 //   src/<module>/translations/zh-CN.ts   their Chinese names
 //   README.md                         what it does, trying, changing → /docs/what, /docs/try, /docs/change
-//                                     and the quotation at its top   → the home page, a banner on every page, /docs, /docs/what
+//                                     and the quotation at its top   → the home page, /docs, /docs/what, /docs/install, and *Preview* beside the name
 //   docs/ROADMAP.md                   the parts and their state      → .collected/home.json
 //   docs/images/                      the screenshots                → /images
 //   content/                          the pages only the site has; content/run/ is for whoever runs the server, content/make/ for whoever changes HotHR
@@ -60,9 +60,9 @@ rmSync(out, { recursive: true, force: true });
 const addresses = new Set();
 const written = [];
 const addressOf = (path) => `/docs/${path.replace(/\([^)]+\)\//, '').replace(/\.md$/, '')}`.replace(/\/index$/, '');
-/** Files on GitHub are those of the version described. The newest roadmap is the one to read. */
+/** Files on GitHub are those of the version described. The newest roadmap is the one to read, and the notes of the newest version. */
 const pinned = (text) =>
-  text.replace(/(https:\/\/github\.com\/objectstack-ai\/hothr\/(?:blob|tree)\/)main\/(?!docs\/ROADMAP\.md)/g, (whole, start) => (released ? `${start}${tag}/` : whole));
+  text.replace(/(https:\/\/github\.com\/objectstack-ai\/hothr\/(?:blob|tree)\/)main\/(?!docs\/ROADMAP\.md|CHANGELOG\.md)/g, (whole, start) => (released ? `${start}${tag}/` : whole));
 /** `english` and `chinese` are each a text and the file it comes from. */
 const publish = (path, english, chinese) => {
   addresses.add(addressOf(path));
@@ -154,7 +154,7 @@ for (const { path, title, chinese, chapter } of groups) {
 for (const [chapter, [{ path }]] of chapters) if (!groups.some((group) => group.chapter === chapter)) fail(`${path} is in no book: none includes hr_${chapter}_*`);
 
 // ── Before the first release ────────────────────────────────────────────────
-// The README says at its top that HotHR is a preview version. While it does, the site says the same words, and a banner on every page.
+// The README says at its top that HotHR is a preview version. While it does, the site says the same words on four pages, and *Preview* beside the name on every page.
 const quoted = readNow('README.md').split('\n## ')[0].split('\n').filter((line) => line.startsWith('> ')).map((line) => line.slice(2)).join(' ');
 const notice = quoted.replaceAll('**', '');
 const chineseNotice = notice && JSON.parse(readNow(`${texts}/notice.zh.json`))[notice];
@@ -208,6 +208,13 @@ page('make', 'change', 'Change HotHR', 'How to check a change, and where the rul
 
 // ── Pages of the site itself ────────────────────────────────────────────────
 const own = (path) => ({ text: read(`${texts}/${path}`), from: `${texts}/${path}` });
+// Whoever installs or updates gets the version that the page describes.
+for (const [file, command] of [['run/install', `git clone --branch ${tag} `], ['run/update', `git checkout ${tag}\n`], ['make/update-changed', `git merge ${tag}\n`]])
+  for (const path of [`${texts}/${file}.md`, `${texts}/${file}.zh.md`]) {
+    const text = read(path);
+    const other = text.match(/\bv\d+\.\d+\.\d+/g)?.find((named) => named !== tag);
+    if (other || !text.includes(command) || !text.includes(` ${version}`)) fail(`${path} does not name the version ${version}${other ? `, but ${other}` : ''}. It needs "${command.trim()}", and ${version} in the sentences`);
+  }
 pair('(start)/index.md', own('index.md'), 'index.zh.md', true);
 /** The pages of a folder of content/ in the order of the menu. A page that is new here is not in the released version yet. Those in `short` have an address without the folder. */
 const menu = (folder, names, short = []) => {
@@ -227,7 +234,7 @@ const areas = Object.entries({
   start: [['Start', 'What it does, and trying it'], ['入门', '它能做什么，以及怎样试用'], ['index', 'what', 'try']],
   manual: [['User Manual', 'For everyone who works in HotHR'], ['用户手册', '给每一位使用 HotHR 的人'], groups.map((group) => group.chapter)],
   run: [['Install and Run', 'For the administrator of the server'], ['安装和运行', '给管理服务器的人'], menu('run', ['install', 'people', 'address', 'mail', 'backup', 'update', 'trouble'], ['install'])],
-  make: [['Make It Yours', 'Changing HotHR'], ['二次开发', '修改 HotHR'], [...menu('make', ['first-change', 'api']), 'change']],
+  make: [['Make It Yours', 'Changing HotHR'], ['二次开发', '修改 HotHR'], [...menu('make', ['first-change', 'update-changed', 'api']), 'change']],
 }).filter(([, [, , pages]]) => pages.length > 0);
 for (const [area, [[title, description], [chineseTitle, chineseDescription], pages]] of areas)
   meta(`(${area})`, { title, description, root: true, pages }, { title: chineseTitle, description: chineseDescription });
@@ -258,6 +265,6 @@ const parts = rows.map(([, what, now]) => ({
 }));
 
 write('version.json', JSON.stringify({ version, state }));
-write('home.json', JSON.stringify({ notice, chineseNotice, parts }, null, 2));
+write('home.json', JSON.stringify({ notice, chineseNotice, parts, pages: [...addresses].sort() }, null, 2));
 
 console.log(`collect: the documentation of ${released ? tag : 'this working tree'}: ${addresses.size} pages in two languages, ${[...chapters.values()].flat().length} of them of the manual`);

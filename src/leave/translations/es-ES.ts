@@ -199,7 +199,7 @@ export const esES: TranslationData = {
         all_leave: { label: 'Todos los permisos' },
         my_leave: {
           label: 'Mis permisos',
-          emptyState: { title: 'No ha solicitado ningún permiso', message: 'Haga clic en Nuevo, indique los días, guarde y luego pulse Enviar.' },
+          emptyState: { title: 'No ha solicitado ningún permiso', message: 'Cree una solicitud de permiso, indique los días y guárdela. Después elija Enviar.' },
         },
         team_calendar: { label: 'Calendario de mi equipo' },
         team_leave: { label: 'Mi equipo' },

@@ -21,7 +21,7 @@ export const sectionOf = (text, heading) => {
 };
 
 /** Whether the repository on GitHub has no tag of a version at all. */
-export function neverReleased(repo, fail) {
+function neverReleased(repo, fail) {
   const { status } = spawnSync('git', ['ls-remote', '--exit-code', 'origin', 'refs/tags/v*'], { cwd: repo, stdio: ['ignore', 'ignore', 'inherit'] });
   // 2: the repository answered, and has no such tag. Anything else is a failure and says nothing about the tags.
   if (status !== 0 && status !== 2) fail('cannot ask the repository which versions are released');
@@ -30,7 +30,7 @@ export function neverReleased(repo, fail) {
 
 /**
  * Before the first release there is no tag: the documentation is that of the working tree, and its `state` is "preview".
- * From then on, the version in package.json is the newest released one: only the pull request of a release changes it, and the merge makes its tag.
+ * From then on, the version in package.json is the newest released one: only the pull request of a release changes it, and a maintainer makes the tag after the merge.
  * While that pull request is open, the tag is not there yet, and the working tree is what will be released: `state` is "next".
  */
 export function documented(repo, { next, corrections, fail }) {

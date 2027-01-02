@@ -99,6 +99,9 @@ and not what others filed for its own workers.
 An approver who may not open the worker's employee record sees a code in place of the name.
 The name is on the expense and on its report.
 
+An assistant that you signed in through the browser refuses a split by **Filed For** as soon as an expense
+of a worker is in it, because it reaches no employee record. One with a key answers it.
+
 ## Whose records a figure holds
 
 A figure is added up from the records that you may open, and from no others.
@@ -139,14 +142,19 @@ nothing is encrypted on the network then, the key included.
 For a script, or an assistant that can't open a browser, choose **New API key** on
 the same page. The key is shown once.
 
-**An assistant acts as you.** It sees what you may see, and can record and change
-what you may. An assistant that you signed in through the browser prepares
-expenses and travel requests. It does not submit them, and does not cancel or close a trip: you
-press the button in HotHR yourself, such as **Submit for Reimbursement** or **Submit**.
+**An assistant acts as you**, and never has more rights than you. How you connected it decides what
+it reaches:
+
+| | Signed in through the browser | With a key |
+| --- | --- | --- |
+| Expenses, expense reports, travel requests and the figures above | what you may see | what you may see |
+| Employee records, private details, bank accounts, how many people work here, and leave | nothing, whoever you are | what you may see |
+| Recording an expense, drafting a travel request | yes | yes |
+| Submitting, and cancelling or closing a trip | no: you press the button in HotHR, such as **Submit for Reimbursement** or **Submit** | it can |
+| Approving, and marking a report paid | no | it can, where you may |
 
 **A key has all of your rights, also the right to change things**: whoever
-holds it, an assistant too, acts with your rights and in your name, and can record
-expenses and submit them. Give a key only to a program that you trust with that, keep
+holds it, an assistant too, acts with your rights and in your name. Give a key only to a program that you trust with that, keep
 it like a password, and **Revoke** it on the same page once you don't need it. The
 same list takes back the access of an assistant.
 

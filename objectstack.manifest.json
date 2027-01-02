@@ -3,7 +3,7 @@
   "manifestId": "app.objectstack.hothr",
   "namespace": "hr",
   "displayName": "HotHR",
-  "tagline": "Trips, expenses, approval and payback, with a record of every employee.",
+  "tagline": "Travel, expenses and employee records, with rules you can read",
   "description": "HR for small and mid-size companies. Employees ask for trips, record expenses with the receipt and send them for approval; finance marks what was paid back. With employee records, private details and bank accounts that only the right people see, and expenses for workers without an account.",
   "businessFunctions": [
     "hr",
@@ -17,7 +17,7 @@
   "translations": {
     "zh-CN": {
       "description": "面向中小企业的人事应用。员工申请出差、带票据录入费用并提交审批，财务标记已付的报销款。还有员工档案，私密资料和银行账户只对相关的人开放；没有账号的员工，也可以由同事代交费用。",
-      "tagline": "出差、费用、审批和报销付款，加上每个人的员工档案",
+      "tagline": "出差、报销和员工档案，规则写在明处",
       "readme": "docs/marketplace/listing.zh-CN.md"
     }
   }
