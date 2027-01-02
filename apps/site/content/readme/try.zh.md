@@ -1,6 +1,7 @@
 ---
 title: 在你的电脑上试用
 description: 在自己的电脑上启动 HotHR，四处看看。
+english: 'b249a9f009e7'
 ---
 
 你需要 [Node.js](https://nodejs.org) 24，以及 [pnpm](https://pnpm.io) 10.15 或更高版本。

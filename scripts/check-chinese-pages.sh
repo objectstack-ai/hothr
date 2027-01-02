@@ -8,17 +8,7 @@ base=$(git merge-base "$1" HEAD)
 changed=$(git diff --name-only --no-renames "$base" HEAD)
 unchanged=$(git log --format=%B "$base..HEAD" | sed -nE 's/^Chinese-Unchanged: ([^ ]+) \(.+\)$/\1/p')
 
-# The text of the section "## $2" of README.md at the commit $1. A ## inside a code block is a comment of the shell.
-section() {
-  git show "$1:README.md" | awk -v heading="## $2" '/^```/ { code = !code } !code && /^## / { inside = $0 == heading } inside'
-}
-# What the website shows of the README: the Chinese page in apps/site/content/readme, and a section it stands for (apps/site/scripts/collect.mjs).
-# The quotation at the top of the README is not here: the site does not build without its Chinese.
-readme='what What it does today
-what Not here yet
-try Run it
-change Check a change'
-
+# The Chinese of what the website shows of the README is not here: the site does not build until it was compared (apps/site/scripts/collect.mjs).
 fail=0
 # $1 is what changed, $2 its Chinese page.
 needs() {
@@ -34,15 +24,6 @@ needs() {
 while IFS= read -r page; do
   [ ! -f "$page" ] || needs "$page" "${page%.md}.zh.md"
 done < <(grep -E '^(src/([^/]+/)?docs|apps/site/content)/.+\.md$' <<<"$changed" | grep -v '\.zh\.md$')
-while read -r page heading; do
-  now=$(section HEAD "$heading")
-  if [ -z "$now" ]; then
-    echo "::error::README.md has no section \"$heading\". Correct the list in scripts/check-chinese-pages.sh."
-    fail=1
-  elif [ "$(section "$base" "$heading")" != "$now" ]; then
-    needs "README.md, \"$heading\"," "apps/site/content/readme/$page.zh.md"
-  fi
-done <<<"$readme"
 
 if [ "$fail" -eq 0 ]; then echo "Chinese pages: ok"; fi
 exit "$fail"
