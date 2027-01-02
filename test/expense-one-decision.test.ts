@@ -2,7 +2,8 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { conditionHolds, hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { ExpenseReportApprovalFlow } from '../src/expense/flows/expense-report-approval.flow';
 
 /**
  * One decision per person on a report of 2,000 or more (#23). The finance step
@@ -28,14 +29,15 @@ let finance: Person;
 let other: Person;
 let k = 0;
 
+const newcomer = (name: string): Promise<Person> =>
+  signUpPerson(verify, `${name}@expense-one-decision.test`, { name: `Decision ${name}`, positions: ['hr_employee'] });
+
 beforeAll(async () => {
   verify = await hothrStack();
-  const person = (name: string): Promise<Person> =>
-    signUpPerson(verify, `${name}@expense-one-decision.test`, { name: `Decision ${name}`, positions: ['hr_employee'] });
-  spender = await person('spender');
-  manager = await person('manager');
-  finance = await person('finance');
-  other = await person('other');
+  spender = await newcomer('spender');
+  manager = await newcomer('manager');
+  finance = await newcomer('finance');
+  other = await newcomer('other');
   admin = await verify.signIn();
   adminPerson = { token: admin, id: String((await verify.contextFor(admin)).userId) };
 }, 180_000);
@@ -181,6 +183,17 @@ describe('one approval is enough', () => {
     await act(manager, id, 'approve');
     await approvedBy(id, manager);
   });
+
+  it('the manager is an administrator of the organization by its own role, and there is no Finance Manager', async () => {
+    await financeManagers();
+    const head = await newcomer('head');
+    const { tenantId } = await verify.contextFor(admin);
+    await verify.seed('sys_user_permission_set', [{ user_id: head.id, permission_set: 'organization_admin', organization_id: tenantId }]);
+    await setManager(spender, head);
+    const id = await submit(spender);
+    await act(head, id, 'approve');
+    await approvedBy(id, head);
+  });
 });
 
 describe('the finance step follows', () => {
@@ -300,6 +313,40 @@ describe('the finance step follows', () => {
     const own = await call(finance, 'POST', `/approvals/requests/${(await pending(id)).id}/approve`, { comment: 'My own.' });
     expect(own.status, own.text).toBe(403);
     await financeFollows(id, manager, other);
+  });
+
+  // The platform answers the latest line of the request first, so the approval is found even by a flow that
+  // asks for any line. The comment is dated ahead, as by a second server whose clock is fast.
+  it('after an ordinary manager, when a comment of a Finance Manager is the latest line', async () => {
+    await financeManagers(finance);
+    await setManager(spender, manager);
+    const id = await submit(spender);
+    const { id: request_id, organization_id } = await pending(id);
+    await verify.seed('sys_approval_action', [{ request_id, organization_id, action: 'comment', actor_id: finance.id, comment: 'Looks fine.', created_at: inDays(1) }]);
+    await act(manager, id, 'approve');
+    await financeFollows(id, manager, finance);
+  });
+
+  it('after a manager who is an administrator of another organization, with no Finance Manager', async () => {
+    await financeManagers();
+    const abroad = await newcomer('abroad');
+    const [elsewhere] = (await verify.seed('sys_organization', [{ name: 'Abroad', slug: 'abroad' }])) as unknown as Rec[];
+    await verify.seed('sys_user_permission_set', [{ user_id: abroad.id, permission_set: 'organization_admin', organization_id: String(elsewhere!.id) }]);
+    await setManager(spender, abroad);
+    const id = await submit(spender);
+    await act(abroad, id, 'approve');
+    await financeFollows(id, abroad, adminPerson);
+  });
+
+  // No door writes an approval without its decider, so the two ways out of the question are asked directly.
+  it.each([
+    ['no record of the decision', { firstDecision: null }],
+    ['a record without a person', { firstDecision: { actor_id: null, organization_id: 'org' } }],
+    ['a record with an empty person', { firstDecision: { actor_id: '', organization_id: 'org' } }],
+    ['a record without an organization', { firstDecision: { actor_id: 'somebody', organization_id: null } }],
+  ])('after %s', (_, vars) => {
+    const ways = ExpenseReportApprovalFlow.edges.filter((edge) => edge.source === 'check_decider');
+    expect(ways.filter((edge) => conditionHolds(verify, edge.condition, { vars })).map((edge) => edge.target)).toEqual(['finance_review']);
   });
 });
 
