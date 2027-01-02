@@ -119,7 +119,7 @@ export function Home({ text }: { text: HomeText }) {
         </Section>
 
         <Section title={positions.title}>
-          <dl className="grid gap-10 md:grid-cols-3">
+          <dl className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             {positions.list.map(([name, what]) => (
               <div key={name} className="border-t pt-5">
                 <dt className="font-semibold">{name}</dt>

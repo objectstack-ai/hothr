@@ -188,7 +188,7 @@ describe('one approval is enough', () => {
     await financeManagers();
     const head = await newcomer('head');
     const { tenantId } = await verify.contextFor(admin);
-    await verify.seed('sys_user_permission_set', [{ user_id: head.id, permission_set: 'organization_admin', organization_id: tenantId }]);
+    await verify.seed('sys_user_permission_set', [{ user_id: head.id, permission_set: 'organization_admin_no_bypass', organization_id: tenantId }]);
     await setManager(spender, head);
     const id = await submit(spender);
     await act(head, id, 'approve');
@@ -305,6 +305,32 @@ describe('the finance step follows', () => {
     await financeFollows(id, finance, other);
   });
 
+  it.each([
+    ['their manager', () => setManager(spender, finance)],
+    ['asked for want of a manager', () => setManager(spender, null)],
+  ] as const)('the only Finance Manager, whose dates have passed, decided first as %s: an administrator decides', async (_, prepare) => {
+    await takeAll();
+    await give(finance, { valid_until: inDays(-1) });
+    await prepare();
+    const id = await submit(spender);
+    await act(finance, id, 'approve');
+    await financeFollows(id, finance, adminPerson);
+  });
+
+  it('a Finance Manager is away and hands their approvals to the manager who decided first: somebody else decides', async () => {
+    await financeManagers(finance);
+    await setManager(spender, manager);
+    const delegation = await ok(call(finance, 'POST', '/data/sys_approval_delegation', {
+      delegator_id: finance.id, delegate_id: manager.id, valid_from: inDays(-1), valid_until: inDays(1), reason: 'Away in test',
+    }));
+    const id = await submit(spender);
+    await act(manager, id, 'approve');
+    const open = await pending(id);
+    await systemUpdate(verify, 'sys_approval_delegation', { id: (delegation.record ?? delegation).id, valid_until: inDays(-0.5) });
+    expect(JSON.stringify(open.pending_approvers)).not.toContain(manager.id);
+    await financeFollows(id, manager, finance);
+  });
+
   it('on a Finance Manager\'s own report, and is never theirs', async () => {
     await financeManagers(finance, other);
     await setManager(finance, manager);
@@ -355,13 +381,27 @@ it('a report that was recalled at the finance step is judged by its new first de
   await setManager(spender, manager);
   const id = await submit(spender);
   await act(manager, id, 'approve');
+  expect((await report(id)).first_approver).toBe(manager.id);
   await act(spender, id, 'recall');
-  expect((await report(id)).status).toBe('draft');
+  expect(await report(id)).toMatchObject({ status: 'draft', first_approver: null });
   await setManager(spender, finance);
   await ok(call(spender, 'PATCH', `/data/hr_expense_report/${id}`, { status: 'submitted' }));
   await act(finance, id, 'approve');
   expect((await report(id)).status).toBe('approved');
   expect(await approvals(id)).toHaveLength(2);
+});
+
+it('who decided first is forgotten when the report is sent again, and may decide the second step of the new round', async () => {
+  await financeManagers(finance);
+  await setManager(spender, manager);
+  const id = await submit(spender);
+  await act(spender, id, 'recall');
+  await systemUpdate(verify, 'hr_expense_report', { id, first_approver: finance.id });
+  await ok(call(spender, 'PATCH', `/data/hr_expense_report/${id}`, { status: 'submitted' }));
+  expect((await report(id)).first_approver ?? null).toBeNull();
+  await act(manager, id, 'approve');
+  expect((await report(id)).first_approver).toBe(manager.id);
+  await financeFollows(id, manager, finance);
 });
 
 it('a first step that is rejected asks nobody else', async () => {
@@ -371,4 +411,33 @@ it('a first step that is rejected asks nobody else', async () => {
   await act(finance, id, 'reject');
   expect((await report(id)).status).toBe('rejected');
   expect(await verify.rows('sys_approval_request', { record_id: id, status: 'pending' })).toEqual([]);
+});
+
+// Last: a company's amount is never deleted again.
+it('the amount that the company set decides whether a second approval follows, and it comes from somebody else', async () => {
+  await financeManagers(finance);
+  await setManager(spender, manager);
+  const created = await ok(call(admin, 'POST', '/data/hr_setting', { expense_finance_review_amount: 500 }));
+  const setting = String(created.record?.id ?? created.id);
+  const delegation = await ok(call(finance, 'POST', '/data/sys_approval_delegation', {
+    delegator_id: finance.id, delegate_id: manager.id, valid_from: inDays(-1), valid_until: inDays(1), reason: 'Away in test',
+  }));
+  const [over, under] = [await submit(spender, 600), await submit(spender, 400)];
+  // Both were sent with 500. The amount of later does not touch them.
+  await ok(call(admin, 'PATCH', `/data/hr_setting/${setting}`, { expense_finance_review_amount: 10_000 }));
+
+  await act(manager, under, 'approve');
+  await approvedBy(under, manager);
+  expect(await report(under)).toMatchObject({ finance_review_amount: 500, first_approver: null });
+
+  await act(manager, over, 'approve');
+  expect(await report(over)).toMatchObject({ status: 'submitted', finance_review_amount: 500, first_approver: manager.id });
+  expect(JSON.stringify((await pending(over)).pending_approvers), 'not by way of an absence either').not.toContain(manager.id);
+  await systemUpdate(verify, 'sys_approval_delegation', { id: (delegation.record ?? delegation).id, valid_until: inDays(-0.5) });
+  await financeFollows(over, manager, finance);
+
+  const later = await submit(spender, 5000);
+  await act(manager, later, 'approve');
+  await approvedBy(later, manager);
+  expect(await report(later)).toMatchObject({ finance_review_amount: 10_000, first_approver: null });
 });

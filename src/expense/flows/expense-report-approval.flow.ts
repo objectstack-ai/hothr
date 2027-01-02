@@ -67,6 +67,13 @@ type FlowNode = Flow['nodes'][number];
  *     not count, being kept out of the step, nor does the decider. Somebody whose dates have
  *     passed does count: the platform still sends the step to them.
  *
+ * **Nobody gives both approvals.** Whoever decided first is kept on the report
+ * (`first_approver`) and left out of the finance step, whatever they hold or
+ * held; with nobody else holding the position, an administrator decides.
+ * ⛔ Not by naming the people in an `expression` approver instead of the
+ * position: each is then replaced by their out-of-office delegate, who may be
+ * the one that decided first.
+ *
  * An administrator is known by their permission sets, the ones the platform goes
  * by. ⛔ Not by a decider who differs from `approver`: a manager's out-of-office
  * delegate differs as well, and would close a large report alone. Whatever cannot
@@ -199,7 +206,8 @@ const FINANCE_REVIEW: FlowNode = {
     approvers: [{ type: 'position', value: 'hr_finance_manager' }],
     excludeSubmitter: true,
     // The owner and the worker too, whoever sent it: nobody approves their own.
-    excludeUsersInFields: ['owner_id', 'filed_for_user'],
+    // Nor whoever decided first: two approvals come from two people.
+    excludeUsersInFields: ['owner_id', 'filed_for_user', 'first_approver'],
     onEmptyApprovers: 'admin_rescue',
     behavior: 'first_response',
     lockRecord: true,
@@ -360,6 +368,10 @@ export const ExpenseReportApprovalFlow: Flow = {
       },
     },
     { id: 'check_finance', type: 'decision', label: 'Has Finance Decided?' },
+    {
+      id: 'stamp_first_approver', type: 'update_record', label: 'Keep Who Decided First',
+      config: { objectName: 'hr_expense_report', filter: { id: cel`record.id` }, fields: { first_approver: DECIDER } },
+    },
     FINANCE_REVIEW,
     ...afterFinance.nodes,
     {
@@ -409,7 +421,8 @@ export const ExpenseReportApprovalFlow: Flow = {
     { id: 'e_other_finance', source: 'get_other_finance', target: 'get_decider_as_admin', type: 'default' },
     { id: 'e_as_admin', source: 'get_decider_as_admin', target: 'check_finance', type: 'default' },
     { id: 'e_finance_decided', source: 'check_finance', target: 'mark_approved', type: 'conditional', label: 'Finance has decided', condition: FINANCE_HAS_DECIDED },
-    { id: 'e_finance_decides', source: 'check_finance', target: 'finance_review', type: 'conditional', label: 'Finance still decides', condition: FINANCE_STILL_DECIDES },
+    { id: 'e_finance_decides', source: 'check_finance', target: 'stamp_first_approver', type: 'conditional', label: 'Finance still decides', condition: FINANCE_STILL_DECIDES },
+    { id: 'e_first_stamped', source: 'stamp_first_approver', target: 'finance_review', type: 'default' },
     ...afterFinance.edges,
     ...rejectEdges('finance_review', 'e_finance'),
     { id: 'e_approved_end', source: 'mark_approved', target: 'end', type: 'default' },

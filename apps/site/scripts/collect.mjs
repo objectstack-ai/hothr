@@ -18,6 +18,7 @@
 // The same pages in Simplified Chinese → /zh-Hans/docs/…, from <page>.zh.md beside the English one.
 //
 // It stops with a message when a file is missing or no longer has the shape it reads. A page that is quietly missing would be worse.
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -186,8 +187,20 @@ const section = (heading) => {
   const { start, end } = sectionOf(readme, heading) ?? fail(`README.md has no section "${heading}"`);
   return relink(readme.slice(start, end), 'README.md').trim();
 };
-const page = (area, name, title, description, body, noticed) =>
+/**
+ * The Chinese page names the English it was compared with: `english:` in its front matter, a hash of the words of the section, however the lines are broken.
+ * So a change of the README stops the build until somebody has compared the two, also when a pull request changes another line of the Chinese page.
+ */
+const compared = (body, path) => {
+  const now = createHash('sha256').update(body.replace(/\s+/g, ' ')).digest('hex').slice(0, 12);
+  const [, head] = front(read(path), path);
+  if (/^english: '(\w+)'$/m.exec(head)?.[1] !== now)
+    fail(`${path} was not compared with the README as it stands. Read the two side by side, correct the Chinese, then write in its front matter:\nenglish: '${now}'`);
+};
+const page = (area, name, title, description, body, noticed) => {
+  compared(body, `${texts}/readme/${name}.zh.md`);
   pair(`(${area})/${name}.md`, { text: `---\ntitle: ${title}\ndescription: ${description}\n---\n\n${body}\n`, from: 'README.md' }, `readme/${name}.zh.md`, noticed);
+};
 
 page('start', 'what', 'What HotHR Does', 'What it does today, who can do what, and what is not here yet.', `${section('What it does today')}\n\n## Not Here Yet\n\n${section('Not here yet')}`, true);
 page('start', 'try', 'Try It on Your Computer', 'Start HotHR on your own computer, and look around.', section('Run it'));

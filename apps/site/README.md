@@ -35,6 +35,9 @@ a link leads nowhere or a file no longer has the shape it reads.
 - **Every page is there in both languages**, and whoever changes one changes both. A page without its Chinese one stops the build, and
   `scripts/check-chinese-pages.sh` fails in *Verify* when a pull request changes the English alone. When the Chinese needs no change, a commit message
   says why: `Chinese-Unchanged: src/expense/docs/hr_expense_recording.zh.md (a typo in the English)`.
+- **Whoever changes a section of the README that the site shows** compares its Chinese page with it. The page names the English it was compared with,
+  `english:` in its front matter, and the build stops when that is not the README as it stands, and says what to write there.
+- **The search** shows a page of *Make It Yours* after the other pages that have as many hits: `lib/manual-first.ts`. `pnpm check` looks at four words.
 - A new page of the manual, or a new module with its book, needs no change here. Its address follows its name: `hr_expense_travel_request.md` is
   `/docs/expense/travel-request`. Whoever renames a page adds a line for each language to `public/_redirects`.
 - Pages for whoever runs the server go to `content/run/`, those for whoever changes HotHR to `content/make/`. `areas` in `scripts/collect.mjs` says where

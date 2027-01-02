@@ -128,6 +128,13 @@ the view at the top of a list opens the other views.
   administrator's first decision when nobody but you is a Finance Manager. What counts is who
   decided, and the position they held then: once the first step was handed to
   somebody who is not a Finance Manager, a large report still goes to finance.
+- **Two approvals come from two people.** Whoever gave the first is not asked for
+  the second. With nobody else to ask, an administrator decides.
+
+**Nobody decides their own, administrators included.** An administrator can set the status of somebody
+else's report through the API, to repair one whose approval cannot run, but not of their own, nor of
+one that was filed for them. Once a report is sent, nobody gives it to another owner. A report is sent only with its owner's own expenses: whoever
+gives a draft to another person gives them its expenses too, and **Pay To** then names that person.
 
 **A one-person organization.** Nobody approves a report they submitted, an
 administrator included, so a report needs a second user who can approve it:

@@ -55,12 +55,13 @@ export const en = {
   },
 
   positions: {
-    title: 'Three positions',
+    title: 'Four positions',
     text: 'A person can hold more than one. Nobody approves a report of their own, whatever they hold.',
     list: [
       ['Employee', 'Records their own expenses and travel requests and sends them. Decides what is sent to them as a manager.'],
       ['Finance Manager', 'Reads every report and travel request, approves the large reports, and keeps the expense standards.'],
       ['Expense Accountant', 'Reads every report and travel request, marks approved reports as paid, and keeps the expense standards.'],
+      ['HR', 'Keeps all employee records, private details and bank accounts, and names who files for a worker. Sees nobody else’s expenses.'],
     ] as [name: string, what: string][],
     all: 'Who approves what',
     anchor: 'who-approves-it',
