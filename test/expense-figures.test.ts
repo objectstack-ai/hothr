@@ -243,6 +243,16 @@ describe('the words of a question', () => {
     }
   });
 
+  it.each([
+    ['报销款', ['Reimbursement Amount', 'Amount Owed to Employees', 'Amount Paid Back', 'Amount Owed to Me']],
+    ['欠我多少报销款', ['Reimbursement Amount', 'Amount Owed to Me']],
+  ])('%s names no measure and offers %j', async (term, offered) => {
+    const answer = await ask('zheng', 'list_datasets', { terms: [term] });
+    expect([answer.nextStep.decision, found(answer)]).toEqual(['candidates_only', []]);
+    const readings = String(answer.nextStep.note).split('possible readings: ')[1]!.split('. ')[0]!;
+    expect(readings.replace(/ \(dataset: [^)]*\)/g, '').split('; ').sort()).toEqual([...offered].sort());
+  });
+
   it.each(['待处理的报销', '未处理的报销', 'pending reimbursements', 'open expenses'])('%s, which says no step, offers what waits for approval and for payment', async (term) => {
     const { decision, note } = (await ask('zheng', 'list_datasets', { terms: [term] })).nextStep;
     expect(decision).toBe('candidates_only');
