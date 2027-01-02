@@ -33,7 +33,7 @@ export const createHotHrAppStack = (artifactObjects: readonly string[]): ObjectS
   manifest: {
     id: 'app.objectstack.hothr',
     namespace: 'hr',
-    version: '0.1.0',
+    version: '0.2.0',
     type: 'app',
     name: 'HotHR',
     description: 'HR for small and mid-size companies, starting with travel and expenses: record what you spent, send it for approval, get paid back.',

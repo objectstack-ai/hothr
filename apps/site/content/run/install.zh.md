@@ -52,10 +52,10 @@ sudo -u postgres createdb --owner=hothr --encoding=UTF8 --locale=en_US.UTF-8 --t
 sudo -iu hothr
 ```
 
-下载 HotHR 0.1.0。Git 会提示 *detached HEAD*，这里就应该是这样。这个版本有什么、还不能做什么，见[版本说明](https://github.com/objectstack-ai/hothr/blob/main/CHANGELOG.md)（英文）。
+下载 HotHR 0.2.0。Git 会提示 *detached HEAD*，这里就应该是这样。这个版本有什么、还不能做什么，见[版本说明](https://github.com/objectstack-ai/hothr/blob/main/CHANGELOG.md)（英文）。
 
 ```bash
-git clone --branch v0.1.0 https://github.com/objectstack-ai/hothr.git app
+git clone --branch v0.2.0 https://github.com/objectstack-ai/hothr.git app
 cd app
 ```
 
@@ -142,10 +142,12 @@ sudo journalctl -u hothr -n 50 --no-pager
 | **员工** | 每个为公司花钱或出差的人，包括上级 |
 | **财务主管** | 审批合计达到**人事设置**里所设金额（起初为 2,000）的报销单，以及没有上级的人的报销单的人 |
 | **报销会计** | 把钱付给员工，并把报销单标记为已付款的人 |
-| **人事** | 维护[员工档案](/zh-Hans/docs/employee/keeping)的人。不要交给同时审批或支付报销的人 |
+| **人事** | 维护[员工档案](/zh-Hans/docs/employee/keeping)和休假的人。不要交给同时审批或支付报销的人 |
 
 一个人可以有几个岗位。要再加一个，请在**访问与共享** › **岗位**里打开那个岗位，选择**成员** › **添加成员**。你自己也有费用要报销时，也给自己分配一个。
 
 **一个人试用？** 你需要第二个人。没有人能审批自己的报销单，管理员也一样。请再创建一个用户，把他设为你的上级，然后在另一个浏览器里用他的账号登录并审批。
+
+**要使用休假**，还要先做两件事：为每个人建立员工档案，并建立带有节假日的[工作日历](/zh-Hans/docs/leave/calendar)。之后由人事[发放天数](/zh-Hans/docs/leave/for-hr)。
 
 其他人从[录入费用、提交报销单](/zh-Hans/docs/expense/recording)开始。

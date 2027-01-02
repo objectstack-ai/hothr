@@ -51,7 +51,9 @@ manual says to run it again.
 - The link for a subscribed calendar.
 - The interface in Japanese and Spanish.
 - An assistant that was signed in through the browser.
-- An update of an installation of 0.1.0 that holds data.
+
+**Tried afterwards, for the release ([#173](https://github.com/objectstack-ai/hothr/issues/173)):** an installation of 0.1.0 with data on PostgreSQL was updated as the page
+[Update](../../../apps/site/content/run/update.md) says. No row was lost and no business record changed, what waited was approved and paid afterwards, and leave was set up and used.
 
 ## Asked by Claude Haiku
 

@@ -2,6 +2,49 @@
 
 ## 0.2.0
 
+HotHR now knows **leave**. People ask for days off, their manager decides, and both see what remains and who is away. The expenses, trips and employee records of 0.1.0 work as before.
+
+**This is a preview version.** HotHR is still being developed. Try it, but do not run your business on it yet: nobody promises that your data survives an update.
+
+### What is new
+
+- **Asking for leave.** Everybody with an account and an employee record asks under **Leave Requests**. HotHR counts the days without weekends and holidays, and refuses what does not fit, with the reason: too few days left, or leave that overlaps.
+- **Deciding.** The manager decides on the home page. Without a manager, HR does. Nobody decides their own leave, an administrator included.
+- **Who is away.** Managers have a calendar of the people who report to them, and HR has one of everybody.
+- **Balances.** HR grants the days of a leave year to everybody at once, and enters what is carried over from the year before. A leave year can begin on any day.
+- **Workers without an account.** HR enters their leave, and their manager decides.
+- **Medical notes** are read by the employee, HR and administrators, and not by the manager or finance. The manager does see the type of leave.
+- **Two figures for an AI assistant**, the days approved and the days remaining. Leave is open only to an assistant that holds your API key, and the key has all of your rights. One that you signed in through the browser reads no leave ([objectstack#48389](https://github.com/objectstack-ai/objectstack/issues/48389)).
+- **A manual for leave**, in English and Chinese.
+
+### After the update
+
+[Update](https://github.com/objectstack-ai/hothr/blob/main/apps/site/content/run/update.md) as always, with a backup first. Your expenses, trips, approvals and employee records need nothing. Leave appears in the menu of everybody, and can be used once this is done:
+
+1. **An administrator creates the [working calendar](https://github.com/objectstack-ai/hothr/blob/main/src/leave/docs/hr_leave_calendar.md)**, in **Setup**: mark it as the default, and enter the holidays. HotHR brings none of any country. Without the calendar, no leave in working days can be sent.
+2. **Look at the time zone** under **Setup** → **Company Settings** → **Language & Region**. It decides when a leave begins: from then on, only HR or an administrator cancels it.
+3. **Everybody who asks for leave needs an employee record** with their account on it, and days are granted only to people who have a record. If you have used only the expenses so far, give somebody the position **HR**; they [create the records](https://github.com/objectstack-ai/hothr/blob/main/src/docs/hr_employee_keeping.md), also from Excel.
+4. **HR looks through the [leave types](https://github.com/objectstack-ai/hothr/blob/main/src/leave/docs/hr_leave_for_hr.md)**. Three examples are there: Annual Leave, Sick Leave and Personal Leave. Change them, or untick **Active**. Whether a type takes from a balance and how it is counted can't be changed once somebody sent a request of it.
+5. **HR grants the days** with **Grant for a Year** under **Leave Balances**, then enters what is carried over. Days that were taken this year before the update have to be subtracted, or entered as leave. Nobody in HR writes their own balance: with only one HR person, an administrator enters theirs.
+6. **Check that everybody has the right manager.** From now on the manager also reads the leave of these people.
+
+### Known limits
+
+- **One calendar for everybody.** People with other holidays, in another country for example, are counted by the same calendar. Part-time weeks are not known either.
+- **Nothing is carried over by itself**, and carried days don't expire by themselves. HotHR knows no law of any country: how many days somebody is entitled to is for you to enter.
+- **Grant for a Year** took about 20 seconds for 311 people. If it is cut off in a larger company, run it again: whoever has days keeps them.
+- **Receipts are not locked.** Whoever attached one can delete or replace it, also after the approval. Finance should keep a copy outside HotHR ([objectstack#47668](https://github.com/objectstack-ai/objectstack/issues/47668)).
+- **The ObjectStack cloud does not work yet.** Use a server of your own ([objectstack#48423](https://github.com/objectstack-ai/objectstack/issues/48423)).
+- **Installed as a package into an ObjectStack server that runs already**, HotHR doesn't start the services it needs. Unless that server has them, nobody is asked to approve. [Installed on its own](https://github.com/objectstack-ai/hothr/blob/main/apps/site/content/run/install.md), HotHR has them all.
+- **One currency, with at most two decimals.** An employee converts a foreign receipt by hand. Currencies with three decimals, such as the Kuwaiti dinar, are not supported. In yen, which has none, 10.50 is accepted all the same ([objectstack#48129](https://github.com/objectstack-ai/objectstack/issues/48129)).
+- **Several payments at once.** The window shows how many reports there are, and not their total ([#105](https://github.com/objectstack-ai/hothr/issues/105)).
+- **The Japanese and Spanish screens** are complete, and were not part of the acceptance.
+- **Checklists for joining and leaving** come [later](https://github.com/objectstack-ai/hothr/blob/main/docs/ROADMAP.md). Payroll, social insurance, income tax, attendance devices, recruiting and performance reviews are left out on purpose.
+
+### Every single change
+
+What stands above holds where a later change altered an earlier one.
+
 ### Minor Changes
 
 - 4bb8209: Leave has figures and a manual.

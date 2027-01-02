@@ -3,7 +3,7 @@ title: Update a HotHR That You Changed
 description: Take in a newer version and keep your own changes, tried on your computer first and then on the server.
 ---
 
-You changed HotHR, for example with [Your First Change](/docs/make/first-change), and want its newest version, 0.1.0, without losing that. Git puts the two together. Whether your
+You changed HotHR, for example with [Your First Change](/docs/make/first-change), and want its newest version, 0.2.0, without losing that. Git puts the two together. Whether your
 rules still hold afterwards, you find out on your own computer, before the server.
 
 ## 1. Keep your changes on a branch of your own
@@ -61,7 +61,7 @@ Then take in the new version:
 
 ```bash
 git fetch --tags origin
-git merge v0.1.0
+git merge v0.2.0
 ```
 
 Does it end with *Automatic merge failed*? Then you and the update changed the same place, often because both added something there. In each file that it names, keep both, take out the lines with
@@ -100,7 +100,7 @@ conflict there, and a report of 3,000 went to finance again.
 **When HotHR has a setting for it now, take your change back and use the setting.** The first command lists your own commits, the second takes one back:
 
 ```bash
-git log --oneline --no-merges v0.1.0..company
+git log --oneline --no-merges v0.2.0..company
 git revert --no-edit 1a2b3c4   # the one to take back
 ```
 

@@ -55,10 +55,10 @@ Become that user:
 sudo -iu hothr
 ```
 
-Get HotHR, version 0.1.0. Git remarks on a *detached HEAD*: that is as it should be. What is in the version, and what it cannot do yet, is in the [notes](https://github.com/objectstack-ai/hothr/blob/main/CHANGELOG.md).
+Get HotHR, version 0.2.0. Git remarks on a *detached HEAD*: that is as it should be. What is in the version, and what it cannot do yet, is in the [notes](https://github.com/objectstack-ai/hothr/blob/main/CHANGELOG.md).
 
 ```bash
-git clone --branch v0.1.0 https://github.com/objectstack-ai/hothr.git app
+git clone --branch v0.2.0 https://github.com/objectstack-ai/hothr.git app
 cd app
 ```
 
@@ -154,11 +154,13 @@ Then open `/_console/` at your address, for example <http://localhost:4010/_cons
 | **Employee** | everybody who spends money for the company or travels for it, managers included |
 | **Finance Manager** | whoever signs off reports from the total set in **HR Settings** on (2,000 at first), and those of people without a manager |
 | **Expense Accountant** | whoever pays the money back and marks the reports as paid |
-| **HR** | whoever keeps the [employee records](/docs/employee/keeping). Not for somebody who also approves or pays expenses |
+| **HR** | whoever keeps the [employee records](/docs/employee/keeping) and leave. Not for somebody who also approves or pays expenses |
 
 Somebody can hold several. Add another one under **Access & Sharing** › **Positions**: open the position, then **Members** › **Add members**. Give yourself one
 too when you have expenses of your own.
 
 **Trying it alone?** You need a second person. Nobody approves their own report, the administrator included. Create a second user, make them your manager, and sign in as them in another browser to approve.
+
+**For leave**, two more things come first: an employee record for everybody, and the [working calendar](/docs/leave/calendar) with your holidays. HR then [grants the days](/docs/leave/for-hr).
 
 Everybody else begins with [Recording an Expense and Sending a Report](/docs/expense/recording).
