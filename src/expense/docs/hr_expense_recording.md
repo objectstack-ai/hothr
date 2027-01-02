@@ -148,6 +148,12 @@ hands it on, the person it goes to becomes the **Approver** of the report and
 of each expense on it, and can open them whether or not they manage you.
 While the report waits, it and its expenses are locked.
 
+**The approver has left?** What already waits for somebody stays with them, also when they can no
+longer sign in, until an administrator hands it on: in **Setup**, under **Routing & Approvals** › **Requests**, look for
+their name in the column **Waiting On**, open the request and choose **Override Reassign**. The same goes for a
+travel request. A new report passes over a manager whose account is switched off and goes to the
+Finance Managers. A Finance Manager is still asked, until an administrator takes the position away.
+
 Only the person who spent the money submits the report, or the filer of a worker without an
 account; an administrator does not submit it for them. The approver reads the report and its expenses and
 cannot change them. Once the report is back in **Draft**, they no longer open
