@@ -553,10 +553,15 @@ describe('the legs of a travel request while it is sent (#69)', () => {
   });
 
   test('two legs that change places between two requests: neither call is stopped by the database', async () => {
-    for (const gap of [0, 10, 30]) {
-      const [one, two] = [await plan(), await plan()];
-      const answers = await Promise.all([edit(one.id, { hr_expense_request: two.trip }), wait(gap).then(() => edit(two.id, { hr_expense_request: one.trip }))]);
-      expect(answers.map(said), `${gap} ms`).toEqual([200, 200]);
+    // Each call reaches the request it moves to first, unless both take the two in one order.
+    for (const held of ['one', 'two'] as const) {
+      const own = { one: await plan(), two: await plan() };
+      const [here, there] = held === 'one' ? [own.one, own.two] : [own.two, own.one];
+      const swap = [() => edit(there.id, { hr_expense_request: here.trip }), () => edit(here.id, { hr_expense_request: there.trip })] as const;
+      expect(await inOrder('hr_expense_request', here.trip, ...swap), held).toEqual([200, 200]);
+      const now = await app.database.query<{ id: string; trip: string }>(
+        `select id, hr_expense_request as trip from hr_expense_request_line where id in ('${here.id}', '${there.id}')`);
+      expect(new Map(now.map((line) => [line.id, line.trip]))).toEqual(new Map([[here.id, there.trip], [there.id, here.trip]]));
     }
   });
 });
