@@ -9,8 +9,19 @@ sources:
 
 # Leave — Figures and Asking an AI
 
-For everyone who asks how many days were taken or are left. HotHR defines two figures, each in one way. You ask for them in an **AI assistant** that is connected to HotHR:
-open the account menu (your name at the foot of the sidebar) and choose **Connect an AI Assistant**. No page of HotHR shows them yet.
+For everyone who asks how many days were taken or are left. HotHR defines two figures, each in one way. You ask for them in an **AI assistant**
+that holds your API key. No page of HotHR shows them yet: your own days are in **Leave Balances**.
+
+## Connecting an assistant to leave
+
+1. Open the account menu (your name at the foot of the sidebar) and choose **Connect an AI Assistant**.
+2. Choose **New API key**. The key is shown once.
+3. Enter the address on that page and the key in your assistant.
+
+**Leave is open to an assistant only with a key.** One that you signed in through the browser answers about expenses, and not about leave.
+
+**A key has all of your rights.** Whoever holds it can also send, change and cancel leave in your name, and in HR the leave of everybody. Give it only to a program
+that you trust with that, keep it like a password, and **Revoke** it on the same page once you don't need it.
 
 ## The two figures
 

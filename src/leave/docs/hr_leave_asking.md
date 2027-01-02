@@ -60,4 +60,8 @@ Once you submitted, only HR changes or removes a paper.
 
 ## With an AI assistant
 
-An assistant that you connected to HotHR can prepare a request. You send it yourself with **Submit**, and only you, HR or an administrator cancel it.
+Leave is open only to an assistant that holds your API key. See [Leave — Figures and Asking an AI](./hr_leave_figures.md) for how to give it one.
+
+- **With your key**, it can prepare a request and tell you how many days you have left. It acts with all of your rights, so it can also send and cancel requests in
+  your name. If you want to send them yourself with **Submit**, tell it so.
+- **Signed in through the browser**, it reads no leave and prepares no request. Ask for leave in HotHR yourself.

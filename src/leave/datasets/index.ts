@@ -9,6 +9,9 @@ import { defineDataset } from '@objectstack/spec/ui';
  * two. A description is what an AI reads to choose a measure and to explain it, and the
  * synonyms hold all languages in one list.
  *
+ * PLATFORM-GAP objectstack-ai/objectstack#48389: an assistant that was signed in through the browser finds neither of them,
+ * because both objects are private. One with the person's API key does. The manual says which way to choose.
+ *
  * *Remaining* on a balance is computed on read, and a dataset adds stored fields only. So it is
  * worked out here from the five sums it is made of, as `remaining` of `../objects/leave_balance.object.ts`.
  */

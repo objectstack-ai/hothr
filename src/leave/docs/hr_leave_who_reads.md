@@ -37,10 +37,11 @@ For everyone.
 
 Each night HotHR compares everybody's leave with the employee records, and corrects what does not fit.
 
-## An AI assistant reads what you read
+## What an AI assistant reads
 
-An assistant that you connect to HotHR reads what you may read, and **passes it to the AI service behind it**. For a manager that is the type of leave of their people.
-For HR it is everybody's leave, with the notes and the records of medical papers. Connect one only if your company allows that service to hold such data.
+- **Signed in through the browser**, an assistant reads no leave, no paper and no balance, whoever you are.
+- **With your API key**, it reads what you may read, and **passes it to the AI service behind it**. For a manager that is the type of leave of their people.
+  For HR it is everybody's leave, with the notes and the records of medical papers. Give it a key only if your company allows that service to hold such data.
 
 ## Keeping and deleting
 
