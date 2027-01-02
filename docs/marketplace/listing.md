@@ -12,7 +12,7 @@ HotHR works alone. It needs no CRM, no ERP and no other app.
 - **Expenses.** Everybody records what they spent, attaches the receipt, and says whether they or the company paid. For a receipt
   in another currency, the original amount is kept beside the amount that is paid back. HotHR marks an expense without a receipt, and
   a receipt number that was used before. Neither mark stops anything.
-- **Approval.** Selected expenses are sent together as one report. The manager of the employee decides. From an amount that you set,
+- **Approval.** Selected expenses are sent together as one report. The manager of the employee decides. From a total that you set,
   2,000 to begin with, a Finance Manager decides as well. Nobody approves their own report, an administrator included.
 - **Payment back.** The Expense Accountant sees what is to be paid, to whom and to which bank account, and marks reports as paid, one or
   several at once. The employee gets a notice.
@@ -23,6 +23,7 @@ HotHR works alone. It needs no CRM, no ERP and no other app.
 - **Expense standards.** Your limits for hotels, meals and the like, for everybody to read. They are advice and stop nothing.
 - **AI assistants.** An assistant that you connect can prepare an expense from a receipt, check a report before you decide, and answer
   questions such as how much is still owed to employees. It sees only what the person who asks may see.
+  An assistant that you sign in through the browser leaves the sending to you.
 
 ## Who may do what
 
@@ -50,9 +51,10 @@ expenses: otherwise one person could change a bank account and then pay to it.
 4. **Set the manager of each person**: **Setup** → **Users & Organization** → **Users**. Open the person and choose **Set Manager**. Without a manager,
    the Finance Managers decide.
 5. **Replace the sample standards**: **HR** → **Expense Standards**. Open each one and choose **Edit**, or untick **Active**.
-6. **Create the employee records**, by hand or from Excel: **HR** → **Employee Records**. This is work for the position HR.
+6. **Set the total from which finance decides**: **HR** → **HR Settings** → **New** → **Finance Decides From**. Until then it is 2,000, in whatever currency.
+7. **Create the employee records**, by hand or from Excel: **HR** → **Employee Records**. This is work for the position HR.
    A colleague who files for workers without an account needs a record too, with their account on it.
-7. **Send one trial report** and see that the approver gets it under **Approvals**. If nobody is asked, read *A server of your own* under *Known limits*.
+8. **Send one trial report** and see that the approver gets it under **Approvals**. If nobody is asked, read *A server of your own* under *Known limits*.
 
 **To try it you need a second person**, because nobody approves their own. Create a second user, set them as your manager, and sign in as them
 in another browser.
@@ -81,7 +83,6 @@ None. HotHR connects to no other service, and asks for no key or password when i
 - **A server of your own.** An installed app does not start the services it needs. Before you install HotHR, the app that your ObjectStack server runs has to name them
   itself: `requires: ['automation', 'triggers', 'auth', 'ui', 'approvals', 'sharing']`. Without them a report is submitted, and nobody is asked to approve it.
 - **Several payments at once.** Before you mark several reports as paid, the window shows how many there are, and not their total.
-- **Long lists.** Somebody who sends about a hundred expenses at once can hold up everybody else for some seconds.
 - **Leave** and **checklists for joining and leaving** are not there yet.
 - **Left out on purpose:** payroll, social insurance and income tax, attendance devices, recruiting and performance reviews.
 
