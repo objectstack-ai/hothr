@@ -34,12 +34,14 @@ export const employee = {
         last_day: { label: '最終勤務日' },
         keep_data_until: { label: 'データ保存期限', help: '人事設定から自動で入力されます。この人について人事が変更できます。自動で削除されるものはありません。' },
         data_reviewed_on: { label: 'データ確認日', help: '保存の必要がなくなったものを人事が削除した日。' },
+        dates_key: { label: '日付キー' },
+        left_by_run: { label: '夜間処理で退職にした日' },
+        contract_entered: { label: '契約終了日の入力日' },
+        probation_entered: { label: '試用期間終了日の入力日' },
       },
       _validations: {
         employee_last_day_after_joining: { message: '最終勤務日は入社日以降にしてください。' },
         employee_contract_end_after_joining: { message: '契約終了日は入社日以降にしてください。' },
-        employee_probation_end_after_joining: { message: '試用期間終了日は入社日以降にしてください。' },
-        employee_planned_last_day_after_joining: { message: '退職予定日は入社日以降にしてください。' },
       },
       _relatedLists: {
         hr_employee_bank_account: { label: '銀行口座' },
@@ -145,6 +147,10 @@ export const employee = {
     employee_dates: {
       refusals: {
         FORBIDDEN: { message: '退職予定日とデータの保存期限を入力できるのは、人事と管理者だけです。' },
+        VALIDATION_FAILED: {
+          message: '退職予定日は入社日以降にしてください。',
+          reasons: { planned: { message: '退職予定日は入社日以降にしてください。' }, probation: { message: '試用期間終了日は入社日以降にしてください。' } },
+        },
         CONFLICT: { message: '退職予定日がその間に変更されました。' },
       },
     },

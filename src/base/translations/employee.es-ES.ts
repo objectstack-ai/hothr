@@ -37,12 +37,14 @@ export const employee = {
         last_day: { label: 'Último día' },
         keep_data_until: { label: 'Conservar los datos hasta', help: 'Se rellena según los ajustes de Recursos Humanos, que puede cambiarlo para esta persona. Nada se borra solo.' },
         data_reviewed_on: { label: 'Datos revisados el', help: 'El día en que Recursos Humanos borró lo que ya no debía conservarse.' },
+        dates_key: { label: 'Clave de las fechas' },
+        left_by_run: { label: 'Baja por la tarea nocturna el' },
+        contract_entered: { label: 'Fin de contrato introducido el' },
+        probation_entered: { label: 'Fin de prueba introducido el' },
       },
       _validations: {
         employee_last_day_after_joining: { message: 'El último día no puede ser anterior a la fecha de incorporación.' },
         employee_contract_end_after_joining: { message: 'El fin del contrato no puede ser anterior a la fecha de incorporación.' },
-        employee_probation_end_after_joining: { message: 'El fin del periodo de prueba no puede ser anterior a la fecha de incorporación.' },
-        employee_planned_last_day_after_joining: { message: 'El último día previsto no puede ser anterior a la fecha de incorporación.' },
       },
       _relatedLists: {
         hr_employee_bank_account: { label: 'Cuenta bancaria' },
@@ -148,6 +150,10 @@ export const employee = {
     employee_dates: {
       refusals: {
         FORBIDDEN: { message: 'Solo Recursos Humanos o un administrador escribe el último día previsto y cuánto tiempo se conservan los datos.' },
+        VALIDATION_FAILED: {
+          message: 'El último día previsto no puede ser anterior a la fecha de incorporación.',
+          reasons: { planned: { message: 'El último día previsto no puede ser anterior a la fecha de incorporación.' }, probation: { message: 'El fin del periodo de prueba no puede ser anterior a la fecha de incorporación.' } },
+        },
         CONFLICT: { message: 'El último día previsto cambió entretanto.' },
       },
     },

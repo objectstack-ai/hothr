@@ -49,6 +49,10 @@ const WORDS: Record<string, readonly [zhCN: string, jaJP: string, esES: string]>
   'Find Who Has No Date': ['查找没有日期的人', '日付のない人を検索', 'Buscar a quienes no tienen fecha'],
   'Are the Months Set?': ['已设定月数？', '月数が設定されているか？', '¿Están fijados los meses?'],
   'Fill the Date': ['填写日期', '日付を入力', 'Rellenar la fecha'],
+  'Read Them Again': ['重新读取', 'もう一度読み取る', 'Volver a leer'],
+  'Still Active, Though the Day Is Over?': ['日期已过却仍在职？', 'その日を過ぎても在籍中か？', '¿Sigue en activo aunque pasó el día?'],
+  'Tell HR That It Failed': ['通知人事未能更改', '変更できなかったことを人事に通知', 'Avisar a Recursos Humanos de que falló'],
+  'Find Whom a Run Made Left': ['查找由夜间任务改为离职的人', '夜間処理で退職にした人を検索', 'Buscar a quienes dio de baja la tarea nocturna'],
   'Find Whose Day Is Over': ['查找期限已过的人', '期限を過ぎた人を検索', 'Buscar a quienes se les pasó el plazo'],
 };
 

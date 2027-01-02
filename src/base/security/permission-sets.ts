@@ -32,11 +32,11 @@ const OWN_PRIVATE_FIELDS = {
  * entered before the person has been told, and a field is given to a person, not to a
  * person on certain records, so nobody else reads it, the manager neither. Updated At and
  * Updated By go with it: they would say that HR has just changed something that cannot be
- * found. As above, the administrator holds this set too, so nothing here is locked against
+ * found, and so do the marks of the nightly runs. As above, the administrator holds this set too, so nothing here is locked against
  * writing: who writes the first three is in `../objects/employee_dates.hook.ts`, and the
- * platform writes the last two.
+ * platform and the runs write the others.
  */
-const LEAVING_FIELDS = Object.fromEntries(['planned_last_day', 'keep_data_until', 'data_reviewed_on', 'updated_at', 'updated_by'].map((f) => [`hr_employee.${f}`, { readable: false, editable: true }]));
+const LEAVING_FIELDS = Object.fromEntries(['planned_last_day', 'keep_data_until', 'data_reviewed_on', 'updated_at', 'updated_by', 'dates_key', 'left_by_run', 'contract_entered', 'probation_entered'].map((f) => [`hr_employee.${f}`, { readable: false, editable: true }]));
 
 /**
  * What the rules keep on a bank account for themselves. Nobody is sent it but the administrator, who reads every field.

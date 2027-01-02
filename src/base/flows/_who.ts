@@ -18,14 +18,18 @@ const held = (employee: string) => [
   { $or: [{ organization_id: null }, { organization_id: raw(`${employee}.organization_id`) }] },
 ];
 
-/** **HR** is whoever holds the HR position now, or has its permission set directly. */
-export const findHr = (employee: string) => [
+/**
+ * **HR** is whoever holds the HR position now, or has its permission set directly. Somebody
+ * who has the set by a position that the customer made is not found: what a position hands
+ * out is metadata, which no flow can read.
+ */
+export const findHr = (employee: string, step = 'get_hr') => [
   {
-    id: 'get_hr', type: 'get_record', label: 'Find HR',
+    id: step, type: 'get_record', label: 'Find HR',
     config: { objectName: 'sys_user_position', filter: { position: 'hr_specialist', $and: held(employee) }, limit: 200, outputVariable: 'hr' },
   },
   {
-    id: 'get_hr_sets', type: 'get_record', label: 'Find HR by Permission Set',
+    id: `${step}_sets`, type: 'get_record', label: 'Find HR by Permission Set',
     config: { objectName: 'sys_user_permission_set', filter: { permission_set: 'hr_specialist', $and: held(employee) }, limit: 200, outputVariable: 'hr_sets' },
   },
 ];
@@ -81,8 +85,11 @@ export const otherwise = (source: string, target: string, label: string) => ({ i
 
 export const NIGHTLY = { id: 'start', type: 'start', label: 'Start (every night)', config: { schedule: { type: 'cron', expression: '0 20 * * *', timezone: 'UTC' } } };
 
-/** For each record that `find` put into `vars.LIST`: these steps, and one that fails is left for the next night. They end at `done`. */
-export const eachOne = (id: string, list: string, label: string, nodes: unknown[], edges: unknown[]) => ({
+/**
+ * For each record that `find` put into `vars.LIST`: these steps, and one that fails is left for the
+ * next night. They end at `ID_done`. `failed` are steps for one that failed, and end at `ID_refused`.
+ */
+export const eachOne = (id: string, list: string, label: string, nodes: unknown[], edges: unknown[], failed: { nodes: unknown[]; edges: unknown[] } = { nodes: [], edges: [] }) => ({
   id, type: 'loop', label,
   config: {
     collection: raw(`vars.${list}`), iteratorVariable: 'employee',
@@ -90,8 +97,8 @@ export const eachOne = (id: string, list: string, label: string, nodes: unknown[
       nodes: [{
         id: `${id}_one`, type: 'try_catch', label: 'One Employee',
         config: {
-          try: { nodes: [...nodes, { id: 'done', type: 'assignment', label: 'Done', config: { assignments: { checked: true } } }], edges },
-          catch: { nodes: [{ id: 'refused', type: 'assignment', label: 'Left for the Next Night', config: { assignments: { checked: false } } }], edges: [] },
+          try: { nodes: [...nodes, { id: `${id}_done`, type: 'assignment', label: 'Done', config: { assignments: { checked: true } } }], edges },
+          catch: { nodes: [...failed.nodes, { id: `${id}_refused`, type: 'assignment', label: 'Left for the Next Night', config: { assignments: { checked: false } } }], edges: failed.edges },
         },
       }],
       edges: [],

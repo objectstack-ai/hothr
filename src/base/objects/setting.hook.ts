@@ -48,9 +48,11 @@ const settingRules: Hook = {
     const api = ctx.api as HookApi | undefined;
     if (person && !admin && !((ctx.session?.positions ?? []) as string[]).includes('hr_specialist')) {
       const now = new Date().toISOString();
-      // HR by the permission set, given to them directly.
+      const organization = (ctx.previous as { organization_id?: unknown } | undefined)?.organization_id ?? ctx.session?.organizationId ?? null;
+      // HR by the permission set, given to them directly, in this organization. One that a position of the
+      // customer hands out is not found: what a position hands out is metadata, which no hook can read.
       const given = await api?.object('sys_user_permission_set').findOne({
-        where: { user_id: String(ctx.user?.id), permission_set: 'hr_specialist', $and: [{ $or: [{ valid_until: null }, { valid_until: { $gt: now } }] }, { $or: [{ valid_from: null }, { valid_from: { $lte: now } }] }] },
+        where: { user_id: String(ctx.user?.id), permission_set: 'hr_specialist', $and: [{ $or: [{ valid_until: null }, { valid_until: { $gt: now } }] }, { $or: [{ valid_from: null }, { valid_from: { $lte: now } }] }, { $or: [{ organization_id: null }, { organization_id: organization }] }] },
         fields: ['id'],
       });
       if (!given) throw refuse('Only HR or an administrator changes the HR settings.', 'FORBIDDEN', 403, 'keepers_only');

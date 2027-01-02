@@ -113,7 +113,7 @@ it('the settings: 60, 30 and 24', async () => {
 });
 
 it('1: the contract of Li is told in the run of 15 January to Dana and Mark alone; 10: Tom gets his date', async () => {
-  expect(await night('2027-01-15')).toEqual(['Dana: The contract of Li ends on February 12, 2027', 'Mark: The contract of Li ends on February 12, 2027']);
+  expect(await night('2027-01-15')).toEqual(['Dana: End of the contract of Li: February 12, 2027', 'Mark: End of the contract of Li: February 12, 2027']);
   expect(date((await stored('Tom')).keep_data_until)).toBe('2028-10-31');
   expect(await night('2027-01-16'), 'once').toEqual([]);
 });
@@ -123,7 +123,7 @@ it('3: the planned last day of Li: Dana reads the name of Ana at once, and nobod
   await ok('Dana', 'PATCH', `${EMPLOYEE}/${record.Li}`, { planned_last_day: '2027-02-12' });
   expect(await told()).toEqual(['Dana: Li leaves: who takes over their people?']);
   const [notice] = await verify.rows('sys_inbox_message', { title: 'Li leaves: who takes over their people?' });
-  expect(JSON.stringify(notice)).toMatch(/Last day: February 12, 2027\. Report to them: –\. They file expenses for: Ana\./);
+  expect(JSON.stringify(notice)).toMatch(/The planned last day is on the employee record\. Report to them: –\. They file expenses for: Ana\./);
   // That they find it nowhere else is in `./employee-dates-rights.test.ts`.
   for (const name of ['Li', 'Mark', 'Omar', 'Ruth']) expect(JSON.stringify((await call(name, 'GET', `${EMPLOYEE}/${record.Li}`)).body), name).not.toMatch(/planned_last_day|updated_/);
   expect(await list('Dana', 'leaving')).toEqual(['Li']);
@@ -133,7 +133,7 @@ it('11: Ana leaves a month after her contract ends, so its notice of 30 January 
   await ok('Dana', 'PATCH', `${EMPLOYEE}/${record.Ana}`, { planned_last_day: '2027-04-30' });
   expect(await told(), 'nobody depends on Ana').toEqual([]);
   expect(await night('2027-01-29')).toEqual([]);
-  expect(await night('2027-01-30')).toEqual(['Dana: The contract of Ana ends on March 31, 2027', 'Mark: The contract of Ana ends on March 31, 2027']);
+  expect(await night('2027-01-30')).toEqual(['Dana: End of the contract of Ana: March 31, 2027', 'Mark: End of the contract of Ana: March 31, 2027']);
 });
 
 it('3: the administrator hears of Ana on 5 February, and nobody a second time of the contract of Li', async () => {
@@ -164,10 +164,11 @@ it('7: in the run of 27 February Li is Left, and the headcount of Dana goes from
 it('1: the contract of Sam is told on 1 May, and the probation of Nora on 1 and 24 July', async () => {
   await ok('Dana', 'PATCH', `${EMPLOYEE}/${record.Ana}`, { planned_last_day: null });
   const both = (title: string) => [`Dana: ${title}`, `Mark: ${title}`];
-  expect(await night('2027-04-30')).toEqual([]);
-  expect(await night('2027-05-01')).toEqual(both('The contract of Sam ends on June 30, 2027'));
-  expect(await night('2027-06-30'), 'the second one, as no run was called on 23 June').toEqual(both('The contract of Sam ends on June 30, 2027'));
-  const nora = both('The probation of Nora ends on July 31, 2027');
+  // Her contract ended while it was decided that she leaves; it is no longer, so the end is told now.
+  expect(await night('2027-04-30')).toEqual(both('End of the contract of Ana: March 31, 2027'));
+  expect(await night('2027-05-01')).toEqual(both('End of the contract of Sam: June 30, 2027'));
+  expect(await night('2027-06-30'), 'the second one, as no run was called on 23 June').toEqual(both('End of the contract of Sam: June 30, 2027'));
+  const nora = both('End of the probation of Nora: July 31, 2027');
   expect(await night('2027-07-01')).toEqual(nora);
   expect(await night('2027-07-23')).toEqual([]);
   expect(await night('2027-07-24')).toEqual(nora);

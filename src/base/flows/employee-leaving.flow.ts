@@ -1,7 +1,7 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import type * as Automation from '@objectstack/spec/automation';
-import { chain, day, raw } from './_who';
+import { chain, raw } from './_who';
 
 const ENTERED = `(record.status == "active" && record.planned_last_day != null && (previous == null || previous.planned_last_day == null || isoDate(date(record.planned_last_day)) != isoDate(date(previous.planned_last_day))))`;
 const LEFT = `(record.status == "left" && previous != null && previous.status == "active")`;
@@ -33,7 +33,6 @@ export const EmployeeLeavingFlow: Automation.Flow = {
         flowName: 'employee_dependents_notice',
         input: {
           employee_id: raw('record.id'),
-          day: raw(`record.status == "left" ? ${day('record.last_day').source} : ${day('record.planned_last_day').source}`),
           // Who entered a planned day before told HR then.
           to_hr: raw('record.status == "active" || previous.planned_last_day == null'),
           to_admins: raw('record.status == "left"'),

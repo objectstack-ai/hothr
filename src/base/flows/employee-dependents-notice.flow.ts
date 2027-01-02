@@ -1,7 +1,7 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import type * as Automation from '@objectstack/spec/automation';
-import { ADMINISTRATORS, HR, chain, day, findAdministrators, findHr, findReachable, idsOf, otherwise, raw, when } from './_who';
+import { ADMINISTRATORS, HR, chain, findAdministrators, findHr, findReachable, idsOf, otherwise, raw, when } from './_who';
 
 /** Somebody who is HR as well reads it once. */
 const TOLD_ADMINISTRATORS = 'vars.admin_people.map(p, p.id).filter(u, !(vars.to_hr && u in vars.hr_people.map(p, p.id)))';
@@ -15,7 +15,9 @@ const TOLD_ADMINISTRATORS = 'vars.admin_people.map(p, p.id).filter(u, !(vars.to_
  * flow of its own so that both share one memory of which date the administrators were
  * told: the platform keeps that for each step, 90 days long.
  *
- * ⛔ It names the planned last day, so it goes to nobody but HR and administrators.
+ * ⛔ It goes to nobody but HR and administrators, and does not name the planned last day: an
+ * administrator of the organization, and whoever reads everything by a set of the platform, can
+ * read the platform's log of notices and runs. The link to the record leads to the day.
  */
 export const EmployeeDependentsNoticeFlow: Automation.Flow = {
   name: 'employee_dependents_notice',
@@ -26,7 +28,6 @@ export const EmployeeDependentsNoticeFlow: Automation.Flow = {
   runAs: 'system',
   variables: [
     { name: 'employee_id', type: 'text', isInput: true },
-    { name: 'day', type: 'text', isInput: true },
     { name: 'to_hr', type: 'boolean', isInput: true },
     { name: 'to_admins', type: 'boolean', isInput: true },
   ],
@@ -49,7 +50,7 @@ export const EmployeeDependentsNoticeFlow: Automation.Flow = {
     { id: 'check_admins', type: 'decision', label: 'Administrators?' },
     {
       id: 'tell_admins', type: 'notify', label: 'Tell the Administrators',
-      config: { recipients: [raw(TOLD_ADMINISTRATORS)], dedupKey: '{{ employee_id }} {{ day }}', ...notice() },
+      config: { recipients: [raw(TOLD_ADMINISTRATORS)], dedupKey: '{{ employee.id }} {{ employee.dates_key }}', ...notice() },
     },
     { id: 'end', type: 'end', label: 'End' },
   ] as Automation.Flow['nodes'],
@@ -75,6 +76,6 @@ function notice() {
   return {
     template: 'hr_employee_dependents',
     sourceObject: 'hr_employee', sourceId: raw('vars.employee_id'),
-    templateData: { employee: raw('vars.employee.name'), day: day('vars.day'), reports: names('reports'), filed: names('filed') },
+    templateData: { employee: raw('vars.employee.name'), reports: names('reports'), filed: names('filed') },
   };
 }

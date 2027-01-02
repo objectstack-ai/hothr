@@ -171,6 +171,25 @@ describe('who keeps the amount', () => {
     await verify.seed('sys_user_permission_set', [{ user_id: ended.id, permission_set: 'hr_specialist', valid_until: '2026-01-01T00:00:00.000Z' }]);
     expect((await call(ended.token, 'GET', `/data/${SETTING}/${id}`)).status).toBeGreaterThanOrEqual(403);
     expect((await call(ended.token, 'PATCH', `/data/${SETTING}/${id}`, { keep_data_months: 1 })).status).toBeGreaterThanOrEqual(403);
+    await verify.kernel.getService<Rec>('metadata').register('permission', 'acme_keeps_settings', {
+      name: 'acme_keeps_settings', label: 'Keeps Settings', objects: { [SETTING]: { allowRead: true, allowCreate: true, allowEdit: true, viewAllRecords: true, modifyAllRecords: true } },
+      rowLevelSecurity: [{ name: 'acme_all', label: 'All', object: SETTING, operation: 'all', using: '1 == 1' }],
+    });
+    // The rule itself, should another set let them in: HR by its set, in force and in this organization.
+    const other = (await verify.rows(SETTING, { organization_id: 'org_of_another_company' }))[0]!.id;
+    for (const [name, limit, answer] of [['rule-ended', { valid_until: '2026-01-01T00:00:00.000Z' }, 403], ['rule-later', { valid_from: '2039-01-01T00:00:00.000Z' }, 403], ['rule-abroad', { organization_id: 'org_of_another_company' }, 403], ['rule-here', { organization_id: tenantId }, 200]] as const) {
+      const one = await signUpPerson(verify, `${name}@finance-amount.test`, { name, positions: ['hr_employee'] });
+      await verify.seed('sys_user_permission_set', [{ user_id: one.id, permission_set: 'acme_keeps_settings' }, { user_id: one.id, permission_set: 'hr_specialist', ...limit }]);
+      const changed = await call(one.token, 'PATCH', `/data/${SETTING}/${id}`, { keep_data_months: 24 });
+      expect(changed.status, `${name} ${JSON.stringify(changed.body)}`).toBe(answer);
+      if (answer === 403) expect(changed.body.userMessage ?? changed.body.error, name).toBe('Only HR or an administrator changes the HR settings.');
+    }
+    // HR reads and changes those of their own company alone.
+    for (const { token } of [who.hr, bySet]) {
+      expect((await call(token, 'GET', `/data/${SETTING}`)).body.records.map((r: Rec) => r.id)).toEqual([id]);
+      expect((await call(token, 'GET', `/data/${SETTING}/${other}`)).status).toBe(404);
+      expect((await call(token, 'PATCH', `/data/${SETTING}/${other}`, { keep_data_months: 1 })).status).toBeGreaterThanOrEqual(403);
+    }
   });
 
   it('nobody else reads or changes it', async () => {

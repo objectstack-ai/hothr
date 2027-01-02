@@ -91,8 +91,16 @@ test('many runs, one after the other and over each other, tell each person once'
   const id = await employee({ contract_end_date: day(20), probation_end_date: day(5) });
   const left = await employee({ planned_last_day: day(-1) });
   await wait(6000);
-  for (const title of ['The contract of %', 'The probation of %']) expect((await notices(id, title)).map((n) => n.user_id).sort(), title).toEqual([hr.id, hr2.id].sort());
+  for (const title of ['End of the contract of %', 'End of the probation of %']) expect((await notices(id, title)).map((n) => n.user_id).sort(), title).toEqual([hr.id, hr2.id].sort());
   expect((await notices(left, '% has left')).map((n) => n.user_id).sort()).toEqual([hr.id, hr2.id].sort());
+});
+
+test('a run that stopped between Left and the notice: HR hears it from the next one, once', async () => {
+  const id = await employee({ status: 'left', last_day: day(-1) });
+  // As such a run leaves the record behind.
+  await app.database.query(`update hr_employee set left_by_run = '${day(0)}' where id = '${id}'`);
+  await wait(6000);
+  expect((await notices(id, '% has left')).map((n) => n.user_id).sort()).toEqual([hr.id, hr2.id].sort());
 });
 
 test('HR saves the old amount while an administrator changes it: the new amount stands', async () => {

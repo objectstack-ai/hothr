@@ -2,7 +2,7 @@
 
 import { cel } from '@objectstack/spec';
 import type * as Automation from '@objectstack/spec/automation';
-import { HR, NIGHTLY, SOMEBODY, chain, day, eachOne, findHr, findReachable, idsOf, inDays, otherwise, raw, when } from './_who';
+import { HR, NIGHTLY, SOMEBODY, chain, eachOne, findHr, findReachable, idsOf, inDays, otherwise, raw, when } from './_who';
 
 /**
  * How long the data of people who left are kept (docs/phases/06/design.md): who left and
@@ -32,8 +32,8 @@ export const EmployeeKeepDataNightlyFlow: Automation.Flow = {
     ], [
       ...chain('get_setting', 'check_months'),
       when('check_months', 'fill', 'Yes', 'vars.setting != null && vars.setting.keep_data_months != null'),
-      otherwise('check_months', 'done', 'No'),
-      ...chain('fill', 'done'),
+      otherwise('check_months', 'each_done', 'No'),
+      ...chain('fill', 'each_done'),
     ]),
     { id: 'end', type: 'end', label: 'End' },
   ] as Automation.Flow['nodes'],
@@ -56,7 +56,7 @@ export const EmployeeDataReviewNoticeFlow: Automation.Flow = {
     NIGHTLY,
     {
       id: 'get_over', type: 'get_record', label: 'Find Whose Day Is Over',
-      config: { objectName: 'hr_employee', filter: { status: 'left', keep_data_until: { $lt: inDays(0) }, data_reviewed_on: null }, fields: ['id', 'name', 'keep_data_until', 'organization_id'], limit: 100_000, outputVariable: 'over' },
+      config: { objectName: 'hr_employee', filter: { status: 'left', keep_data_until: { $lt: inDays(0) }, data_reviewed_on: null }, fields: ['id', 'name', 'dates_key', 'organization_id'], limit: 100_000, outputVariable: 'over' },
     },
     eachOne('each', 'over', 'Each of Them', [
       ...findHr('employee'),
@@ -66,15 +66,15 @@ export const EmployeeDataReviewNoticeFlow: Automation.Flow = {
         id: 'tell', type: 'notify', label: 'Tell HR',
         config: {
           recipients: [idsOf()], template: 'hr_employee_data_review', sourceObject: 'hr_employee', sourceId: cel`employee.id`,
-          dedupKey: '{{ employee.id }} {{ employee.keep_data_until | date:iso }}',
-          templateData: { employee: cel`employee.name`, day: day('employee.keep_data_until') },
+          dedupKey: '{{ employee.id }} {{ employee.dates_key }}',
+          templateData: { employee: cel`employee.name` },
         },
       },
     ], [
       ...chain('get_hr', 'get_hr_sets', 'get_people', 'check_hr'),
       when('check_hr', 'tell', 'Yes', SOMEBODY),
-      otherwise('check_hr', 'done', 'Nobody'),
-      ...chain('tell', 'done'),
+      otherwise('check_hr', 'each_done', 'Nobody'),
+      ...chain('tell', 'each_done'),
     ]),
     { id: 'end', type: 'end', label: 'End' },
   ] as Automation.Flow['nodes'],

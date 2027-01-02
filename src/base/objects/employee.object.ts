@@ -145,6 +145,17 @@ export const Employee = ObjectSchema.create({
       visibleWhen: P`has(record.status) && record.status == "left"`,
       description: 'The day on which HR deleted what need not be kept any longer.',
     }),
+
+    // Written by the system alone, for `../flows/`. Hidden, read-only and system together keep them
+    // out of the history, and `../security/permission-sets.ts` from everybody but HR and administrators.
+    // Another value for another planned day, or another Keep Data Until: what a notice was sent for,
+    // in place of the day, which the platform's log of notices would otherwise keep.
+    dates_key: Field.text({ label: 'Dates Key', system: true, readonly: true, hidden: true, maxLength: 40 }),
+    // The day on which the nightly run made them Left.
+    left_by_run: Field.date({ label: 'Left by the Nightly Run On', system: true, readonly: true, hidden: true }),
+    // The day on which the date was entered: one entered late is told all the same.
+    contract_entered: Field.date({ label: 'Contract End Entered On', system: true, readonly: true, hidden: true }),
+    probation_entered: Field.date({ label: 'Probation End Entered On', system: true, readonly: true, hidden: true }),
   },
 
   validations: [
@@ -162,20 +173,8 @@ export const Employee = ObjectSchema.create({
       message: 'Contract Ends On must be on or after Joined On.',
       condition: P`has(record.contract_end_date) && record.contract_end_date != null && has(record.hire_date) && record.hire_date != null && record.contract_end_date < record.hire_date`,
     },
-    {
-      name: 'employee_probation_end_after_joining',
-      type: 'script',
-      severity: 'error',
-      message: 'Probation Ends On must be on or after Joined On.',
-      condition: P`has(record.probation_end_date) && record.probation_end_date != null && has(record.hire_date) && record.hire_date != null && record.probation_end_date < record.hire_date`,
-    },
-    {
-      name: 'employee_planned_last_day_after_joining',
-      type: 'script',
-      severity: 'error',
-      message: 'Planned Last Day must be on or after Joined On.',
-      condition: P`has(record.planned_last_day) && record.planned_last_day != null && has(record.hire_date) && record.hire_date != null && record.planned_last_day < record.hire_date`,
-    },
+    // Those of the probation and the planned last day are in `./employee_dates.hook.ts`: a rule here
+    // answers everybody who may edit, and so would tell a date to who may not read it.
   ],
 
   indexes: [
@@ -187,7 +186,7 @@ export const Employee = ObjectSchema.create({
   ],
 
   // No comments: the person, their manager and finance would read what HR writes.
-  // PLATFORM-GAP objectstack-ai/objectstack, not filed yet: the search over everything sorts each
+  // PLATFORM-GAP objectstack-ai/objectstack#48421: the search over everything sorts each
   // object by Updated At, and stops as a whole, for every object, when its reader may not read
   // that field here. So employees are not in it; the search of each list still finds them.
   enable: { trackHistory: true, files: false, feeds: false, apiEnabled: true, searchable: false },

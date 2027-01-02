@@ -6,15 +6,16 @@ import { HR, NIGHTLY, SOMEBODY, chain, day, eachOne, findFinance, findHr, findRe
 /**
  * The notices before a contract or a probation ends (docs/phases/06/design.md): to HR and
  * the manager, the first so many days before as HR Settings say, the second seven days
- * before. Each is sent once for a date, which `dedupKey` remembers for 90 days; no
- * notice goes out earlier than that before its date.
+ * before. Each is sent once for a date, which `dedupKey` remembers for 90 days. So no
+ * notice goes out earlier than that before its date, or later than 60 days after the date
+ * or the day on which it was entered.
  *
  * - None when the planned last day is not after the date: it is decided.
  * - Nor when somebody is in finance and is the manager: they may not read the date.
- * - A date that was entered on its last day is still told, in the next run, by which time
- *   it may be over. An older one is not: Contracts Ending lists it.
+ * - A date that was entered late is told in the next run, however late, and once.
+ * - ⛔ The run writes nothing on the record: that would show in a history that finance reads.
  */
-const notice = (kind: 'contract' | 'probation', label: string, description: string, field: string, days: string, usual: number): Automation.Flow => {
+const notice = (kind: 'contract' | 'probation', label: string, description: string, field: string, entered: string, days: string, usual: number): Automation.Flow => {
   const ENDS = `employee.${field}`;
   const LEFT_DAYS = `daysBetween(today(), date(${ENDS}))`;
   const FIRST = `(vars.setting == null || vars.setting.${days} == null ? ${usual} : int(vars.setting.${days}))`;
@@ -31,7 +32,7 @@ const notice = (kind: 'contract' | 'probation', label: string, description: stri
       {
         id: 'get_ending', type: 'get_record', label: 'Find Whose Date Is Near',
         config: {
-          objectName: 'hr_employee', filter: { status: 'active', [field]: { $gte: inDays(-1), $lte: inDays(90) } },
+          objectName: 'hr_employee', filter: { status: 'active', [field]: { $lte: inDays(90) }, $or: [{ [field]: { $gte: inDays(-60) } }, { [entered]: { $gte: inDays(-60) } }] },
           fields: ['id', 'name', 'manager', 'planned_last_day', field, 'organization_id'], limit: 100_000, outputVariable: 'ending',
         },
       },
@@ -54,11 +55,11 @@ const notice = (kind: 'contract' | 'probation', label: string, description: stri
       ], [
         ...chain('get_setting', 'check_due'),
         when('check_due', 'get_hr', 'Yes', `(${LEFT_DAYS} <= 7 || ${LEFT_DAYS} <= ${FIRST}) && (employee.planned_last_day == null || isoDate(date(employee.planned_last_day)) > isoDate(date(${ENDS})))`),
-        otherwise('check_due', 'done', 'No'),
+        otherwise('check_due', 'each_done', 'No'),
         ...chain('get_hr', 'get_hr_sets', 'get_finance', 'get_finance_sets', 'get_people', 'check_people'),
         when('check_people', 'which', 'Yes', SOMEBODY),
-        otherwise('check_people', 'done', 'Nobody'),
-        ...chain('which', 'tell', 'done'),
+        otherwise('check_people', 'each_done', 'Nobody'),
+        ...chain('which', 'tell', 'each_done'),
       ]),
       { id: 'end', type: 'end', label: 'End' },
     ] as Automation.Flow['nodes'],
@@ -68,9 +69,9 @@ const notice = (kind: 'contract' | 'probation', label: string, description: stri
 
 export const ContractEndsNoticeFlow = notice(
   'contract', 'Nightly: Contracts That End', 'Each night, tell HR and the manager once in good time, and once seven days before, that a contract ends.',
-  'contract_end_date', 'contract_notice_days', 60,
+  'contract_end_date', 'contract_entered', 'contract_notice_days', 60,
 );
 export const ProbationEndsNoticeFlow = notice(
   'probation', 'Nightly: Probations That End', 'Each night, tell HR and the manager once in good time, and once seven days before, that a probation ends.',
-  'probation_end_date', 'probation_notice_days', 30,
+  'probation_end_date', 'probation_entered', 'probation_notice_days', 30,
 );

@@ -81,6 +81,10 @@ const night = async (on = today): Promise<void> => {
     expect(run.success, JSON.stringify([name, run])).toBe(true);
   }
 };
+/** The platform's nightly cleaning takes notices older than 90 days, and with them its memory. */
+const forget = async (olderThan: number): Promise<void> => {
+  for (const old of await verify.rows('sys_notification', {})) if (Date.parse(String(old.created_at)) < olderThan) await verify.kernel.getService<Rec>('objectql').delete('sys_notification', { where: { id: old.id }, context: { isSystem: true } });
+};
 const body = async (title: string): Promise<string> => JSON.stringify((await verify.rows('sys_inbox_message', { title })).at(-1));
 
 beforeAll(async () => {
@@ -98,7 +102,7 @@ beforeAll(async () => {
 beforeEach(() => goTo(plus(1)));
 afterAll(() => { vi.useRealTimers(); });
 
-const ends = (who: string, what: 'contract' | 'probation', name: string, on: string) => `${who}: The ${what} of ${name} ends on ${long(on)}`;
+const ends = (who: string, what: 'contract' | 'probation', name: string, on: string) => `${who}: End of the ${what} of ${name}: ${long(on)}`;
 
 describe.each([['contract', 'contract_end_date', 'contract_notice_days', 60], ['probation', 'probation_end_date', 'probation_notice_days', 30]] as const)('the notices before a %s ends', (what, field, days, usual) => {
   const both = (name: string, on: string) => [ends('Boss', what, name, on), ends('Hr', what, name, on)];
@@ -138,25 +142,43 @@ describe.each([['contract', 'contract_end_date', 'contract_notice_days', 60], ['
     expect(await told(name)).toEqual([]);
   });
 
+  it('a date that was entered late is told in the next run, however late, and once', async () => {
+    const name = `Late ${what}`;
+    const id = await employee(name, { manager: who.Boss!.id, [field]: plus(-400) });
+    const late = plus(-400);
+    await night();
+    expect(await told(name)).toEqual(both(name, late));
+    for (const days of [1, 58, 32]) {
+      await night(plus(days));
+      // The platform forgets a notice after 90 days.
+      await forget(Date.now() - 90 * DAY);
+      await night();
+      expect(await told(name), `${days} days more`).toEqual([]);
+    }
+    await change(id, { [field]: plus(-3) });
+    await night();
+    expect(await told(name), 'another date').toEqual(both(name, plus(-3)));
+  });
+
   it('the company sets the days; 0 leaves the second, and empty counts as the usual', async () => {
     await set({ [days]: 10 });
     const id = await employee(`Days ${what}`, { manager: who.Boss!.id, [field]: plus(11) });
     await night();
-    expect(await told('Days')).toEqual([]);
+    expect(await told(`Days ${what}`)).toEqual([]);
     await change(id, { [field]: plus(10) });
     await night();
-    expect(await told('Days')).toHaveLength(2);
+    expect(await told(`Days ${what}`)).toHaveLength(2);
     await set({ [days]: 0 });
     await change(id, { [field]: plus(8) });
     await night();
-    expect(await told('Days')).toEqual([]);
+    expect(await told(`Days ${what}`)).toEqual([]);
     await change(id, { [field]: plus(7) });
     await night();
-    expect(await told('Days')).toHaveLength(2);
+    expect(await told(`Days ${what}`)).toHaveLength(2);
     await set({ [days]: null });
     await change(id, { [field]: plus(usual) });
     await night();
-    expect(await told('Days')).toHaveLength(2);
+    expect(await told(`Days ${what}`)).toHaveLength(2);
     await set({ [days]: usual });
   });
 
@@ -189,7 +211,7 @@ describe.each([['contract', 'contract_end_date', 'contract_notice_days', 60], ['
   it('nothing for somebody who has left', async () => {
     await employee(`Gone ${what}`, { manager: who.Boss!.id, [field]: plus(5), status: 'left', last_day: plus(-1) });
     await night();
-    expect(await told(`The ${what} of Gone`)).toEqual([]);
+    expect(await told(`of Gone ${what}`)).toEqual([]);
   });
 });
 
@@ -220,7 +242,7 @@ describe('who is HR and who an administrator, at that moment', () => {
     const now = ['Hr', 'NowPosition', 'NowSet'];
     expect(await told('Chief leaves')).toEqual(now.map((name) => `${name}: Chief leaves: who takes over their people?`));
     await night();
-    expect(await told('Everybody ends')).toEqual(['Chief', ...now].map((name) => ends(name, 'contract', 'Everybody', plus(20))));
+    expect(await told('of Everybody')).toEqual(['Chief', ...now].map((name) => ends(name, 'contract', 'Everybody', plus(20))));
     expect(await told('Chief has left')).toEqual(now.map((name) => `${name}: Chief has left`));
     expect(await told('the data of Old')).toEqual(now.map((name) => `${name}: The time to keep the data of Old is over`));
     expect(await told('Chief leaves')).toEqual(['Admin: Chief leaves: who takes over their people?']);
@@ -268,7 +290,7 @@ describe('who depends on somebody who leaves', () => {
     await change(lead, { planned_last_day: plus(30) });
     expect(await told('Lead leaves')).toEqual([`Hr: ${title('Lead')}`]);
     const text = await body(title('Lead'));
-    expect(text).toContain(`Last day: ${long(plus(30))}. Report to them: Reports One, Reports Two. They file expenses for: Filed One.`);
+    expect(text).toContain(`The planned last day is on the employee record. Report to them: Reports One, Reports Two. They file expenses for: Filed One.`);
     await change(lead, { job_title: 'Lead of all' });
     await change(lead, { planned_last_day: plus(30) });
     expect(await told('Lead leaves'), 'saved again with the same day').toEqual([]);
@@ -297,6 +319,47 @@ describe('who depends on somebody who leaves', () => {
     expect(await told('Lead leaves')).toEqual([`Admin: ${title('Lead')}`, `Hr: ${title('Lead')}`]);
     await night(plus(1));
     expect(await told('Lead')).toEqual([]);
+  });
+
+  it('set to Left by hand with a planned day: HR heard of it then, and the administrators hear it now', async () => {
+    await person('Planned');
+    const planned = await employee('Planned', { user: who.Planned!.id, planned_last_day: plus(30) });
+    await employee('Report of Planned', { manager: who.Planned!.id });
+    await told('Planned');
+    await change(planned, { status: 'left', last_day: plus(-1) });
+    expect(await told('Planned leaves')).toEqual([`Admin: ${title('Planned')}`]);
+  });
+
+  it('an administrator who is HR too reads it once', async () => {
+    await person('Both', ['hr_employee', 'hr_specialist'], ['admin_full_access']);
+    await person('Quits');
+    const quits = await employee('Quits', { user: who.Quits!.id });
+    await employee('Report of Quits', { manager: who.Quits!.id });
+    await change(quits, { status: 'left', last_day: today });
+    expect(await told('Quits leaves')).toEqual(['Admin', 'Both', 'Hr'].map((name) => `${name}: ${title('Quits')}`));
+    for (const object of ['sys_user_position', 'sys_user_permission_set']) for (const row of await verify.rows(object, { user_id: who.Both!.id })) await systemUpdate(verify, object, { id: row.id, valid_until: `${today}T00:00:00.000Z` });
+  });
+
+  it('nobody depends on themselves, also who is their own manager', async () => {
+    await person('Own');
+    await systemUpdate(verify, 'sys_user', { id: who.Own!.id, manager_id: who.Own!.id });
+    const own = await employee('Own', { user: who.Own!.id });
+    expect((await verify.rows('hr_employee', { id: own }))[0]!.manager).toBe(who.Own!.id);
+    await change(own, { planned_last_day: plus(3) });
+    expect(await told('Own leaves')).toEqual([]);
+  });
+
+  it('a day that is moved away and back is told both times', async () => {
+    await person('Back');
+    const back = await employee('Back And Forth', { user: who.Back!.id, planned_last_day: plus(5) });
+    await employee('Report of Back', { manager: who.Back!.id });
+    await change(back, { planned_last_day: plus(7) });
+    await change(back, { planned_last_day: plus(5) });
+    await night();
+    expect(await told('Back And Forth leaves')).toEqual([`Admin: ${title('Back And Forth')}`, `Hr: ${title('Back And Forth')}`, `Hr: ${title('Back And Forth')}`]);
+    for (const days of [6, 5]) await change(back, { planned_last_day: plus(days) });
+    await night();
+    expect(await told('Back And Forth leaves')).toEqual([`Admin: ${title('Back And Forth')}`, `Hr: ${title('Back And Forth')}`, `Hr: ${title('Back And Forth')}`]);
   });
 
   it('without anybody, or without an account, there is no notice', async () => {
@@ -345,8 +408,12 @@ describe('the day is over', () => {
     const [bad, good] = [await employee('Bad', { planned_last_day: plus(-1) }), await employee('Good', { planned_last_day: plus(-1) })];
     expect(await failing('hr_employee', 'beforeUpdate', (input) => input.id === bad, () => night())).toBeGreaterThan(0);
     expect([(await dates(bad)).status, (await dates(good)).status]).toEqual(['active', 'left']);
+    const stuck = 'Hr: Bad could not be set to Left';
+    expect(await told('Bad')).toEqual([stuck]);
+    for (let i = 0; i < 2; i += 1) { await failing('hr_employee', 'beforeUpdate', (input) => input.id === bad, () => night(plus(1))); expect(await told('Bad'), `night ${i + 2}`).toEqual([]); }
     await night(plus(1));
-    expect(await dates(bad), 'the next night').toMatchObject({ status: 'left', last: plus(-2) });
+    expect(await dates(bad), 'once it can').toMatchObject({ status: 'left', last: plus(-4) });
+    expect(await told('Bad has')).toEqual(['Hr: Bad has left']);
   });
 
   it('a notice that cannot be sent keeps nobody Active', async () => {
@@ -355,8 +422,15 @@ describe('the day is over', () => {
     await employee('Report of Unsent', { manager: who.Unsent!.id });
     await told('Unsent leaves');
     expect(await failing('sys_notification', 'beforeInsert', () => true, () => night())).toBeGreaterThan(0);
-    expect(await told('Unsent leaves')).toEqual([]);
+    expect(await told('Unsent')).toEqual([]);
     expect((await dates(id)).status).toBe('left');
+    // As after a server that stopped between the two: HR hears in the next run, and once.
+    await night(plus(1));
+    expect(await told('Unsent has')).toEqual(['Hr: Unsent has left']);
+    await night(plus(91));
+    await forget(Date.now() - 90 * DAY);
+    await night();
+    expect(await told('Unsent has')).toEqual([]);
   });
 
   it('HR sets Left by hand: the last day is the one they enter, and the planned day is emptied', async () => {
@@ -421,8 +495,7 @@ describe('how long data is kept', () => {
     expect(await told('the data of Done')).toEqual([]);
     await night(plus(95));
     expect(await told('the data of Open'), 'the platform still remembers').toEqual([]);
-    // Its nightly cleaning takes notices that are older than 90 days, and with them its memory.
-    for (const old of await verify.rows('sys_notification', {})) if (Date.parse(String(old.created_at)) < Date.now() - 90 * DAY) await verify.kernel.getService<Rec>('objectql').delete('sys_notification', { where: { id: old.id }, context: { isSystem: true } });
+    await forget(Date.now() - 90 * DAY);
     await night();
     expect(await told('the data of Open'), 'again after about three months').toEqual(['Hr: The time to keep the data of Open is over']);
     await change(open, { data_reviewed_on: today });
@@ -460,10 +533,21 @@ describe('coming back', () => {
 });
 
 it('the notices speak the language of their reader', () => {
-  const sent = ['hr_contract_ends', 'hr_probation_ends', 'hr_employee_left', 'hr_employee_dependents', 'hr_employee_data_review'];
+  const sent = ['hr_contract_ends', 'hr_probation_ends', 'hr_employee_left', 'hr_employee_not_left', 'hr_employee_dependents', 'hr_employee_data_review'];
   for (const name of sent) {
     const rows = verify.metadata.items<Rec>('email_template').filter((t) => t.name === name);
     expect(rows.map((t) => t.locale).sort(), name).toEqual(['en-US', 'es-ES', 'ja-JP', 'zh-CN']);
     for (const t of rows) expect(`${t.subject} ${t.bodyText}`, `${name} ${t.locale}`).toMatch(/\{\{employee\}\}/);
+  }
+});
+
+it('no stored notice about a leaving, or about data to review, holds a day', async () => {
+  const about = /hr_employee_(left|not_left|dependents|data_review)/;
+  const rows = [...(await verify.rows('sys_notification', {})), ...(await verify.rows('sys_notification_delivery', {}))].filter((r) => about.test(JSON.stringify(r)));
+  expect(rows.length).toBeGreaterThan(10);
+  for (const row of rows) {
+    // When the platform wrote the row is not what it says.
+    const said = JSON.stringify(Object.fromEntries(Object.entries(row).filter(([name]) => !/_at$/.test(name))));
+    expect(said).not.toMatch(/\d{4}-\d{2}-\d{2}|(January|February|March|April|May|June|July|August|September|October|November|December) \d/);
   }
 });

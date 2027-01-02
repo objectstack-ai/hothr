@@ -26,13 +26,14 @@ const SHOWN = /2031-07-23|2033-05-17|2033-06-19|planned_last_day|keep_data_until
 
 // An administrator of the organization alone reads no employee record at all, since phase 2.
 const READERS = ['hr', 'hr_by_set', 'admin'] as const;
-const OTHERS = ['org_admin', 'org_owner', 'li', 'manager', 'filer', 'finance', 'accountant', 'other', 'nobody', 'viewer', 'former_hr', 'delegate'] as const;
+const OTHERS = ['org_admin', 'org_owner', 'boss', 'li', 'manager', 'filer', 'finance', 'accountant', 'other', 'nobody', 'viewer', 'former_hr', 'delegate'] as const;
 type Name = (typeof READERS)[number] | (typeof OTHERS)[number];
 
 let verify: VerifyStack;
 const who = {} as Record<Name, Person & { key: string }>;
 let leaving: string;
 let worker: string;
+let boss: string;
 let gone: string;
 let request: string;
 
@@ -82,6 +83,7 @@ beforeAll(async () => {
   await person('li', ['hr_employee']);
   await person('manager', ['hr_employee']);
   await person('filer', ['hr_employee']);
+  await person('boss', ['hr_employee']);
   await person('finance', ['hr_employee', 'hr_finance_manager']);
   await person('accountant', ['hr_employee', 'hr_expense_accountant']);
   await person('other', ['hr_employee']);
@@ -96,8 +98,13 @@ beforeAll(async () => {
   const make = async (employee_number: string, name: string, more: Rec): Promise<string> => String((await ok('hr', 'POST', EMPLOYEE, { employee_number, name, hire_date: '2024-03-01', ...more })).id);
   await make('R0', 'Filer', { user: who.filer.id });
   leaving = await make('R1', 'Li Marked', { user: who.li.id });
+  boss = await make('R7', 'Boss Marked', { user: who.boss.id });
   worker = await make('R2', 'Ana Marked', { manager: who.manager.id, expense_filer: who.filer.id });
   gone = await make('R3', 'Tom Marked', { manager: who.manager.id, expense_filer: who.filer.id });
+  // Somebody depends on each of the two who leave, so that HR is sent a notice about them.
+  await make('R4', 'Bert Below', { manager: who.li.id });
+  await make('R5', 'Carl Below', { expense_filer: who.li.id });
+  await make('R6', 'Dora Below', { manager: who.boss.id });
   const type = (await ok('hr', 'GET', '/data/hr_leave_type?top=50')).records[0];
   request = String((await ok('li', 'POST', '/data/hr_leave_request', { leave_type: type.id, start_date: '2027-03-01', end_date: '2027-03-02' })).id);
   await settle();
@@ -117,6 +124,8 @@ describe('what HR enters is found nowhere', () => {
     for (const name of [...READERS, ...OTHERS]) seen[name] = await look(name);
     await ok('hr', 'PATCH', `${EMPLOYEE}/${leaving}`, { planned_last_day: MARK.planned_last_day });
     await ok('hr', 'PATCH', `${EMPLOYEE}/${worker}`, { planned_last_day: MARK.planned_last_day });
+    // And one whom HR sets to Left, of whom the administrators hear at once.
+    await ok('hr', 'PATCH', `${EMPLOYEE}/${boss}`, { planned_last_day: MARK.planned_last_day });
     await settle();
     for (const name of OTHERS) expect(await look(name), name).toEqual(seen[name]);
     for (const name of READERS) {
@@ -125,6 +134,19 @@ describe('what HR enters is found nowhere', () => {
       expect(now.record, name).not.toBe(seen[name]!.record);
       expect(now.ids.length, name).toBeGreaterThan(seen[name]!.ids.length);
     }
+  });
+
+  it('a nightly run that tells HR and the manager leaves no line in the history of the record', async () => {
+    const ends = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    const id = String((await ok('hr', 'POST', EMPLOYEE, { employee_number: 'R9', name: 'Ines Ending', manager: who.manager.id, hire_date: '2024-03-01', contract_end_date: ends, probation_end_date: ends })).id);
+    await settle();
+    const all = ['finance', 'accountant', 'viewer', 'manager', 'hr', 'admin'] as const;
+    const trail = async (as: Name) => (JSON.parse((await ask(as, 'GET', '/data/sys_activity?top=500')).text).records as Rec[]).filter((r) => r.record_id === id).map((r) => r.id).sort();
+    const before = await Promise.all(all.map(trail));
+    for (const flow of ['employee_contract_ends_notice', 'employee_probation_ends_notice']) expect((await verify.flows.run(flow, {}, { system: true })).success).toBe(true);
+    await expect.poll(async () => (await verify.rows('sys_inbox_message', { user_id: who.manager.id })).filter((m) => String(m.title).includes('Ines Ending')).length, { timeout: 5000 }).toBe(2);
+    await settle();
+    expect(await Promise.all(all.map(trail))).toEqual(before);
   });
 
   it('a change of it together with something that they read shows the other thing alone', async () => {
@@ -268,20 +290,63 @@ describe('the other doors', () => {
     for (const name of ['li', 'manager', 'filer', 'finance'] as const) expect((await ask(name, 'GET', '/search?q=Marked&limit=50')).text, name).not.toMatch(SHOWN);
   });
 
-  it('no history holds them: the activity, the audit log, the runs of the flows, the notices', async () => {
-    const trails = ['sys_activity', 'sys_audit_log', 'sys_automation_run', 'sys_notification', 'sys_notification_event', 'sys_notification_delivery', 'sys_notification_receipt', 'sys_inbox_message', 'sys_email', 'sys_job_run', 'sys_record_version'];
-    for (const object of trails) {
+  /** Whom the platform lets read its own log of notices and of the runs of flows. An app cannot narrow that. */
+  const LOG = ['org_admin', 'org_owner', 'viewer', 'delegate'] as const;
+  const LOGS = ['sys_notification', 'sys_notification_delivery', 'sys_automation_run'];
+  const TRAILS = [...LOGS, 'sys_activity', 'sys_audit_log', 'sys_notification_receipt', 'sys_inbox_message', 'sys_email'];
+
+  it('the log of notices and runs: who reads it finds no day there, and nobody else finds the notice or the run', async () => {
+    await ok('hr', 'PATCH', `${EMPLOYEE}/${boss}`, { status: 'left', last_day: '2026-11-17' });
+    await expect.poll(async () => (await verify.rows('sys_inbox_message', { user_id: who.admin.id })).filter((m) => String(m.title).startsWith('Boss Marked leaves')).length, { timeout: 5000 }).toBe(1);
+    await settle();
+    // The notices and the runs are there, in each of the three.
+    const all = Object.fromEntries(await Promise.all(LOGS.map(async (object) => [object, JSON.stringify((await verify.rows(object, {})).filter((r) => /employee_leaving|hr_employee_dependents/.test(JSON.stringify(r))))] as const)));
+    for (const object of LOGS) for (const id of [leaving, boss]) expect(all[object], `${object}: ${id}`).toContain(id);
+    const DAY = /2031-07-23|July 23|23 July|07\/23/;
+    for (const object of LOGS) expect(all[object], `${object}: the day`).not.toMatch(/2031-07-23|July 23|23 July|07\/23|2026-11-17|November 17/);
+    for (const object of TRAILS) {
       for (const name of OTHERS) {
-        const { status, text } = await ask(name, 'GET', `/data/${object}?top=500`);
-        if (status < 400) expect(text, `${name}: ${object}`).not.toMatch(SHOWN);
-        if (status < 400) expect(text, `${name}: ${object}`).not.toMatch(/Marked leaves|July 23, 2031/);
+        const answers = [await ask(name, 'GET', `/data/${object}?top=500`), await ask(name, 'POST', `/data/${object}/query`, { limit: 500 })].filter(({ status }) => status < 400).map(({ text }) => text);
+        const readsLog = (LOG as readonly string[]).includes(name);
+        for (const text of answers) {
+          expect(text, `${name}: ${object}: the day`).not.toMatch(DAY);
+          if (!readsLog || !LOGS.includes(object)) expect(text, `${name}: ${object}`).not.toMatch(/employee_leaving|employee_dependents_notice|hr_employee_dependents|takes over their people|planned_last_day|keep_data_until|data_reviewed_on|dates_key|left_by_run/);
+        }
+        if (!readsLog && LOGS.includes(object)) expect(answers, `${name}: ${object}`).toEqual([]);
       }
     }
+    // By the door of MCP too.
+    for (const name of OTHERS) for (const objectName of LOGS) {
+      const answer = await tool(name, 'query_records', { objectName, limit: 50 });
+      expect(answer.text, `${name}: ${objectName}`).not.toMatch(DAY);
+      if (!(LOG as readonly string[]).includes(name)) expect(answer.text, `${name}: ${objectName}`).not.toMatch(/employee_leaving|hr_employee_dependents|takes over/);
+    }
+  });
+
+  it('no history holds them', async () => {
+    for (const name of OTHERS) for (const object of ['sys_activity', 'sys_audit_log']) {
+      const { status, text } = await ask(name, 'GET', `/data/${object}?top=500`);
+      if (status < 400) expect(text, `${name}: ${object}`).not.toMatch(SHOWN);
+    }
     expect((await ask('hr', 'GET', '/data/sys_activity?top=500')).text, 'HR reads it there').toMatch(SHOWN);
+    for (const name of [...OTHERS, 'hr', 'admin'] as const) expect((await ask(name, 'GET', '/data/sys_activity?top=500')).text, `${name}: the marks of the runs`).not.toMatch(/dates_key|left_by_run|_entered/);
     for (const name of OTHERS) for (const id of [leaving, gone]) for (const path of [`${EMPLOYEE}/${id}/history`, `${EMPLOYEE}/${id}/activity`, `${EMPLOYEE}/${id}/audit`]) {
       const { status, text } = await ask(name, 'GET', path);
       if (status < 400) expect(text, `${name}: ${path}`).not.toMatch(SHOWN);
     }
+  });
+
+  it('the search over everything stops for a reader who may not read Updated At: taken out once objectstack#48421 is mended', async () => {
+    const object = verify.kernel.getService<Rec>('objectql').registry.getObject('hr_employee') as Rec;
+    const before = object.enable;
+    object.enable = { ...before, searchable: true };
+    try {
+      const { status, text } = await ask('manager', 'GET', '/search?q=Marked&limit=50');
+      expect([status, text.includes('updated_at')], 'It answers now: take `searchable: false` and its PLATFORM-GAP off hr_employee, and this test.').toEqual([403, true]);
+    } finally {
+      object.enable = before;
+    }
+    expect((await ask('manager', 'GET', '/search?q=Marked&limit=50')).status).toBe(200);
   });
 
   it('nobody but HR and administrators exports employees, and HR has the dates in the file', async () => {
@@ -355,6 +420,44 @@ describe('nobody else writes one of the three', () => {
     const mine = await ask('other', 'GET', `${EMPLOYEE}/${leaving}`);
     expect([mine.status, SHOWN.test(mine.text)], 'nor does such a set open them to read').toEqual([200, false]);
     expect((await ask('other', 'GET', `${EMPLOYEE}?sort=planned_last_day`)).status).toBe(403);
+  });
+
+  it('the answer to a change of Joined On is the same, whether there is such a day or not', async () => {
+    // `other` edits every record by the set of the customer above, and reads none of the dates.
+    const plain = String((await ok('hr', 'POST', EMPLOYEE, { employee_number: 'R8', name: 'Eve Plain', hire_date: '2024-03-01' })).id);
+    for (const hire_date of ['2031-07-22', '2031-07-24', '2040-01-01', '2024-03-01']) {
+      const [one, two] = [await ask('other', 'PATCH', `${EMPLOYEE}/${worker}`, { hire_date }), await ask('other', 'PATCH', `${EMPLOYEE}/${plain}`, { hire_date })];
+      expect([one.status, two.status], `${hire_date} ${one.text}`).toEqual([200, 200]);
+      expect(one.text, hire_date).not.toMatch(SHOWN);
+    }
+    // And the end of a probation, for who holds a finance position.
+    await ok('hr', 'PATCH', `${EMPLOYEE}/${worker}`, { probation_end_date: '2031-02-11' });
+    await verify.seed('sys_user_permission_set', [{ user_id: who.finance.id, permission_set: 'acme_keeps_records' }]);
+    const later = await ask('finance', 'PATCH', `${EMPLOYEE}/${worker}`, { hire_date: '2031-02-12' });
+    expect([later.status, /robation/.test(later.text)], later.text).toEqual([200, false]);
+    await ok('finance', 'PATCH', `${EMPLOYEE}/${worker}`, { hire_date: '2024-03-01' });
+    expect((await ask('other', 'PATCH', `${EMPLOYEE}/${worker}`, { hire_date: '2031-02-12' })).status, 'who may read it is told').toBe(400);
+    await ok('hr', 'PATCH', `${EMPLOYEE}/${worker}`, { probation_end_date: null });
+    // HR, who reads the day, is told.
+    for (const name of READERS) expect((await ask(name, 'PATCH', `${EMPLOYEE}/${worker}`, { hire_date: '2031-07-24' })).text, name).toContain('Planned Last Day must be on or after Joined On.');
+  });
+
+  it('the set of HR counts while it is in force and in this organization, and an administrator of the organization alone writes none', async () => {
+    const { tenantId } = await verify.contextFor(who.hr.token);
+    const cases: Record<string, [Rec, number]> = {
+      ended: [{ valid_until: '2026-01-01T00:00:00.000Z' }, 403], later: [{ valid_from: '2039-01-01T00:00:00.000Z' }, 403], abroad: [{ organization_id: 'org_of_another_company' }, 403], here: [{ organization_id: tenantId }, 200],
+    };
+    const writes = async (token: string): Promise<number> => (await verify.apiAs(token, 'PATCH', `${EMPLOYEE}/${leaving}`, { planned_last_day: MARK.planned_last_day })).status;
+    for (const [name, [limit, answer]] of Object.entries(cases)) {
+      const { token, id } = await signUpPerson(verify, `set_${name}@dates-rights.test`, { name: `Set ${name}`, positions: ['hr_employee'] });
+      await verify.seed('sys_user_permission_set', [{ user_id: id, permission_set: 'acme_keeps_records' }, { user_id: id, permission_set: 'hr_specialist', ...limit }]);
+      expect(await writes(token), name).toBe(answer);
+    }
+    for (const name of ['org_admin', 'org_owner'] as const) {
+      await verify.seed('sys_user_permission_set', [{ user_id: who[name].id, permission_set: 'acme_keeps_records' }]);
+      expect((await ask(name, 'PATCH', `${EMPLOYEE}/${leaving}`, { job_title: 'Welder' })).status, `${name} edits`).toBe(200);
+      expect(await writes(who[name].token), name).toBe(403);
+    }
   });
 
   it('HR, by the position or the set, and every administrator write them', async () => {
