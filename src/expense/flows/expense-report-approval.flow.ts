@@ -31,8 +31,8 @@ type FlowNode = Flow['nodes'][number];
  * record decides, unless that is who filed it: then the filer's own manager does.
  * Neither the filer nor the worker decides. The worker has no account when the
  * report is sent, and may get one while it waits. So after each step the worker's
- * user is read again and written into `filed_for_user`, which every step leaves
- * out, and an approval the worker gave does not count: finance is asked again.
+ * user is read again and written into `filed_for_user`, which each finance
+ * step leaves out, and an approval the worker gave does not count: finance is asked again.
  *
  * ## No manager
  *
@@ -277,8 +277,10 @@ export const ExpenseReportApprovalFlow: Flow = {
         // Stamped above, and empty when there is no manager to ask.
         approvers: [{ type: 'field', value: 'approver' }],
         excludeSubmitter: true,
-        // The owner and the worker too, whoever sent it: nobody approves their own.
-        excludeUsersInFields: ['owner_id', 'filed_for_user'],
+        // The owner too, whoever sent it: nobody approves their own. The worker of a
+        // report filed for one has no account yet, or it could not be sent; what they
+        // approve once they have one does not count (`unlessByTheWorker`).
+        excludeUsersInFields: ['owner_id'],
         onEmptyApprovers: 'fallback',
         fallbackApprovers: [{ type: 'position', value: 'hr_finance_manager' }],
         behavior: 'first_response',
