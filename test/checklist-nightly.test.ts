@@ -150,14 +150,32 @@ describe('somebody with tasks leaves', () => {
   });
 });
 
-it('the day before is that of the company: a task is not reminded in the morning of another zone', async () => {
-  const id = await leaving('Zone', { planned_last_day: plus(2) });
+it('a reminder: somebody whose account is off hears nothing, and the others do', async () => {
+  const id = await leaving('Switched off', { planned_last_day: plus(2) });
   await start(id);
   await told();
   await systemUpdate(verify, 'sys_user', { id: P.boss!.id, banned: true });
-  // Somebody whose account is off hears nothing, and the others do.
   const due = date((await tasks(id)).find((t) => t.what === 'Return computer, keys and cards')!.due_on)!;
   await night(plus(-1, due));
   expect((await told('due tomorrow')).filter((t) => /^(boss|dana)/.test(t))).toEqual(['dana: You have tasks that are due tomorrow or late']);
   await systemUpdate(verify, 'sys_user', { id: P.boss!.id, banned: false });
+});
+
+it('a reminder: tomorrow is that of the company, also in a zone ahead of UTC', async () => {
+  const id = await leaving('Zone', { planned_last_day: plus(60) });
+  await start(id);
+  const mine = async (due: string) => ok('dana', 'POST', '/data/hr_checklist_task', { checklist: id, what: `For ${due}`, due_on: due, assigned_to: P.peer!.id });
+  const { tenantId } = await verify.contextFor(P.dana!.token);
+  await verify.seed('sys_setting', [{ namespace: 'localization', key: 'timezone', scope: 'tenant', organization_id: tenantId, value: 'UTC' }]);
+  const [row] = await verify.rows('sys_setting', { namespace: 'localization', key: 'timezone' });
+  try {
+    // At 20:00 UTC it is 10:00 on the next day in Kiritimati.
+    await systemUpdate(verify, 'sys_setting', { id: row!.id, value: 'Pacific/Kiritimati' });
+    await mine(plus(2));
+    await told();
+    await night(plus(0), ['checklist_reminders']);
+    expect((await told('due tomorrow')).filter((t) => t.startsWith('peer'))).toEqual(['peer: You have tasks that are due tomorrow or late']);
+  } finally {
+    await systemUpdate(verify, 'sys_setting', { id: row!.id, value: 'UTC' });
+  }
 });

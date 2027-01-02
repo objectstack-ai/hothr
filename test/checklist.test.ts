@@ -313,14 +313,56 @@ describe('the work of a person, and what is deleted', () => {
     await call('admin', 'POST', `/security/users/${P.peer!.id}/assigned-work/transfer`, { toUserId: P.boss!.id });
   });
 
-  it('HR deletes a list, a task and brings them back; a deleted employee takes theirs along', async () => {
+  const restore = (object: string, gone: Rec) => said('dana', 'POST', `/data/${object}/recycle-bin/${gone.recycleBinEntryId}/restore`, {});
+
+  it('HR deletes a list and brings it back with its tasks, but not beside another that is not finished', async () => {
     const id = await startedLeaving('Gone');
-    await ok('dana', 'DELETE', `/data/hr_checklist/${id}`);
+    const before = await tasks(id);
+    const gone = await ok('dana', 'DELETE', `/data/hr_checklist/${id}`);
     expect(await tasks(id)).toEqual([]);
     expect(await told('Gone')).toEqual([]);
-    await prepare('Gone', 'leaving');
+    const other = await prepare('Gone', 'leaving');
+    expect(await restore('hr_checklist', gone)).toMatch(/^409 This person has a checklist of this kind that is not finished/);
+    expect(await press('dana', other, 'cancelled')).toBe('200');
+    expect(await restore('hr_checklist', gone)).toBe('200');
+    expect(await list(id)).toMatchObject({ status: 'under_way', open_tasks: 9 });
+    expect((await tasks(id)).map((t) => [t.what, t.owner_id])).toEqual(before.map((t) => [t.what, t.assigned_to]));
     await ok('admin', 'DELETE', `/data/hr_employee/${E.Gone}`);
     expect(await verify.rows('hr_checklist', { employee: E.Gone })).toEqual([]);
+  });
+
+  it('a task that is brought back fits the list of today: a completed one is under way again, a cancelled one has no open task', async () => {
+    const id = await startedLeaving('Back');
+    const [first, ...others] = await tasks(id);
+    const gone = await ok('dana', 'DELETE', `/data/hr_checklist_task/${first!.id}`);
+    for (const t of others) await mark('dana', t.id, 'done');
+    expect((await list(id)).status).toBe('completed');
+    expect(await restore('hr_checklist_task', gone)).toBe('200');
+    expect(await list(id)).toMatchObject({ status: 'under_way', open_tasks: 1 });
+    const again = await ok('dana', 'DELETE', `/data/hr_checklist_task/${first!.id}`);
+    await mark('dana', others[0]!.id, 'open');
+    expect(await press('dana', id, 'cancelled')).toBe('200');
+    expect(await restore('hr_checklist_task', again)).toBe('200');
+    expect(await list(id)).toMatchObject({ status: 'cancelled', open_tasks: 0 });
+    // One that was deleted before Start, and comes back after it, is read by its person.
+    await leaver('Later');
+    const later = await prepare('Later', 'leaving');
+    const his = await taskOf(later, 'Return');
+    const early = await ok('dana', 'DELETE', `/data/hr_checklist_task/${his.id}`);
+    await start(later);
+    expect(await restore('hr_checklist_task', early)).toBe('200');
+    expect((await taskOf(later, 'Return')).owner_id).toBe(P.boss!.id);
+  });
+
+  it('an assistant of HR neither starts nor cancels a list', async () => {
+    await leaver('Assisted');
+    const id = await prepare('Assisted', 'leaving');
+    const dana = await verify.contextFor(P.dana!.token);
+    // Signed in through the browser it does not even find the list (objectstack#48389). Here it does, with the set of HR alone.
+    const context = { ...dana, principalKind: 'agent', permissions: ['hr_specialist'], permissionSetAddresses: undefined };
+    for (const status of ['under_way', 'cancelled']) await expect(engine().update('hr_checklist', { id, status }, { where: { id }, context })).rejects.toThrow(/An assistant does not start or cancel a checklist/);
+    await expect(engine().update('hr_checklist', { id, status: 'under_way' }, { where: { id }, context: { ...dana, principalKind: 'agent' } })).rejects.toThrow(/not found/);
+    expect((await list(id)).status).toBe('preparing');
   });
 
   it('a list of 50 tasks is made, started, moved and cancelled', async () => {
