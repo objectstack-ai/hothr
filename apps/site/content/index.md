@@ -12,6 +12,6 @@ description: Who you are, and where you begin.
 | A finance manager | [Who Approves a Report](/docs/expense/recording#who-approves-it), [What Each Figure Counts](/docs/expense/figures) |
 | An expense accountant | [Paying It Back](/docs/expense/recording#paying-it-back), [What Each Figure Counts](/docs/expense/figures) |
 | HR | [Keeping the Employee Records](/docs/employee/keeping) |
-| An administrator | [Try It on Your Computer](/docs/try), [Employee Records: Accounts, Managers and the First List](/docs/employee/keeping), [Change HotHR](/docs/change) |
+| An administrator | [Try It on Your Computer](/docs/try), [Install](/docs/install), [Employee Records: Accounts, Managers and the First List](/docs/employee/keeping), [Change HotHR](/docs/change) |
 
 The user manual is the one inside the app.
