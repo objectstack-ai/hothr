@@ -11,7 +11,7 @@ import { employeeBankAccountHook, employeeHook, employeePrivateHook } from './ob
 import {
   HrPositions, HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet, HrSpecialistSet, HrCapabilities,
 } from './security';
-import { EmployeeManagerSharingRule } from './sharing';
+import { EmployeeManagerSharingRule, EmployeeFilerSharingRule } from './sharing';
 import { BaseTranslations } from './translations';
 import { BaseFlowStepTranslations } from './translations/flow-steps';
 import { withFlowStepEnglish } from './translations/_flow-step-english';
@@ -52,7 +52,7 @@ export const createHotHrAppStack = (artifactObjects: readonly string[]): ObjectS
   datasets: [HeadcountDataset],
   flows: baseFlows,
   emailTemplates: noticeTemplates,
-  sharingRules: [EmployeeManagerSharingRule],
+  sharingRules: [EmployeeManagerSharingRule, EmployeeFilerSharingRule],
   capabilities: HrCapabilities,
   positions: HrPositions,
   permissions: [HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet, HrSpecialistSet],

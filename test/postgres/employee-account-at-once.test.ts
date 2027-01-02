@@ -6,7 +6,8 @@ import { people, type Person } from '../kit/people';
 
 /**
  * Two people write who an employee is, or what hangs on it, in the same moment (#41): a user is on one record, a filled
- * Account is not replaced, nobody is linked to a bank account of their own, and a former user keeps nothing.
+ * Account is not replaced, nobody is linked to a bank account of their own, a former user keeps nothing, and a record
+ * with an account has no filer (#44).
  */
 let app: RunningApp;
 let hr: Person;
@@ -46,6 +47,7 @@ const users = async (where: string) => (await app.database.query<{ user: string 
 
 const REPLACE = [409, 'Empty Account and save first. Then fill it with the other user.'];
 const ENTERED = [409, 'This user entered the bank account number on this record. Delete the bank account first, and let somebody else enter it afterwards.'];
+const FILER = [409, 'This person has an account and files their own expenses. A filer is only for somebody without an account.'];
 const OWN = [403, 'Nobody writes their own bank account. Another HR person does it.'];
 
 test('one user filled on two records: one is refused', async () => {
@@ -64,6 +66,20 @@ test('two users filled on one record: the first stays', async () => {
   const record = await worker();
   expect(await inOrder(record, () => link(hr, record, a.id), () => link(hr2, record, b.id))).toEqual(['done', REPLACE]);
   expect(await users(`id = '${record}'`)).toEqual([a.id]);
+});
+
+test('HR names a filer while somebody fills Account: the record has an account and no filer', async () => {
+  const filer = await somebody();
+  await worker({ user: filer.id });
+  for (const order of ['Account first', 'the filer first']) {
+    const person = await somebody();
+    const record = await worker();
+    const fill = () => link(hr2, record, person.id);
+    const name = () => hr.user.call('PATCH', `/data/hr_employee/${record}`, { expense_filer: filer.id });
+    const answers = await inOrder(record, ...((order === 'Account first' ? [fill, name] : [name, fill]) as [typeof fill, typeof fill]));
+    expect(answers, order).toEqual(['done', order === 'Account first' ? FILER : 'done']);
+    expect(await app.database.query(`select "user", expense_filer from hr_employee where id = '${record}'`), order).toEqual([{ user: person.id, expense_filer: null }]);
+  }
 });
 
 test('HR enters a bank account while somebody links them to the record: whichever is second is refused', async () => {

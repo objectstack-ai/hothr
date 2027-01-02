@@ -29,8 +29,8 @@ Whoever no longer holds the position reads only their own record from then on.
 1. Create the departments first, under **Setup** → **Business Units**.
 2. Make an Excel file with one row for each person and the names of the fields in the first
    row: **Employee Number**, **Name** and **Joined On** are required. **Department**, **Manager**, **Employment
-   Type**, **Job Title**, **Contract Ends On** and **Account** are optional. Write a department by its
-   name, and a manager or an account by the email address of the user. A date is a date of Excel, or text
+   Type**, **Job Title**, **Contract Ends On**, **Account** and **Filer** are optional. Write a department by its
+   name, and a manager, an account or a filer by the email address of the user. A date is a date of Excel, or text
    such as 2025-05-01 or 2025/5/2.
 3. In **Employee Records**, choose **Import / Export** → **Import** (on a phone, **More actions** → **Import**), pick the file, and check which column goes
    into which field.
@@ -40,9 +40,11 @@ Whoever no longer holds the position reads only their own record from then on.
    the file again.
 5. Import. The rows without a mistake are saved. **Download failed rows** gives you the others.
 
-Validating does not find everything, because a row is judged again when it is saved. Two mistakes
-are refused only then: a row with an empty **Employee Number** or **Name**, and a
-row with your own user as **Account**.
+Validating does not find everything, because a row is judged again when it is saved. These mistakes
+are refused only then: a row with an empty **Employee Number** or **Name**, a
+row with your own user as **Account**, a row with both an **Account** and a **Filer**, and a row with a
+**Filer** who cannot be one (see below). A filer
+needs an employee record first, so import the people with an account before the others.
 
 For somebody with an account, the department and manager in the file are replaced by
 those of the user. Private details are created empty for each row; bank accounts are
@@ -62,6 +64,22 @@ entered one by one.
 - Whoever entered the bank account's number on a record cannot become its **Account**. Delete the
   bank account first, and let somebody else enter it again afterwards.
 
+## Somebody without an account
+
+**Filer** names the one user who files this person's expenses. From then on the filer reads the
+employee record, the end of the contract included, and neither the private details nor the bank account.
+
+- A filer has an employee record of their own, with their **Account** on it and the **Status** Active.
+- Nobody with the HR position can be one: HR enters the person, their manager and the bank account, and could
+  otherwise be paid for somebody who does not exist.
+- To change the filer, choose another user. The former one reads nothing of the record any more.
+- When you fill **Account**, **Filer** is emptied: the person files their own expenses from then on.
+- **When a filer leaves the company, name another** for each person they file for. The **Status** Left does not change the
+  filer, who reads those records for as long as they can sign in. To find them, filter **All Employees** by **Filer**.
+  Or an administrator hands the work of the filer over to somebody, which **Ban User** offers; that moves **Filer** too.
+
+Entering the expenses follows in a later version.
+
 ## Bank accounts
 
 Only HR creates and changes them. An administrator is offered **New** and **Edit** and is refused
@@ -72,15 +90,15 @@ number.
 
 ## Somebody leaves
 
-Set **Status** to **Left** on the day, with the **Last Day**. The employee, their manager and finance
+Set **Status** to **Left** on the day, with the **Last Day**. The employee, their manager, their filer and finance
 see it at once, so don't set it ahead. The record stays. If they come back, set it to
 **Active** again.
 
 **Left does not switch off the account.** An administrator does that on the user.
 
 When an administrator hands the work of somebody who left to another person, the result names their
-employee record as failed. That is right: the record stays with the person it is
-about.
+own employee record as failed. That is right: the record stays with the person it is
+about. Any other failed line that names **Filer** is for you: the successor cannot be a filer, so name somebody else.
 
 ## Deleting and restoring
 
