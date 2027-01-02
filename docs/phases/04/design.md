@@ -4,8 +4,8 @@
 
 Jack decided four times on a decision card, each time by choosing an option:
 
-- 15:40 UTC, the scope and the order: leave first, checklists for joining and leaving afterwards. What he agreed to there is marked **[scope]**.
-- 16:13 UTC, this design, and that a manager sees the leave of their direct reports: 「同意，上级可看直接下属」. Marked **[owner]**.
+- 2027-01-01, 15:40 UTC, the scope and the order: leave first, checklists for joining and leaving afterwards. What he agreed to there is marked **[scope]**.
+- 2027-01-01, 16:13 UTC, this design, and that a manager sees the leave of their direct reports: 「同意，上级可看直接下属」. Marked **[owner]**.
 - 2027-01-02, 00:21 UTC, three changes from the [comparison with other systems](https://github.com/objectstack-ai/hothr/pull/68): 「都同意」. Leave over the end of a year for types without a balance, granting by employment type, and days carried over as a number of their own. Marked **[comparison]**.
 - 2027-01-02, 00:39 UTC, two changes [for use in any country](#for-use-in-any-country), after he had written 「我们的平台要考虑全球需求哦」: 「两处都改」. A leave year with its own dates, and medical papers that the manager does not read. Marked **[global]**. The second takes the files out of what he agreed to at 16:13 UTC the day before.
 
