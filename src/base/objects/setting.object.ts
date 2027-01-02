@@ -10,9 +10,13 @@ import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../_thresholds';
  * needs. Without the record the values that HotHR starts with hold, so nothing is
  * seeded: a seed could set a value back at an update.
  *
- * Administrators alone read and change it: no permission set of HotHR names this
- * object, and the hook (`./setting.hook.ts`) refuses everybody else again, a second
- * record, and every deletion.
+ * Administrators alone read and change it, those of the organization as well as the
+ * platform's: no permission set of HotHR grants this object, so only the platform's own
+ * sets for administrators reach it. `public_read_write` opens the one record to whoever
+ * of them did not create it; `private`, or `access: private`, would shut out the
+ * administrators of the organization. The Viewer set gets no row, and nobody another organization's
+ * (`../security/permission-sets.ts`), and the hook (`./setting.hook.ts`) refuses a change
+ * by anybody else again, a second record, and every deletion.
  *
  * Finance Decides From: each expense report keeps the amount it was sent with
  * (`src/expense/objects/expense_report.hook.ts`), and the Finance Managers are told of a
@@ -26,8 +30,7 @@ export const Setting = ObjectSchema.create({
   color: 'green',
   description: 'What the company sets once for HotHR: one record, kept by an administrator',
 
-  sharingModel: 'private',
-  access: { default: 'private' },
+  sharingModel: 'public_read_write',
   userActions: { delete: false, import: false, exportCsv: false, transfer: false },
   nameField: 'title',
 

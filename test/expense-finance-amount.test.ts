@@ -5,6 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { conditionHolds, hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import settingRules from '../src/base/objects/setting.hook';
 import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../src/base/_thresholds';
+import { expenseNavigation } from '../src/expense/navigation';
 import { ExpenseReportApprovalFlow } from '../src/expense/flows/expense-report-approval.flow';
 
 /**
@@ -19,7 +20,7 @@ const REPORT = 'hr_expense_report';
 const rules = settingRules as unknown as { handler: (ctx: never) => Promise<void> };
 let verify: VerifyStack;
 let admin: string;
-const who = {} as Record<'employee' | 'manager' | 'finance' | 'finance2' | 'former' | 'accountant' | 'hr', Person>;
+const who = {} as Record<'employee' | 'manager' | 'finance' | 'finance2' | 'former' | 'elsewhere' | 'accountant' | 'hr', Person>;
 let k = 0;
 
 beforeAll(async () => {
@@ -36,6 +37,9 @@ beforeAll(async () => {
   await systemUpdate(verify, 'sys_user', { id: who.employee.id, manager_id: who.manager.id });
   const { tenantId } = await verify.contextFor(admin);
   await verify.seed('sys_user_position', [{ user_id: who.former.id, position: 'hr_finance_manager', organization_id: tenantId, valid_until: '2026-01-01T00:00:00.000Z' }]);
+  // Finance Manager in another company on the same server, and of this one a member only.
+  who.elsewhere = await person('elsewhere');
+  await verify.seed('sys_user_position', [{ user_id: who.elsewhere.id, position: 'hr_finance_manager', organization_id: 'org_of_another_company' }]);
   // Another company on the same server, which sends everything from 1 to finance. It must change nothing here.
   await verify.seed(SETTING, [{ expense_finance_review_amount: 1, organization_id: 'org_of_another_company' }]);
 }, 180_000);
@@ -156,6 +160,40 @@ describe('who keeps the amount', () => {
     }
   });
 
+  it('an administrator of the organization keeps it too, whoever created it, and a read-only Viewer reads nothing of it', async () => {
+    const [{ id }] = (await ours()) as [Rec];
+    const other = (await verify.rows(SETTING, { organization_id: 'org_of_another_company' }))[0]!.id;
+    for (const role of ['admin', 'owner']) {
+      const person = await signUpPerson(verify, `${role}@finance-amount.test`, { name: `Organization ${role}` });
+      const [member] = await verify.rows('sys_member', { user_id: person.id });
+      await systemUpdate(verify, 'sys_member', { id: member!.id, role });
+      expect((await call(person.token, 'GET', `/data/${SETTING}`)).body.records.map((r: Rec) => r.id), role).toEqual([id]);
+      expect((await call(person.token, 'PATCH', `/data/${SETTING}/${id}`, { expense_finance_review_amount: 50_000 })).status, role).toBe(200);
+      expect((await call(person.token, 'POST', `/data/${SETTING}`, { expense_finance_review_amount: 7 })).status, role).toBe(409);
+      expect((await call(person.token, 'GET', `/data/${SETTING}/${other}`)).status, role).toBe(404);
+      // Nor does one create it for a third company.
+      const abroad = await call(person.token, 'POST', `/data/${SETTING}`, { expense_finance_review_amount: 7, organization_id: 'org_third' });
+      expect((await verify.rows(SETTING, { organization_id: 'org_third' })), `${role} ${JSON.stringify(abroad)}`).toEqual([]);
+      expect((await call(person.token, 'PATCH', `/data/${SETTING}/${other}`, { expense_finance_review_amount: 9 })).status, role).toBeGreaterThanOrEqual(403);
+      expect((await call(person.token, 'DELETE', `/data/${SETTING}/${id}`)).status, role).toBe(403);
+    }
+    const viewer = await signUpPerson(verify, 'viewer@finance-amount.test', { name: 'Viewer', permissionSets: ['viewer_readonly'] });
+    // 200 and not 403: the set reaches the object, and the rule of every member leaves it no record.
+    const list = await call(viewer.token, 'GET', `/data/${SETTING}`);
+    expect([list.status, list.body.records]).toEqual([200, []]);
+    expect((await call(viewer.token, 'GET', `/data/${SETTING}/${id}`)).status).toBeGreaterThanOrEqual(403);
+    expect((await call(viewer.token, 'PATCH', `/data/${SETTING}/${id}`, { expense_finance_review_amount: 5 })).status).toBe(403);
+    expect((await ours()).map((r) => r.expense_finance_review_amount)).toEqual([50_000]);
+    expect((await verify.rows(SETTING, { id: other }))[0]!.expense_finance_review_amount).toBe(1);
+  });
+
+  it('administrators alone are offered HR Settings in the menu', () => {
+    const entry = expenseNavigation[0]!.items.find((item) => item.id === 'nav_settings') as Rec;
+    const offered = (positions: string[]) => conditionHolds(verify, String(entry.visible.source).replaceAll('current_user', 'vars.reader'), { reader: { positions } });
+    for (const position of ['platform_admin', 'org_owner', 'org_admin']) expect(offered([position, 'everyone']), position).toBe(true);
+    for (const position of ['org_member', 'hr_employee', 'hr_finance_manager', 'hr_expense_accountant', 'hr_specialist']) expect(offered([position, 'everyone']), position).toBe(false);
+  });
+
   it('a second one and a deletion are refused, to an administrator too', async () => {
     const [{ id }] = (await ours()) as [Rec];
     const second = await call(admin, 'POST', `/data/${SETTING}`, { expense_finance_review_amount: 7 });
@@ -214,7 +252,7 @@ it('each Finance Manager is told of every change, with the old and the new amoun
     words('2,000.00', '50,000.00'), words('50,000.00', '2,000.00'), words('2,000.00', '50,000.00'), words('50,000.00', '0.00'), words('0.00', '2,000.00'),
   ]);
   expect(await notices(who.finance2)).toEqual(told);
-  for (const name of ['employee', 'manager', 'former', 'accountant', 'hr'] as const) expect(await notices(who[name]), name).toEqual([]);
+  for (const name of ['employee', 'manager', 'former', 'elsewhere', 'accountant', 'hr'] as const) expect(await notices(who[name]), name).toEqual([]);
   // They may not read the record, so the notice has no link to it.
   const mine = (await verify.rows('sys_inbox_message', { user_id: who.finance.id })).filter((m) => String(m.title).includes('decide on expense reports from'));
   expect(mine.map((m) => m.action_url || null)).toEqual(told.map(() => null));

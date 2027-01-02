@@ -54,6 +54,20 @@ const ONLY_OWN_RECORD = [
   { name: 'hr_employee_bank_account_own', label: 'Bank Accounts: Own', object: 'hr_employee_bank_account', operation: 'select' as const, using: 'owner_id == current_user.id' },
 ];
 
+/**
+ * HR Settings (`../objects/setting.object.ts`): an administrator of an organization keeps the
+ * record of that organization, also on a server where nothing else separates the
+ * organizations. The platform's read-only Viewer set reads every object; its holders are
+ * members like everybody else, and get no row.
+ */
+const SETTINGS_OF_ADMINISTRATORS = [
+  ...(['select', 'update'] as const).map((operation) => ({
+    name: `hr_setting_own_organization_${operation}`, label: `HR Settings: Own Organization (${operation})`, object: 'hr_setting', operation,
+    using: 'organization_id == current_user.organization_id', positions: ['org_owner', 'org_admin'],
+  })),
+  { name: 'hr_setting_not_for_members', label: 'HR Settings: Not for Members', object: 'hr_setting', operation: 'select' as const, using: '1 == 0', positions: ['org_member'] },
+];
+
 /** Nobody creates a report by hand: Submit for Reimbursement does, with its expenses on it. */
 const noCreate = <T extends { allowCreate: boolean }>(grant: T): T => ({ ...grant, allowCreate: false });
 
@@ -68,7 +82,7 @@ export const HrUserSet = {
   description: 'Every member: records their own expenses and travel requests, and reads the expense standards.',
   isDefault: true,
   fields: { ...OWN_PRIVATE_FIELDS, ...BOOKKEEPING },
-  rowLevelSecurity: ONLY_OWN_RECORD,
+  rowLevelSecurity: [...ONLY_OWN_RECORD, ...SETTINGS_OF_ADMINISTRATORS],
   objects: {
     ...OWN_RECORD,
     hr_expense: { ...WRITE, ...OWN },
