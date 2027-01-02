@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 /**
  * Report total at which a Finance Manager signs off after the manager. A

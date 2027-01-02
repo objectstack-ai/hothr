@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 /** The views of the employee record. Private details and bank accounts are opened from the employee's page. */
 export { EmployeeViews } from './employee.view';

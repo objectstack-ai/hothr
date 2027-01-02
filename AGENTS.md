@@ -82,7 +82,7 @@ what the owner is asked, this file holds for this repository.
   the branch with it.
 - ⛔ Nothing is copied or translated from another HR product: no code, text, test data or list of tables and fields. What it does for its users may be
   studied in its public documentation. No other product's name or logo appears in the app.
-- HotHR is AGPL-3.0-only with the [HotHR Exception](LICENSE-EXCEPTION.md), and ObjectStack AI LLC may also offer it commercially (product owner,
+- HotHR is AGPL-3.0-only ([`LICENSE`](LICENSE)), without additional permissions, and ObjectStack AI LLC may also offer it commercially (product owner,
   2027-01-01). So ⛔ no code, text or picture from outside is merged before its author has signed [`CLA.md`](CLA.md). Outside is whoever is not employed
   by ObjectStack AI LLC and has no contract that gives it the rights.
 - ⛔ No secret, real address or real customer's data in this repository, its issues or its pull requests: all of them are public.
