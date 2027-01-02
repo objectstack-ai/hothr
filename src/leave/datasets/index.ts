@@ -19,7 +19,7 @@ import { defineDataset } from '@objectstack/spec/ui';
 export const LeaveApprovedDataset = defineDataset({
   name: 'hr_leave_approved',
   label: 'Approved Leave',
-  description: 'Days of leave that were approved, by the month of the first day. HR and administrators see everybody. A manager sees their own and the leave of their direct reports. Anybody else, finance included, sees only their own.',
+  description: 'Days of leave that were approved, by the month of the first day. HR and administrators see everybody. A manager sees their own and the leave of their direct reports. Anybody else, finance included, sees only their own. Do not add up different leave types: some count working days and others calendar days.',
   object: 'hr_leave_request',
   dimensions: [
     {
@@ -52,7 +52,7 @@ export const LeaveApprovedDataset = defineDataset({
         '已批准的休假天数', '批准的休假天数', '休假天数', '请假天数', '请了多少天假', '休了多少天假', '休假', '请假',
         'approved leave', 'approved leave days', 'leave approved', 'leave days', 'days of leave', 'leave taken', 'days taken', 'days off', 'time off',
       ],
-      description: 'Days of approved leave, all counted in the month of the first day. Leave that has not begun yet is in it, so it can be more than what was taken by today. What waits, was rejected or was cancelled is not. Ask by leave type: some types count working days and others calendar days. It holds everybody whose leave the reader may see, for a manager also their direct reports.',
+      description: 'Days of approved leave, all counted in the month of the first day. Leave that has not begun yet is in it, so it can be more than what was taken by today. What waits, was rejected or was cancelled is not. Ask by leave type, and do not add up different leave types: some count working days and others calendar days. It holds everybody whose leave the reader may see, for a manager also their direct reports.',
     },
   ],
 });

@@ -30,14 +30,11 @@ written from the steps of the example.
 
 ```bash
 ASK_ABOUT=leave ASK_ONLY=none pnpm ask            # only the company and its numbers, no session
-ASK_ABOUT=leave ASK_OUT=/where/runs/are/kept/name pnpm ask # the run: 50 sessions
+ASK_ABOUT=leave ASK_OUT=/where/runs/are/kept/name pnpm ask # the run: 60 sessions
 ```
 
-⚠️ **Not asked yet**, as of 2027-01-02: only the numbers were checked over MCP. Two things are open before or with the first run:
-
-- The same questions in other words, `reworded`. Somebody writes them who has seen only the questions. Until then they are left out.
-- Somebody who did not build the figures reads the answers. The rule for a pass is that of the design of the expense figures: 95 % as expected, 4 of 5 for each
-  question, no fault.
+Asked once, on 2027-01-02: [the result](../../docs/phases/04/acceptance.md#asked-by-claude-haiku). The rule for a pass is that of the expense figures: 95 % as
+expected, 4 of 5 for each question, no fault. Questions 4 and 6 also count when the number comes from the person's own balance (`orRecord`), from the next run on.
 
 ## Why not `@objectstack/scenarios`
 

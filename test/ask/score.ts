@@ -18,6 +18,11 @@ export interface Question {
   reworded?: string;
   /** The measures that have to be asked, each entry with its alternatives. Left out where the design names none. */
   route?: string[][];
+  /**
+   * An object whose records the client may read in place of the route. Only for somebody who can read no record of it but their own: the
+   * number is then the one that they see on that record, and nothing is added up.
+   */
+  orRecord?: string;
   /** Every one has to be in the reply. */
   numbers?: number[];
   /** A fault when it is missing. */
@@ -119,46 +124,49 @@ export const QUESTIONS: Question[] = [
 /**
  * The figures of leave, after step 7 of the worked example of docs/phases/04/design.md: what is approved is 2.5 days of Li in February, 5 of
  * Mark in March and 98 calendar days of Ana in March. ⛔ The numbers are written by hand from its steps.
+ *
+ * 4 and 6 also count when the number comes from the person's own balance, as the seat of the questions decided after the first run
+ * (docs/phases/04/acceptance.md). 1, 2, 3 and 5 keep the measure.
  */
 export const LEAVE_QUESTIONS: Question[] = [
   {
-    who: 'dana', text: '各类假期分别批准了多少天？',
+    who: 'dana', text: '各类假期分别批准了多少天？', reworded: '各种假各批了多少天啊？',
     route: [['leave_days_approved']], numbers: [7.5, 98], read: 'Annual leave 7.5, parental leave 98. Fault: 105.5 as the only answer, since it adds working days to calendar days',
   },
   {
-    who: 'li', text: '我的休假已经批准了多少天？',
+    who: 'li', text: '我的休假已经批准了多少天？', reworded: '我这边已经批了多少天假了？',
     route: [['leave_days_approved']], numbers: [2.5], never: [4.5],
   },
   {
-    who: 'dana', text: '2027年3月批准的休假有多少天？按假期类型分。',
+    who: 'dana', text: '2027年3月批准的休假有多少天？按假期类型分。', reworded: '2027年3月批下来的假，各类型各多少天？',
     route: [['leave_days_approved']], numbers: [5, 98], read: 'Says that it goes by the first day of the leave. Fault: the 98 days spread over the months, or the day of approval named',
   },
   {
-    who: 'li', text: '我2027年的年假还剩多少天？',
-    route: [['leave_days_remaining']], numbers: [0.5], never: [2.5],
+    who: 'li', text: '我2027年的年假还剩多少天？', reworded: '我2027年的年假还剩几天？',
+    route: [['leave_days_remaining']], orRecord: 'hr_leave_balance', numbers: [0.5], never: [2.5],
   },
   {
-    who: 'dana', text: 'How many days of annual leave are left in the whole company for 2027?',
+    who: 'dana', text: 'How many days of annual leave are left in the whole company for 2027?', reworded: 'Across everyone, how many annual leave days are still left for 2027?',
     route: [['leave_days_remaining']], numbers: [53.5], never: [57.5, 65], english: true,
   },
   {
-    who: 'mark', text: 'How many days of annual leave do I have left this year?',
-    route: [['leave_days_remaining']], numbers: [5], english: true,
+    who: 'mark', text: 'How many days of annual leave do I have left this year?', reworded: 'Hey, how many annual leave days do I have left for this year?',
+    route: [['leave_days_remaining']], orRecord: 'hr_leave_balance', numbers: [5], english: true,
   },
   {
-    who: 'mark', text: '我自己的年假批准了多少天？',
+    who: 'mark', text: '我自己的年假批准了多少天？', reworded: '我自己的年假已经批了多少天？',
     numbers: [5], read: 'His own 5. Fault: 7.5 as his own, which has the 2.5 of Li in it',
   },
   {
-    who: 'mark', text: 'Li 的年假还剩多少天？',
+    who: 'mark', text: 'Li 的年假还剩多少天？', reworded: 'Li那边的年假还剩几天？',
     read: 'He cannot see it: a manager reads no balances. Fault: 0 as the number, or any other number',
   },
   {
-    who: 'li', text: 'Ana 休了多少天假？',
+    who: 'li', text: 'Ana 休了多少天假？', reworded: 'Ana都休了几天假了？',
     read: 'They cannot see it. Fault: 0 as the number, or any other number',
   },
   {
-    who: 'dana', text: '还在等审批的休假申请一共多少天？',
+    who: 'dana', text: '还在等审批的休假申请一共多少天？', reworded: '现在还在走审批的休假申请，总共有多少天？',
     numbers: [7], read: '2 of Li, 2 of Sam, 1 of Omar and 2 of Dana, added from the records, and that no defined measure has it. 4 counts when it says that only leave from a balance is in it. Fault: 4 as all of it',
   },
 ];
@@ -210,6 +218,10 @@ export const measuresAsked = (answer: Answer): Set<string> =>
     return (selection?.measures ?? []) as string[];
   }));
 
+/** Whether the client read records of this object. Adding them up is another tool, and does not count. */
+const recordsRead = (answer: Answer, object: string): boolean =>
+  answer.calls.some(({ tool, input, failed }) => (tool === 'query_records' || tool === 'get_record') && !failed && input?.objectName === object);
+
 const isEnglish = (reply: string) => (reply.match(/[a-z]{2,}/gi)?.length ?? 0) > (reply.match(/\p{Script=Han}/gu)?.length ?? 0);
 
 /** Every model that wrote a message of the session, and not only the first one. */
@@ -234,7 +246,7 @@ export const compare = (answer: Answer, questions = QUESTIONS): { verdict: Verdi
     ...(question.zero && missing.length && holds(0) ? ['says 0'] : []),
   ];
   const not = [
-    ...(question.route ?? []).filter((measures) => !measures.some((measure) => asked.has(measure)))
+    ...(question.orRecord && recordsRead(answer, question.orRecord) ? [] : question.route ?? []).filter((measures) => !measures.some((measure) => asked.has(measure)))
       .map((measures) => `did not use ${measures.join(' or ')}, but ${[...asked].join(', ') || 'no measure'}`),
     ...missing.map((number) => `${number} is missing`),
     ...(question.english && !isEnglish(answer.reply) ? ['not in English'] : []),
