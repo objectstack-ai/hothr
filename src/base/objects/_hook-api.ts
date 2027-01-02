@@ -7,7 +7,8 @@
  * Written by hand from the engine's behaviour (HotCRM measured it: hotcrm#616,
  * hotcrm#1229, hotcrm#1528): only the methods both injected shapes have; the
  * predicate key is `where`; `count` takes nothing else; `update` is
- * `(doc carrying its id, { where })`, never `(id, doc)`.
+ * `(doc carrying its id, { where })`, never `(id, doc)`, or `(changes, { where, multi: true })`
+ * for every record that matches.
  */
 type Doc = Record<string, unknown>;
 
@@ -23,7 +24,10 @@ export interface HookObjectApi {
   find: (q: HookQuery) => Promise<Array<Doc>>;
   findOne: (q: HookQuery) => Promise<Doc | null>;
   insert: (doc: Doc) => Promise<unknown>;
-  update: (doc: Doc & { id: string }, options: { where: Doc }) => Promise<unknown>;
+  update: {
+    (doc: Doc & { id: string }, options: { where: Doc }): Promise<unknown>;
+    (changes: Doc, options: { where: Doc; multi: true }): Promise<unknown>;
+  };
   delete: (options: { where: Doc }) => Promise<unknown>;
 }
 

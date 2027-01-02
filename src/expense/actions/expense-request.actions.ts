@@ -9,15 +9,15 @@ import { P } from '@objectstack/spec';
  * Each is a declarative update, so it writes AS THE CALLER: the same write as
  * writing the status through the API, judged by the object's state machine and by
  * `expense_request_decision_guard`. A script body would run as the system and
- * skip those person-side rules. An agent acting as the traveler takes the
- * same steps through the API by writing the status.
+ * skip those person-side rules. An assistant does not write Submitted, Cancelled
+ * or Closed: the guard leaves these to the person.
  *
  * - **Submit** (Draft): starts `expense_request_approval`, which asks the
  *   traveler's manager.
  * - **Back to Draft** (Rejected): the request is corrected and sent again, as a
  *   rejected expense report is. On Submitted it is for a request whose approval
- *   did not open (#38); once an approval is open, the platform hides the button and
- *   refuses the write.
+ *   did not open (#38), five minutes after the last change; once an approval is open,
+ *   the platform hides the button and refuses the write.
  * - **Cancel** (Approved): the trip is called off, or its plan changed; a new
  *   plan is a new request, since the planned values lock on approval. Refused once a
  *   report of the trip is paid (#84): that trip is closed.

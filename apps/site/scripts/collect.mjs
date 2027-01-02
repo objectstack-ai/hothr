@@ -94,6 +94,9 @@ const relink = (text, from, docs = '/docs') =>
     const hash = anchor ? `#${anchor}` : '';
     const file = new URL(path, `file:///${from}`).pathname.slice(1);
     if (!existsSync(join(shown, file))) fail(`${from}: ${href} leads nowhere`);
+    // A page that only the site has: content/make/api.md.
+    const own = /^apps\/site\/content\/(run|make)\/([a-z-]+)\.md$/.exec(file);
+    if (own) return `[${label}](${docs}/${own[2] === 'install' ? '' : `${own[1]}/`}${own[2]}${hash})`;
     if (!manualFolders.includes(dirname(file))) return `[${label}](${github}blob/main/${file}${hash})`;
     const { chapter, page } = pageOf(file);
     return `[${label}](${docs}/${chapter}/${page}${hash})`;
@@ -209,8 +212,8 @@ const menu = (folder, names, short = []) => {
 const areas = Object.entries({
   start: [['Start', 'What it does, and trying it'], ['入门', '它能做什么，以及怎样试用'], ['index', 'what', 'try']],
   manual: [['User Manual', 'For everyone who works in HotHR'], ['用户手册', '给每一位使用 HotHR 的人'], groups.map((group) => group.chapter)],
-  run: [['Install and Run', 'For the administrator of the server'], ['安装和运行', '给管理服务器的人'], menu('run', ['install'], ['install'])],
-  make: [['Make It Yours', 'Changing HotHR'], ['二次开发', '修改 HotHR'], [...menu('make', []), 'change']],
+  run: [['Install and Run', 'For the administrator of the server'], ['安装和运行', '给管理服务器的人'], menu('run', ['install', 'people', 'address', 'mail', 'backup', 'update', 'trouble'], ['install'])],
+  make: [['Make It Yours', 'Changing HotHR'], ['二次开发', '修改 HotHR'], [...menu('make', ['first-change', 'api']), 'change']],
 }).filter(([, [, , pages]]) => pages.length > 0);
 for (const [area, [[title, description], [chineseTitle, chineseDescription], pages]] of areas)
   meta(`(${area})`, { title, description, root: true, pages }, { title: chineseTitle, description: chineseDescription });
@@ -228,8 +231,9 @@ for (const { text, from, docs } of written)
   }
 
 // ── The roadmap ─────────────────────────────────────────────────────────────
-const [header, , ...rows] = readNow('docs/ROADMAP.md').split('\n').filter((line) => line.startsWith('|')).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
-if (header?.join() !== ',What,State') fail('docs/ROADMAP.md: expected one table with the columns What and State');
+// The first table names the parts. The ones after it are about releases.
+const [header, , ...rows] = (/(?:^\|.*\n)+/m.exec(readNow('docs/ROADMAP.md'))?.[0] ?? '').split('\n').filter(Boolean).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+if (header?.join() !== ',What,State') fail('docs/ROADMAP.md: expected a first table with the columns What and State');
 const parts = rows.map(([, what, now]) => ({
   name: /^\*\*(.+?)\*\*/.exec(what)?.[1] ?? fail(`docs/ROADMAP.md: "${what}" does not begin with the name of the part in bold`),
   state: now.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'),

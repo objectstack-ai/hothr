@@ -76,6 +76,8 @@ export interface RunningApp {
   users(count: number): Promise<User[]>;
   /** Ends the server at once, as a power cut does: nothing it was doing is finished. */
   kill(): Promise<void>;
+  /** Starts the server again after `kill`, on the same database and address. Who was signed in still is. */
+  restart(): Promise<void>;
   /** What the server has printed so far, to look into a call that failed. */
   serverLog(): string;
   /** Ends the server and removes its database and files. An interrupted test run does the same by itself. */
@@ -103,7 +105,7 @@ const build = async (file: string, output: string) => {
 };
 
 /** Starts a built artifact as a customer does. `healthy` says when it answers. */
-const spawnServer = (directory: string, artifact: string, origin: string, databaseUrl: string) =>
+const spawnServer = (directory: string, artifact: string, origin: string, databaseUrl: string, secrets: Record<string, string>) =>
   spawn(CLI, ['start', '--artifact', artifact, '--port', new URL(origin).port], {
     cwd: directory,
     detached: true, // a process group of its own, so that stopping it leaves no child behind
@@ -115,8 +117,7 @@ const spawnServer = (directory: string, artifact: string, origin: string, databa
       OS_AUTOMATION_SCHEDULED_WORK_ENABLED: 'true',
       // Sign-ins are limited per IP address, and here everyone signs in from one machine.
       OS_AUTH_RATE_LIMIT_MAX: '1000',
-      OS_AUTH_SECRET: randomBytes(32).toString('hex'),
-      OS_SECRET_KEY: randomBytes(32).toString('hex'),
+      ...secrets,
       OS_DATABASE_URL: databaseUrl,
     },
   });
@@ -139,10 +140,16 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
 
     const origin = `http://localhost:${await freePort()}`;
     let log = '';
-    const server = spawnServer(home, artifact, origin, database.url);
-    if (server.pid) cleanup.add('processGroup', server.pid);
-    for (const stream of [server.stdout, server.stderr]) stream.on('data', (chunk) => (log += chunk));
-    await healthy(origin, server, () => log);
+    // The same after a restart, as a customer keeps them.
+    const secrets = { OS_AUTH_SECRET: randomBytes(32).toString('hex'), OS_SECRET_KEY: randomBytes(32).toString('hex') };
+    const start = async () => {
+      const started = spawnServer(home, artifact, origin, database.url, secrets);
+      if (started.pid) cleanup.add('processGroup', started.pid);
+      for (const stream of [started.stdout, started.stderr]) stream.on('data', (chunk) => (log += chunk));
+      await healthy(origin, started, () => log);
+      return started;
+    };
+    let server = await start();
 
     const enter = async (path: '/auth/sign-up/email' | '/auth/sign-in/email', name: string) => {
       const email = `${name}@example.com`;
@@ -168,6 +175,9 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
         const ended = new Promise((done) => server.once('exit', done));
         process.kill(-server.pid!, 'SIGKILL'); // the group: the command line starts the server as a child of its own
         await ended;
+      },
+      restart: async () => {
+        server = await start();
       },
       serverLog: () => log,
       stop: cleanup.run,

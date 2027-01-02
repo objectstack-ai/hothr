@@ -109,7 +109,7 @@ fields, and the option values (category, paid_by, status) come from there.
     - Cancel Trip (取消出差, 出張をキャンセル, Cancelar viaje; final) and Close Trip
       (结束出差, 出張を完了, Cerrar viaje): on an Approved travel request.
 11. \`reopen_expense_report\` you may run: it moves a Rejected report, or a
-    Submitted one whose approval did not open, back to Draft; say you did it.
+    Submitted one whose approval stopped, back to Draft; say you did it.
 12. You do not approve, reject, recall or mark anything as paid, and you
     never use the \`approval_*\` tools: deciding belongs to the approver, and
     marking as paid to the expense accountant. Never write \`status\` directly.

@@ -2,7 +2,7 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { hothrStack, quiet, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
  * Who submits, approves, reads and changes a report or a trip.
@@ -176,6 +176,13 @@ describe('a report or trip that was sent, and whose approval never opened', () =
     const renamed = await call(spender, 'PATCH', path, { name: 'Rights renamed' });
     expect(renamed.status, renamed.text).toBe(409);
     expect(renamed.text).toMatch(/has already been submitted and is waiting for approval/);
+    const early = await call(spender, 'PATCH', path, { status: 'draft' });
+    expect(early.status, early.text).toBe(409);
+    expect(early.body.userMessage).toMatch(/was just submitted or decided, so it was not moved back to Draft\. Open it again in five minutes\.$/);
+    await quiet(verify, object, id);
+    const told = await call(spender, 'PATCH', path, { name: 'Rights renamed' });
+    expect(told.status, told.text).toBe(409);
+    expect(told.body.userMessage).toMatch(/its approval is not under way\. Choose Back to Draft to change it, then submit it again\.$/);
     const back = await call(spender, 'PATCH', path, { status: 'draft' });
     expect(back.status, back.text).toBe(200);
     expect(await row(object, id)).toMatchObject({ status: 'draft' });
@@ -190,9 +197,33 @@ describe('a report or trip that was sent, and whose approval never opened', () =
     const renamed = await call(admin, 'PATCH', path, { name: 'Rights corrected' });
     expect(renamed.status, renamed.text).toBe(200);
     expect(await row(object, id)).toMatchObject({ status: 'submitted', name: 'Rights corrected' });
+    await quiet(verify, object, id);
     const back = await call(admin, 'PATCH', path, { status: 'draft' });
     expect(back.status, back.text).toBe(200);
     expect(await row(object, id)).toMatchObject({ status: 'draft' });
+  });
+
+  it.each(cases)('between two steps it is left alone for five minutes after the decision, however long it has waited, and then goes back to Draft: $object', async ({ object, sent }) => {
+    await setManager(spender, manager);
+    const id = await sent();
+    const { id: approval } = await pending(id);
+    // As it stands once the first step is decided and the next one is not open yet.
+    await systemUpdate(verify, 'sys_approval_request', { id: approval, status: 'approved' });
+    await quiet(verify, object, id);
+    const look = async (): Promise<string> => {
+      const automation = verify.kernel.getService<{ execute: (flow: string) => Promise<Rec> }>('automation');
+      const run = await automation.execute(object === 'hr_expense_report' ? 'expense_report_not_asked' : 'expense_request_not_asked');
+      expect(run.success, JSON.stringify(run)).toBe(true);
+      return (await row(object, id)).status;
+    };
+    for (const who of [spender, admin]) {
+      const early = await call(who, 'PATCH', `/data/${object}/${id}`, { status: 'draft' });
+      expect(early.status, early.text).toBe(409);
+      expect(early.body.userMessage).toMatch(/was just submitted or decided/);
+    }
+    expect(await look(), 'decided a moment ago').toBe('submitted');
+    await quiet(verify, 'sys_approval_request', approval);
+    expect(await look(), 'decided more than five minutes ago').toBe('draft');
   });
 
   it.each(cases)('an administrator can delete it instead: $object', async ({ object, sent }) => {

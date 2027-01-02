@@ -236,8 +236,11 @@ describe('the employee is told on submitting, and the approver on deciding', () 
     const actions = ((stack as AnyRec).actions as AnyRec[]).filter((a) => ['submit_for_reimbursement', 'submit_trip_for_reimbursement'].includes(a.name));
     expect(actions).toHaveLength(2);
     for (const { outcomeMessages, outcomeSeverity } of actions) {
-      expect(Object.keys(outcomeMessages).sort()).toEqual(['both_signs', 'no_receipt', 'number_repeated']);
-      expect(outcomeSeverity).toEqual({ both_signs: 'warning', no_receipt: 'warning', number_repeated: 'warning' });
+      const signs = { both_signs: 'warning', no_receipt: 'warning', number_repeated: 'warning' };
+      const several = { several: 'success', several_both_signs: 'warning', several_no_receipt: 'warning', several_number_repeated: 'warning' };
+      expect(outcomeSeverity).toEqual({ ...signs, ...several });
+      expect(Object.keys(outcomeMessages).sort()).toEqual(Object.keys({ ...signs, ...several }).sort());
+      for (const name of Object.keys(several)) expect(JSON.stringify(outcomeMessages[name]), name).toContain('{{ result.count }}');
     }
     const { notices } = actions.find((a) => a.name === 'submit_trip_for_reimbursement')!;
     const shown = (record: AnyRec): string[] => Object.keys(notices).filter((name) => conditionHolds(verify, notices[name].visible, { record }));

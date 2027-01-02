@@ -12,6 +12,11 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *
  * Only the traveler submits it, and a draft has no approver, as on the report.
  *
+ * **An assistant leaves Submitted, Cancelled and Closed to the traveler**
+ * (`principalKind: 'agent'`). The rule expects what the platform does on 19.1.0: a call the person
+ * confirmed runs as the person, not as the assistant. Should that change, this rule
+ * refuses the confirmed action too; `test/expense-assistant-submit.test.ts` then fails.
+ *
  * Cancelled and Closed are the traveler's own, one click each
  * (`../actions/expense-request.actions.ts`); the state machine on the object
  * allows them from Approved only. A trip with a paid report is closed and no
@@ -43,6 +48,9 @@ const expenseRequestDecisionGuard: Hook = {
       message: 'A travel request is approved or rejected by its approver, under Approvals on the home page, once it is submitted.', status: 403,
       reasons: {
         submit: { message: 'A travel request is submitted by its traveler, and by nobody for them.' },
+        assistant: { message: 'An assistant does not send a travel request for approval. Its traveler sends it with Submit, on the page of the request.' },
+        assistant_cancel: { message: 'An assistant does not cancel a trip. Its traveler does, with Cancel Trip, on the page of the request.' },
+        assistant_close: { message: 'An assistant does not close a trip. Its traveler does, with Close Trip, on the page of the request.' },
         reopen: { message: 'A closed travel request goes back to Approved when its traveler submits a late expense for it with Submit for a Trip, or when an administrator undoes the payment that closed it, and in no other way.' },
       },
     },
@@ -50,12 +58,14 @@ const expenseRequestDecisionGuard: Hook = {
       message: 'This travel request has changed in the meantime, so nothing was saved. Open it again to see where it stands.', status: 409, params: ['name'],
       reasons: {
         in_review: { message: 'Travel request {{name}} has already been submitted and is waiting for approval. Recall it to change it.' },
+        not_asked: { message: 'Travel request {{name}} has been submitted, but its approval is not under way. Choose Back to Draft to change it, then submit it again.' },
+        under_way: { message: 'Travel request {{name}} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.' },
         moved: { message: 'Travel request {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
         paid: { message: 'Travel request {{name}} has an expense report that is already paid, so it can no longer be cancelled. To end the trip, use Close Trip.' },
       },
     },
   },
-  description: 'Leave the decision on a travel request to its approval: a person cannot set Approved or Rejected by hand. Only the traveler submits, a draft has no approver, and only a late report, or a payment taken back, sets a closed request back to Approved. A trip with a paid report is closed, not cancelled.',
+  description: 'Leave the decision on a travel request to its approval: a person cannot set Approved or Rejected by hand. Only the traveler submits, an assistant leaves submitting, cancelling and closing to them, a draft has no approver, and only a late report, or a payment taken back, sets a closed request back to Approved. A trip with a paid report is closed, not cancelled.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope (hotcrm#1075), repeated in every handler that refuses: a
     // lowered body has no module scope and `extractHookBody` THROWS on an import.
@@ -84,14 +94,29 @@ const expenseRequestDecisionGuard: Hook = {
     const status = input.status;
     const api = ctx.api as HookApi | undefined;
     if (ctx.event === 'beforeUpdate' && api && previous.id && (person || status === 'submitted')) {
-      const query = { where: { id: String(previous.id) }, fields: ['id', 'status'], lockRows: true };
+      const query = { where: { id: String(previous.id) }, fields: ['id', 'status', 'updated_at'], lockRows: true };
       const [stored] = await api.object('hr_expense_request').find(query);
       const now = String(stored?.status ?? previous.status);
       const next = status ?? now;
+      // Somebody is asked to approve it, or may be in a moment: an approval is pending, was just decided, or may still be opening.
+      const since = new Date(Date.now() - 5 * 60 * 1000);
+      const asked = async (changed: unknown): Promise<boolean> => new Date(String(changed)) >= since
+        || (await api.object('sys_approval_request').find({
+          where: { object_name: 'hr_expense_request', record_id: String(previous.id), $or: [{ status: 'pending' }, { updated_at: { $gte: since.toISOString() } }] },
+          fields: ['id'],
+          top: 1,
+        })).length > 0;
       const late = now !== previous.status && !(now === 'draft' && next === 'draft');
       const sent = person && !admin && now === 'submitted' && next === 'submitted';
       if (late || sent) {
         const title = String(previous.name ?? '');
+        if (!late && !(await asked(stored?.updated_at))) {
+          throw Object.assign(refuse(
+            `Travel request ${title} has been submitted, but its approval is not under way. Choose Back to Draft to change it, then submit it again.`,
+            'RECORD_LOCKED',
+            409,
+          ), { reason: 'not_asked', params: { name: title } });
+        }
         throw now === 'submitted'
           ? Object.assign(refuse(
             `Travel request ${title} has already been submitted and is waiting for approval. Recall it to change it.`,
@@ -103,6 +128,14 @@ const expenseRequestDecisionGuard: Hook = {
             'RECORD_LOCKED',
             409,
           ), { reason: 'moved', params: { name: title } });
+      }
+      if (person && now === 'submitted' && next === 'draft' && await asked(stored?.updated_at)) {
+        const title = String(previous.name ?? '');
+        throw Object.assign(refuse(
+          `Travel request ${title} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.`,
+          'RECORD_LOCKED',
+          409,
+        ), { reason: 'under_way', params: { name: title } });
       }
       if (person && now === 'approved' && next === 'cancelled') {
         const paid = await api.object('hr_expense_report').count({ where: { hr_expense_request: String(previous.id), status: 'paid' } });
@@ -123,6 +156,17 @@ const expenseRequestDecisionGuard: Hook = {
       const ownerId = String((owner && typeof owner === 'object' ? (owner as { id?: unknown }).id : owner) ?? '');
       if (ownerId && ownerId !== String(ctx.user?.id)) {
         throw Object.assign(refuse('A travel request is submitted by its traveler, and by nobody for them.', 'FORBIDDEN', 403), { reason: 'submit' });
+      }
+    }
+    if (person && ctx.session?.principalKind === 'agent' && status !== previous.status) {
+      if (status === 'submitted') {
+        throw Object.assign(refuse('An assistant does not send a travel request for approval. Its traveler sends it with Submit, on the page of the request.', 'FORBIDDEN', 403), { reason: 'assistant' });
+      }
+      if (status === 'cancelled') {
+        throw Object.assign(refuse('An assistant does not cancel a trip. Its traveler does, with Cancel Trip, on the page of the request.', 'FORBIDDEN', 403), { reason: 'assistant_cancel' });
+      }
+      if (status === 'closed') {
+        throw Object.assign(refuse('An assistant does not close a trip. Its traveler does, with Close Trip, on the page of the request.', 'FORBIDDEN', 403), { reason: 'assistant_close' });
       }
     }
     if (person && previous.status === 'closed' && status === 'approved') {

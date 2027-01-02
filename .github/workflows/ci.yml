@@ -14,7 +14,7 @@ concurrency:
   group: "ci-${{ github.event.pull_request.number || github.sha }}"
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# The names of the two jobs are to be the required checks of `main`: ⛔ a job is not renamed without changing the rule of the branch with it.
+# The names Verify and Changeset are to be the required checks of `main`: ⛔ a job is not renamed without changing the rule of the branch with it.
 jobs:
   verify:
     name: Verify
@@ -22,6 +22,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # HEAD is the merge of the PR into main, and HEAD^1 the main it was merged into.
+      - run: scripts/check-chinese-pages.sh HEAD^1
+        if: github.event_name == 'pull_request'
       # Before setup-node: `cache: pnpm` needs pnpm on PATH. The version comes from `packageManager` in package.json.
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -30,6 +35,26 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
+
+  # On every change, because the site is built from the manual, the README and the roadmap. It publishes nothing.
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/site
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/site/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build # checks the types too
+      - run: pnpm check
 
   changeset:
     name: Changeset

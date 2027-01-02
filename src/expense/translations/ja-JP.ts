@@ -45,6 +45,10 @@ const submitOutcomes = {
   no_receipt: '申請しました。領収書のない経費：{{ result.no_receipt }} 件。領収書は今からでも経費に添付できます。',
   number_repeated: '申請しました。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。間違いの場合は「自分の精算書」で精算書を取り下げてください。',
   both_signs: '申請しました。領収書のない経費：{{ result.no_receipt }} 件。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。直すには「自分の精算書」で精算書を取り下げてください。',
+  several: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。「自分の精算書」で進捗を確認できます。',
+  several_no_receipt: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。領収書のない経費：{{ result.no_receipt }} 件。領収書は今からでも経費に添付できます。',
+  several_number_repeated: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。間違いの場合は「自分の精算書」で精算書を取り下げてください。',
+  several_both_signs: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。領収書のない経費：{{ result.no_receipt }} 件。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。直すには「自分の精算書」で精算書を取り下げてください。',
 };
 
 export const jaJP: TranslationData = {
@@ -97,6 +101,7 @@ export const jaJP: TranslationData = {
             not_filer: { message: 'あなたは {{worker}} の経費の代行者ではなくなったため、この精算書は提出できません。削除だけができます。' },
             hr_position: { message: '人事の担当者は、ほかの人の経費を提出できません。' },
             no_record: { message: 'ほかの人の経費を代行するには、ステータスが「在籍」の本人の従業員の記録が必要です。人事に問い合わせてください。' },
+            assistant: { message: 'アシスタントは経費精算書を承認に提出できません。登録した本人が経費精算書のページで「提出」を押してください。' },
           },
         },
         VALIDATION_FAILED: {
@@ -111,6 +116,8 @@ export const jaJP: TranslationData = {
             approved: { message: '経費精算書 {{name}} は承認済みのため変更できません。経費担当が支払済みにします。' },
             paid: { message: '経費精算書 {{name}} は支払済みのため変更できません。' },
             in_review: { message: '経費精算書 {{name}} はすでに提出され、承認待ちです。変更するには取り消してください。' },
+            not_asked: { message: '経費精算書 {{name}} は提出済みですが、承認は進んでいません。変更するには「下書きに戻す」を選び、もう一度提出してください。' },
+            under_way: { message: '経費精算書 {{name}} は提出または決裁された直後のため、下書きに戻されませんでした。5分後に開き直してください。' },
             moved: { message: '経費精算書 {{name}} はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。' },
             delete: { message: '削除できるのは下書きの経費精算書のみです。経費精算書 {{name}} は提出済みです。' },
             delete_approved: { message: '経費精算書 {{name}} は承認済みのため削除できません。承認済みまたは支払済みの経費精算書は記録として残ります。' },
@@ -125,6 +132,9 @@ export const jaJP: TranslationData = {
           message: '出張申請は提出後、承認者がホームの「承認」から承認または却下します。',
           reasons: {
             submit: { message: '出張申請を提出できるのは出張者本人だけです。代わりに提出することはできません。' },
+            assistant: { message: 'アシスタントは出張申請を承認に提出できません。出張者本人が出張申請のページで「提出」を押してください。' },
+            assistant_cancel: { message: 'アシスタントは出張をキャンセルできません。出張者本人が出張申請のページで「出張をキャンセル」を押してください。' },
+            assistant_close: { message: 'アシスタントは出張を完了にできません。出張者本人が出張申請のページで「出張を完了」を押してください。' },
             reopen: { message: '完了した出張申請が承認済みに戻るのは、出張者が「出張申請に紐づけて精算」で後から届いた経費を申請したとき、または完了の原因となった支払いを管理者が取り消したときだけです。' },
           },
         },
@@ -132,6 +142,8 @@ export const jaJP: TranslationData = {
           message: 'この出張申請はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。',
           reasons: {
             in_review: { message: '出張申請 {{name}} はすでに提出され、承認待ちです。変更するには取り消してください。' },
+            not_asked: { message: '出張申請 {{name}} は提出済みですが、承認は進んでいません。変更するには「下書きに戻す」を選び、もう一度提出してください。' },
+            under_way: { message: '出張申請 {{name}} は提出または決裁された直後のため、下書きに戻されませんでした。5分後に開き直してください。' },
             moved: { message: '出張申請 {{name}} はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。' },
             paid: { message: '出張申請 {{name}} には支払済みの経費精算書があるため、キャンセルできません。出張を終えるには「出張を完了」を使ってください。' },
           },
@@ -350,8 +362,8 @@ export const jaJP: TranslationData = {
           description: '誰に、いくら、どの銀行口座へ払い戻すかを確認してください。銀行口座が表示されない場合、この人の口座は登録されていません。',
           submitText: '支払済みにする',
           preflight: {
-            fields: { '': '銀行口座' },
-            columns: { '': { account_holder: '口座名義', bank_name: '銀行名・支店名', account_number: '口座番号' } },
+            fields: { '': '銀行口座', '0.bank_name': '銀行名・支店名' },
+            columns: { '': { account_holder: '口座名義', account_number: '口座番号' } },
           },
           params: {
             payee: { label: '支払先' },
