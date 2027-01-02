@@ -57,7 +57,8 @@ describe('the travel request is the expense module\'s, travel only (hotcrm#2578)
       approved: ['cancelled', 'closed'],
       rejected: ['draft'],
       cancelled: [],
-      closed: [],
+      // A late report, and nobody by hand (#56): `expense-late-report.test.ts`.
+      closed: ['approved'],
     });
   });
 
@@ -296,12 +297,13 @@ describe('the travel request and the module switches (hotcrm#2578)', () => {
       const served = (await app.json()) as Rec;
       return walk(((served.item ?? served.data ?? served).navigation ?? []) as Rec[]).map((i) => i.objectName);
     };
-    const all = ['hr_expense', 'hr_expense_report', 'hr_expense_report', 'hr_expense_request', 'hr_expense_standard'];
+    const base = ['hr_employee', 'hr_employee'];
+    const all = ['hr_expense', 'hr_expense_report', 'hr_expense_report', 'hr_expense_request', 'hr_expense_standard', ...base];
     expect(await entries(), 'switched on').toEqual(all);
     expect((await verify.apiAs(admin, 'PATCH', `${pkg(EXPENSE_ID)}/disable`)).status).toBe(200);
     try {
       expect((await verify.apiAs(admin, 'GET', '/meta/object/hr_expense_request')).status).toBe(404);
-      expect(await entries(), 'its entries go with the module').toEqual([]);
+      expect(await entries(), 'its entries go with the module').toEqual(base);
       expect((await verify.apiAs(admin, 'GET', '/meta/position/hr_employee')).status, 'the base package stays').toBe(200);
       expect((await verify.apiAs(admin, 'GET', `/data/sys_user/${traveler.id}`)).status).toBe(200);
     } finally {
