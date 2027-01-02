@@ -212,7 +212,7 @@ const menu = (folder, names, short = []) => {
 const areas = Object.entries({
   start: [['Start', 'What it does, and trying it'], ['入门', '它能做什么，以及怎样试用'], ['index', 'what', 'try']],
   manual: [['User Manual', 'For everyone who works in HotHR'], ['用户手册', '给每一位使用 HotHR 的人'], groups.map((group) => group.chapter)],
-  run: [['Install and Run', 'For the administrator of the server'], ['安装和运行', '给管理服务器的人'], menu('run', ['install'], ['install'])],
+  run: [['Install and Run', 'For the administrator of the server'], ['安装和运行', '给管理服务器的人'], menu('run', ['install', 'people', 'address', 'mail', 'backup', 'update', 'trouble'], ['install'])],
   make: [['Make It Yours', 'Changing HotHR'], ['二次开发', '修改 HotHR'], [...menu('make', ['first-change', 'api']), 'change']],
 }).filter(([, [, , pages]]) => pages.length > 0);
 for (const [area, [[title, description], [chineseTitle, chineseDescription], pages]] of areas)
