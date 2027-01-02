@@ -5,7 +5,7 @@ import type { VerifyStack } from '@objectstack/verify';
 import { conditionHolds, hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 import settingRules from '../src/base/objects/setting.hook';
 import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../src/base/_thresholds';
-import { expenseNavigation } from '../src/expense/navigation';
+import { HotHrApp } from '../src/base/apps/hothr.app';
 import { ExpenseReportApprovalFlow } from '../src/expense/flows/expense-report-approval.flow';
 
 /**
@@ -15,6 +15,7 @@ import { ExpenseReportApprovalFlow } from '../src/expense/flows/expense-report-a
  */
 type Rec = Record<string, any>;
 const SETTING = 'hr_setting';
+const AMOUNT_REFUSED = 'Only an administrator changes the amount from which finance decides. Load the page again if you did not change it.';
 const REPORT = 'hr_expense_report';
 
 const rules = settingRules as unknown as { handler: (ctx: never) => Promise<void> };
@@ -106,7 +107,7 @@ describe('a company that has set nothing', () => {
 });
 
 describe('who keeps the amount', () => {
-  const others = ['employee', 'manager', 'finance', 'accountant', 'hr'] as const;
+  const others = ['employee', 'manager', 'finance', 'accountant'] as const;
 
   it('nobody but an administrator creates it', async () => {
     for (const name of others) {
@@ -115,6 +116,17 @@ describe('who keeps the amount', () => {
       expect(imported.status >= 400 || (imported.body.data ?? imported.body).created === 0, `${name} ${JSON.stringify(imported.body)}`).toBe(true);
     }
     expect(await ours()).toEqual([]);
+  });
+
+  // Since #122 HR keeps the other settings of the same record, and so reads the amount.
+  it('HR creates the settings with the amount that holds anyway, and with no other', async () => {
+    for (const expense_finance_review_amount of [5, 0, 2000.01]) {
+      const refused = await call(who.hr.token, 'POST', `/data/${SETTING}`, { expense_finance_review_amount });
+      expect([refused.status, refused.body.userMessage ?? refused.body.error]).toEqual([403, AMOUNT_REFUSED]);
+    }
+    expect(await ours()).toEqual([]);
+    const as = (input: Rec) => rules.handler({ event: 'beforeInsert', user: { id: 'u' }, session: { positions: ['hr_specialist'] }, input } as never);
+    for (const input of [{}, { expense_finance_review_amount: null }, { expense_finance_review_amount: 2000 }]) await expect(as(input)).resolves.toBeUndefined();
   });
 
   it('an administrator does, and it is neither empty nor negative', async () => {
@@ -134,7 +146,53 @@ describe('who keeps the amount', () => {
     expect((await ours())[0]!.expense_finance_review_amount).toBe(50_000);
   });
 
-  it('nobody but an administrator reads or changes it', async () => {
+  it('HR reads it, changes the other settings and is refused the amount; an administrator who holds HR too still changes it', async () => {
+    const [{ id }] = (await ours()) as [Rec];
+    expect((await call(who.hr.token, 'GET', `/data/${SETTING}/${id}`)).body.record.expense_finance_review_amount).toBe(50_000);
+    for (const expense_finance_review_amount of [5, 0, 49_999.99, null, '']) {
+      const refused = await call(who.hr.token, 'PATCH', `/data/${SETTING}/${id}`, { expense_finance_review_amount, keep_data_months: 12 });
+      expect([refused.status, refused.body.userMessage ?? refused.body.error], String(expense_finance_review_amount)).toEqual([403, AMOUNT_REFUSED]);
+    }
+    expect((await ours())[0]).toMatchObject({ expense_finance_review_amount: 50_000, keep_data_months: null });
+    // The form sends every field: with the amount as it is, the rest is saved.
+    expect((await call(who.hr.token, 'PATCH', `/data/${SETTING}/${id}`, { expense_finance_review_amount: 50_000, keep_data_months: 24 })).status).toBe(200);
+    expect((await call(who.hr.token, 'DELETE', `/data/${SETTING}/${id}`)).status).toBe(403);
+    expect((await ours())[0]).toMatchObject({ expense_finance_review_amount: 50_000, keep_data_months: 24 });
+
+    const both = await signUpPerson(verify, 'both@finance-amount.test', { name: 'Administrator and HR', positions: ['hr_employee', 'hr_specialist'], permissionSets: ['admin_full_access'] });
+    for (const expense_finance_review_amount of [40_000, 50_000]) expect((await call(both.token, 'PATCH', `/data/${SETTING}/${id}`, { expense_finance_review_amount })).status).toBe(200);
+    // HR by the permission set alone, and somebody whose HR position has ended.
+    const bySet = await signUpPerson(verify, 'by-set@finance-amount.test', { name: 'HR by set', positions: ['hr_employee'], permissionSets: ['hr_specialist'] });
+    expect((await call(bySet.token, 'PATCH', `/data/${SETTING}/${id}`, { keep_data_months: 24 })).status).toBe(200);
+    expect((await call(bySet.token, 'PATCH', `/data/${SETTING}/${id}`, { expense_finance_review_amount: 5 })).status).toBe(403);
+    const { tenantId } = await verify.contextFor(admin);
+    const ended = await signUpPerson(verify, 'ended@finance-amount.test', { name: 'Former HR', positions: ['hr_employee'] });
+    await verify.seed('sys_user_position', [{ user_id: ended.id, position: 'hr_specialist', organization_id: tenantId, valid_until: '2026-01-01T00:00:00.000Z' }]);
+    await verify.seed('sys_user_permission_set', [{ user_id: ended.id, permission_set: 'hr_specialist', valid_until: '2026-01-01T00:00:00.000Z' }]);
+    expect((await call(ended.token, 'GET', `/data/${SETTING}/${id}`)).status).toBeGreaterThanOrEqual(403);
+    expect((await call(ended.token, 'PATCH', `/data/${SETTING}/${id}`, { keep_data_months: 1 })).status).toBeGreaterThanOrEqual(403);
+    await verify.kernel.getService<Rec>('metadata').register('permission', 'acme_keeps_settings', {
+      name: 'acme_keeps_settings', label: 'Keeps Settings', objects: { [SETTING]: { allowRead: true, allowCreate: true, allowEdit: true, viewAllRecords: true, modifyAllRecords: true } },
+      rowLevelSecurity: [{ name: 'acme_all', label: 'All', object: SETTING, operation: 'all', using: '1 == 1' }],
+    });
+    // The rule itself, should another set let them in: HR by its set, in force and in this organization.
+    const other = (await verify.rows(SETTING, { organization_id: 'org_of_another_company' }))[0]!.id;
+    for (const [name, limit, answer] of [['rule-ended', { valid_until: '2026-01-01T00:00:00.000Z' }, 403], ['rule-later', { valid_from: '2039-01-01T00:00:00.000Z' }, 403], ['rule-abroad', { organization_id: 'org_of_another_company' }, 403], ['rule-here', { organization_id: tenantId }, 200]] as const) {
+      const one = await signUpPerson(verify, `${name}@finance-amount.test`, { name, positions: ['hr_employee'] });
+      await verify.seed('sys_user_permission_set', [{ user_id: one.id, permission_set: 'acme_keeps_settings' }, { user_id: one.id, permission_set: 'hr_specialist', ...limit }]);
+      const changed = await call(one.token, 'PATCH', `/data/${SETTING}/${id}`, { keep_data_months: 24 });
+      expect(changed.status, `${name} ${JSON.stringify(changed.body)}`).toBe(answer);
+      if (answer === 403) expect(changed.body.userMessage ?? changed.body.error, name).toBe('Only HR or an administrator changes the HR settings.');
+    }
+    // HR reads and changes those of their own company alone.
+    for (const { token } of [who.hr, bySet]) {
+      expect((await call(token, 'GET', `/data/${SETTING}`)).body.records.map((r: Rec) => r.id)).toEqual([id]);
+      expect((await call(token, 'GET', `/data/${SETTING}/${other}`)).status).toBe(404);
+      expect((await call(token, 'PATCH', `/data/${SETTING}/${other}`, { keep_data_months: 1 })).status).toBeGreaterThanOrEqual(403);
+    }
+  });
+
+  it('nobody else reads or changes it', async () => {
     const [{ id }] = (await ours()) as [Rec];
     for (const name of others) {
       expect((await call(who[name].token, 'GET', `/data/${SETTING}/${id}`)).status, name).toBeGreaterThanOrEqual(403);
@@ -150,8 +208,8 @@ describe('who keeps the amount', () => {
     const [{ id }] = (await ours()) as [Rec];
     const as = (position: string, event: string) => rules.handler({ event, user: { id: 'u' }, session: { positions: [position] }, input: { expense_finance_review_amount: 5 }, previous: { id } } as never);
     for (const event of ['beforeInsert', 'beforeUpdate', 'beforeDelete']) {
-      for (const position of ['hr_employee', 'hr_finance_manager', 'hr_expense_accountant', 'hr_specialist']) {
-        await expect(as(position, event), `${position} ${event}`).rejects.toMatchObject({ status: 403, reason: 'admin_only' });
+      for (const position of ['hr_employee', 'hr_finance_manager', 'hr_expense_accountant']) {
+        await expect(as(position, event), `${position} ${event}`).rejects.toMatchObject({ status: 403, reason: 'keepers_only' });
       }
     }
     for (const position of ['platform_admin', 'org_owner', 'org_admin']) {
@@ -201,11 +259,11 @@ describe('who keeps the amount', () => {
     expect((await verify.rows(SETTING, { id: other }))[0]!.expense_finance_review_amount).toBe(1);
   });
 
-  it('administrators alone are offered HR Settings in the menu', () => {
-    const entry = expenseNavigation[0]!.items.find((item) => item.id === 'nav_settings') as Rec;
+  it('administrators and HR are offered HR Settings in the menu, and nobody else', () => {
+    const entry = HotHrApp.navigation!.find((item) => item.id === 'nav_settings') as Rec;
     const offered = (positions: string[]) => conditionHolds(verify, String(entry.visible.source).replaceAll('current_user', 'vars.reader'), { reader: { positions } });
-    for (const position of ['platform_admin', 'org_owner', 'org_admin']) expect(offered([position, 'everyone']), position).toBe(true);
-    for (const position of ['org_member', 'hr_employee', 'hr_finance_manager', 'hr_expense_accountant', 'hr_specialist']) expect(offered([position, 'everyone']), position).toBe(false);
+    for (const position of ['platform_admin', 'org_owner', 'org_admin', 'hr_specialist']) expect(offered([position, 'everyone']), position).toBe(true);
+    for (const position of ['org_member', 'hr_employee', 'hr_finance_manager', 'hr_expense_accountant']) expect(offered([position, 'everyone']), position).toBe(false);
   });
 
   it('a second one and a deletion are refused, to an administrator too', async () => {
@@ -263,7 +321,7 @@ it('each Finance Manager is told of every change, with the old and the new amoun
   const keep = 'An administrator changed the total from which a Finance Manager decides too.';
   const words = (before: string, after: string) => `You decide on expense reports from ${after} ${keep} Before: ${before}. Now: ${after}. Reports already submitted keep the amount they were sent with.`;
   expect(told).toEqual([
-    words('2,000.00', '50,000.00'), words('50,000.00', '2,000.00'), words('2,000.00', '50,000.00'), words('50,000.00', '0.00'), words('0.00', '2,000.00'),
+    words('2,000.00', '50,000.00'), words('50,000.00', '40,000.00'), words('40,000.00', '50,000.00'), words('50,000.00', '2,000.00'), words('2,000.00', '50,000.00'), words('50,000.00', '0.00'), words('0.00', '2,000.00'),
   ]);
   expect(await notices(who.finance2)).toEqual(told);
   for (const name of ['employee', 'manager', 'former', 'elsewhere', 'accountant', 'hr'] as const) expect(await notices(who[name]), name).toEqual([]);

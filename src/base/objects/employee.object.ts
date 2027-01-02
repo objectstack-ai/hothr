@@ -16,6 +16,10 @@ import { P } from '@objectstack/spec';
  *   of those they created.
  * - **Filer** is the one user who files the expenses of somebody without an
  *   account, and reads the record for it, for as long as they are named.
+ * - **Planned Last Day, Keep Data Until and Data Reviewed On** are read and written by HR
+ *   and administrators alone, and so are Updated At and Updated By: they would tell
+ *   everybody else that something was changed which they cannot find
+ *   (docs/phases/06/design.md, `./employee_dates.hook.ts`, `../security/permission-sets.ts`).
  * - What is private is on `hr_employee_private` and `hr_employee_bank_account`,
  *   because the platform gives a field to a person, not to a person on certain
  *   records: beside the address, every accountant would read every address.
@@ -102,6 +106,17 @@ export const Employee = ObjectSchema.create({
       group: 'work',
       description: 'Empty for a contract without an end. The person, their manager, their filer and HR can read it.',
     }),
+    probation_end_date: Field.date({
+      label: 'Probation Ends On',
+      group: 'work',
+      description: 'Empty without a probation. The person, their manager, their filer and HR can read it.',
+    }),
+    planned_last_day: Field.date({
+      label: 'Planned Last Day',
+      group: 'work',
+      visibleWhen: P`!has(record.status) || record.status != "left"`,
+      description: 'Only HR and administrators can read it. Once the day is over, the status becomes Left by itself. Empty it when the person stays.',
+    }),
     status: Field.select({
       label: 'Status',
       group: 'work',
@@ -118,6 +133,30 @@ export const Employee = ObjectSchema.create({
       visibleWhen: P`has(record.status) && record.status == "left"`,
       requiredWhen: P`has(record.status) && record.status == "left"`,
     }),
+    keep_data_until: Field.date({
+      label: 'Keep Data Until',
+      group: 'work',
+      visibleWhen: P`has(record.status) && record.status == "left"`,
+      description: 'Filled from HR Settings. HR can change it for this person. Nothing is deleted by itself.',
+    }),
+    data_reviewed_on: Field.date({
+      label: 'Data Reviewed On',
+      group: 'work',
+      visibleWhen: P`has(record.status) && record.status == "left"`,
+      description: 'The day on which HR deleted what need not be kept any longer.',
+    }),
+
+    // Written by the system alone, for `../flows/`. Hidden, read-only and system together keep them
+    // out of the history, and `../security/permission-sets.ts` from everybody but HR and administrators.
+    // Another value for another planned day, and for another Keep Data Until: what a notice was sent
+    // for, in place of the day, so that the platform's log of notices does not hold the day itself.
+    dates_key: Field.text({ label: 'Dates Key', system: true, readonly: true, hidden: true, maxLength: 40 }),
+    data_key: Field.text({ label: 'Data Key', system: true, readonly: true, hidden: true, maxLength: 40 }),
+    // The day on which the nightly run made them Left.
+    left_by_run: Field.date({ label: 'Left by the Nightly Run On', system: true, readonly: true, hidden: true }),
+    // The day on which the date was entered: one entered late is told all the same.
+    contract_entered: Field.date({ label: 'Contract End Entered On', system: true, readonly: true, hidden: true }),
+    probation_entered: Field.date({ label: 'Probation End Entered On', system: true, readonly: true, hidden: true }),
   },
 
   validations: [
@@ -135,6 +174,8 @@ export const Employee = ObjectSchema.create({
       message: 'Contract Ends On must be on or after Joined On.',
       condition: P`has(record.contract_end_date) && record.contract_end_date != null && has(record.hire_date) && record.hire_date != null && record.contract_end_date < record.hire_date`,
     },
+    // Those of the probation and the planned last day are in `./employee_dates.hook.ts`: a rule here
+    // answers everybody who may edit, and so would tell a date to who may not read it.
   ],
 
   indexes: [
@@ -146,5 +187,8 @@ export const Employee = ObjectSchema.create({
   ],
 
   // No comments: the person, their manager and finance would read what HR writes.
-  enable: { trackHistory: true, files: false, feeds: false, apiEnabled: true },
+  // PLATFORM-GAP objectstack-ai/objectstack#48421: the search over everything sorts each
+  // object by Updated At, and stops as a whole, for every object, when its reader may not read
+  // that field here. So employees are not in it; the search of each list still finds them.
+  enable: { trackHistory: true, files: false, feeds: false, apiEnabled: true, searchable: false },
 });

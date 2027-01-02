@@ -13,7 +13,7 @@ const COLUMNS = columns('employee_number', 'name', 'department', 'job_title', 'm
 
 /**
  * The lists of Employee Records. The switcher shows every view to everybody, except
- * Contracts Ending, which is HR's. A view lists only what its reader may see, so
+ * Contracts Ending, Leaving and Data to Review, which are HR's. A view lists only what its reader may see, so
  * each one that is empty for most people says why.
  */
 export const EmployeeViews = defineView({
@@ -60,6 +60,33 @@ export const EmployeeViews = defineView({
       filter: [ACTIVE, { field: 'contract_end_date', operator: 'less_than_or_equal', value: '{90_days_from_now}' }],
       sort: [{ field: 'contract_end_date', order: 'asc' }],
       emptyState: { title: 'No contract ends soon', message: 'Active employees whose contract ends within 90 days, or has ended, appear here.' },
+    },
+    leaving: {
+      type: 'grid',
+      name: 'leaving',
+      label: 'Leaving',
+      // Nobody but HR and administrators reads the dates of these two.
+      requiredPermissions: ['hr_list_leaving'],
+      data: DATA, exportOptions: EXPORT,
+      columns: columns('employee_number', 'name', 'planned_last_day', 'department', 'manager', 'contract_end_date'),
+      filter: [ACTIVE, { field: 'planned_last_day', operator: 'is_not_null' }],
+      sort: [{ field: 'planned_last_day', order: 'asc' }],
+      emptyState: { title: 'Nobody is leaving', message: 'Active employees with a planned last day appear here.' },
+    },
+    data_to_review: {
+      type: 'grid',
+      name: 'data_to_review',
+      label: 'Data to Review',
+      requiredPermissions: ['hr_list_leaving'],
+      data: DATA, exportOptions: EXPORT,
+      columns: columns('employee_number', 'name', 'keep_data_until', 'last_day', 'department'),
+      filter: [
+        { field: 'status', operator: 'equals', value: 'left' },
+        { field: 'keep_data_until', operator: 'less_than', value: '{today}' },
+        { field: 'data_reviewed_on', operator: 'is_null' },
+      ],
+      sort: [{ field: 'keep_data_until', order: 'asc' }],
+      emptyState: { title: 'Nothing to review', message: 'People who left appear here once the day in Keep Data Until is over, until HR enters Data Reviewed On.' },
     },
   },
 });

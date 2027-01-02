@@ -10,10 +10,11 @@ import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../_thresholds';
  * needs. Without the record the values that HotHR starts with hold, so nothing is
  * seeded: a seed could set a value back at an update.
  *
- * Administrators alone read and change it, those of the organization as well as the
- * platform's: no permission set of HotHR grants this object, so only the platform's own
- * sets reach it, and the row rules in `../security/permission-sets.ts` say who reads the
- * record and who changes it without having created it. `public_read` leaves both to them;
+ * Administrators read and change it, those of the organization as well as the platform's,
+ * and so does HR, except the amount of the expense reports, which the hook keeps from HR.
+ * The platform's own sets and that of HR reach it, and the row rules in
+ * `../security/permission-sets.ts` say who reads the record and who changes it without
+ * having created it. `public_read` leaves both to them;
  * `private`, or `access: private`, would shut out the administrators of the organization.
  * The hook (`./setting.hook.ts`) refuses a change by anybody else again, a second record,
  * and every deletion.
@@ -21,6 +22,9 @@ import { EXPENSE_FINANCE_REVIEW_AMOUNT } from '../_thresholds';
  * Finance Decides From: each expense report keeps the amount it was sent with
  * (`src/expense/objects/expense_report.hook.ts`), and the Finance Managers are told of a
  * change (`../flows/finance-amount-notice.flow.ts`).
+ *
+ * The three numbers of employment (docs/phases/06/design.md): an empty number of days
+ * counts as the one HotHR starts with, as in a record that is older than the field.
  */
 export const Setting = ObjectSchema.create({
   name: 'hr_setting',
@@ -28,7 +32,7 @@ export const Setting = ObjectSchema.create({
   pluralLabel: 'HR Settings',
   icon: 'sliders-horizontal',
   color: 'green',
-  description: 'What the company sets once for HotHR: one record, kept by an administrator',
+  description: 'What the company sets once for HotHR: one record, kept by HR and the administrators',
 
   sharingModel: 'public_read',
   userActions: { delete: false, import: false, exportCsv: false, transfer: false },
@@ -36,6 +40,7 @@ export const Setting = ObjectSchema.create({
 
   fieldGroups: [
     { key: 'expenses', label: 'Expense Reports', icon: 'wallet' },
+    { key: 'employment', label: 'Employment', icon: 'briefcase' },
   ],
 
   fields: {
@@ -48,7 +53,36 @@ export const Setting = ObjectSchema.create({
       min: 0,
       defaultValue: EXPENSE_FINANCE_REVIEW_AMOUNT,
       trackHistory: true,
-      description: 'An expense report with this total or more goes to a Finance Manager too. 0 sends every report there. Reports already submitted keep the amount they were sent with.',
+      description: 'An expense report with this total or more goes to a Finance Manager too. 0 sends every report there. Reports already submitted keep the amount they were sent with. Only an administrator changes it.',
+    }),
+    contract_notice_days: Field.number({
+      label: 'Days Before a Contract Ends',
+      group: 'employment',
+      scale: 0,
+      min: 0,
+      max: 90,
+      defaultValue: 60,
+      trackHistory: true,
+      description: 'When HR and the manager get the first notice: 8 to 90 days before. The second comes 7 days before. 0 sends only the second. Empty counts as 60.',
+    }),
+    probation_notice_days: Field.number({
+      label: 'Days Before a Probation Ends',
+      group: 'employment',
+      scale: 0,
+      min: 0,
+      max: 90,
+      defaultValue: 30,
+      trackHistory: true,
+      description: 'When HR and the manager get the first notice: 8 to 90 days before. The second comes 7 days before. 0 sends only the second. Empty counts as 30.',
+    }),
+    keep_data_months: Field.number({
+      label: 'Keep Data for (Months)',
+      group: 'employment',
+      scale: 0,
+      min: 1,
+      max: 600,
+      trackHistory: true,
+      description: 'How long you keep the data of somebody who left, counted from the last day. Ask what the law of your country says. Then HR is told when the time is over. Nothing is deleted by itself.',
     }),
 
     // The same value in every record, written by the hook, so that the index below lets one in.
@@ -65,6 +99,22 @@ export const Setting = ObjectSchema.create({
       fields: ['expense_finance_review_amount'],
       condition: P`record.expense_finance_review_amount != null
         && abs(record.expense_finance_review_amount - round(record.expense_finance_review_amount * 100.0) / 100.0) > 0.00000001`,
+    },
+    {
+      name: 'setting_contract_notice_days',
+      type: 'cross_field',
+      severity: 'error',
+      message: 'Enter 8 to 90 days, or 0 for no first notice.',
+      fields: ['contract_notice_days'],
+      condition: P`record.contract_notice_days != null && record.contract_notice_days != 0 && record.contract_notice_days < 8`,
+    },
+    {
+      name: 'setting_probation_notice_days',
+      type: 'cross_field',
+      severity: 'error',
+      message: 'Enter 8 to 90 days, or 0 for no first notice.',
+      fields: ['probation_notice_days'],
+      condition: P`record.probation_notice_days != null && record.probation_notice_days != 0 && record.probation_notice_days < 8`,
     },
   ],
 

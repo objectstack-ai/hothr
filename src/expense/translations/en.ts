@@ -412,7 +412,6 @@ export const en: TranslationData = {
         nav_expense_reports_to_pay: { label: 'Expense Reports' },
         nav_travel_requests: { label: 'Travel Requests' },
         nav_expense_standards: { label: 'Expense Standards' },
-        nav_settings: { label: 'HR Settings' },
       },
     },
   },

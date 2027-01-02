@@ -28,6 +28,17 @@ const OWN_PRIVATE_FIELDS = {
 };
 
 /**
+ * For HR and administrators alone (docs/phases/06/design.md): a planned last day may be
+ * entered before the person has been told, and a field is given to a person, not to a
+ * person on certain records, so nobody else reads it, the manager neither. Updated At and
+ * Updated By go with it: they would say that HR has just changed something that cannot be
+ * found, and so do the marks of the nightly runs. As above, the administrator holds this set too, so nothing here is locked against
+ * writing: who writes the first three is in `../objects/employee_dates.hook.ts`, and the
+ * platform and the runs write the others.
+ */
+const LEAVING_FIELDS = Object.fromEntries(['planned_last_day', 'keep_data_until', 'data_reviewed_on', 'updated_at', 'updated_by', 'dates_key', 'data_key', 'left_by_run', 'contract_entered', 'probation_entered'].map((f) => [`hr_employee.${f}`, { readable: false, editable: true }]));
+
+/**
  * What the rules keep on a bank account for themselves. Nobody is sent it but the administrator, who reads every field.
  *
  * PLATFORM-GAP objectstack-ai/objectstack#48146: for the lock on `owner_id`, one row that is refused
@@ -60,18 +71,21 @@ const ONLY_OWN_RECORD = [
   { name: 'hr_leave_document_own', label: 'Leave Documents: Own', object: 'hr_leave_document', operation: 'select' as const, using: 'owner_id == current_user.id' },
 ];
 
+const OWN_ORGANIZATION_SETTINGS = (['select', 'update'] as const).map((operation) => ({
+  name: `hr_setting_own_organization_${operation}`, label: `HR Settings: Own Organization (${operation})`, object: 'hr_setting', operation,
+  using: 'organization_id == current_user.organization_id',
+}));
+
 /**
  * HR Settings (`../objects/setting.object.ts`): an administrator keeps the record of their
- * organization, also on a server where nothing else separates the organizations. The last
+ * organization, also on a server where nothing else separates the organizations. HR has the
+ * same rules in its own set. The last
  * rule names no positions: without it, whoever is none of these administrators would have
  * no rule at all, and read the record through a set that reads every object, such as the
  * platform's Viewer.
  */
 const SETTINGS_OF_ADMINISTRATORS = [
-  ...(['select', 'update'] as const).map((operation) => ({
-    name: `hr_setting_own_organization_${operation}`, label: `HR Settings: Own Organization (${operation})`, object: 'hr_setting', operation,
-    using: 'organization_id == current_user.organization_id', positions: ['platform_admin', 'org_owner', 'org_admin'],
-  })),
+  ...OWN_ORGANIZATION_SETTINGS.map((rule) => ({ ...rule, positions: ['platform_admin', 'org_owner', 'org_admin'] })),
   { name: 'hr_setting_nobody_else', label: 'HR Settings: Nobody Else', object: 'hr_setting', operation: 'select' as const, using: '1 == 0' },
 ];
 
@@ -88,7 +102,7 @@ export const HrUserSet = {
   label: 'HR User',
   description: 'Every member: records their own expenses and travel requests, and reads the expense standards.',
   isDefault: true,
-  fields: { ...OWN_PRIVATE_FIELDS, ...BOOKKEEPING, ...OWN_LEAVE },
+  fields: { ...OWN_PRIVATE_FIELDS, ...LEAVING_FIELDS, ...BOOKKEEPING, ...OWN_LEAVE },
   rowLevelSecurity: [...ONLY_OWN_RECORD, ...SETTINGS_OF_ADMINISTRATORS],
   objects: {
     ...OWN_RECORD,
@@ -117,7 +131,7 @@ export const HrEmployeeSet = {
   name: 'hr_employee',
   label: 'Employee',
   description: 'Records, corrects and deletes their own expenses and travel requests, and attaches the receipts.',
-  fields: { ...OWN_PRIVATE_FIELDS, ...BOOKKEEPING, ...OWN_LEAVE },
+  fields: { ...OWN_PRIVATE_FIELDS, ...LEAVING_FIELDS, ...BOOKKEEPING, ...OWN_LEAVE },
   rowLevelSecurity: ONLY_OWN_RECORD,
   objects: {
     ...OWN_RECORD,
@@ -149,11 +163,11 @@ const FINANCE = {
 };
 
 /**
- * When a contract ends is for the person, their manager, their filer and HR. A field is given
+ * When a contract or a probation ends is for the person, their manager, their filer and HR. A field is given
  * to a person, not to a person on certain records: whoever holds a finance
  * position does not read it on their own record or their reports' either.
  */
-const NO_CONTRACT_DATE = { 'hr_employee.contract_end_date': { readable: false, editable: false } };
+const NO_CONTRACT_DATE = Object.fromEntries(['contract_end_date', 'probation_end_date'].map((f) => [`hr_employee.${f}`, { readable: false, editable: false }]));
 
 export const HrFinanceManagerSet = {
   name: 'hr_finance_manager',
@@ -182,7 +196,8 @@ export const HrSpecialistSet = {
   name: 'hr_specialist',
   label: 'HR',
   description: 'Keeps the employee records, private details and bank accounts, and reads all of them in full.',
-  systemPermissions: ['hr_view_identity', 'hr_view_bank_account', 'hr_list_contracts_ending'],
-  fields: Object.fromEntries([...Object.keys(OWN_PRIVATE_FIELDS), ...Object.keys(NO_CONTRACT_DATE), ...Object.keys(OWN_LEAVE)].map((f) => [f, { readable: true, editable: true }])),
-  objects: { hr_employee: { ...ALL, allowExport: true }, hr_employee_private: ALL, hr_employee_bank_account: ALL, sys_activity: READ, hr_leave_type: ALL, hr_leave_balance: { ...ALL, allowExport: true }, hr_leave_request: ALL, hr_leave_document: ALL },
+  systemPermissions: ['hr_view_identity', 'hr_view_bank_account', 'hr_list_contracts_ending', 'hr_list_leaving'],
+  fields: Object.fromEntries([...Object.keys(OWN_PRIVATE_FIELDS), ...Object.keys(LEAVING_FIELDS), ...Object.keys(NO_CONTRACT_DATE), ...Object.keys(OWN_LEAVE)].map((f) => [f, { readable: true, editable: true }])),
+  rowLevelSecurity: OWN_ORGANIZATION_SETTINGS,
+  objects: { hr_setting: WRITE, hr_employee: { ...ALL, allowExport: true }, hr_employee_private: ALL, hr_employee_bank_account: ALL, sys_activity: READ, hr_leave_type: ALL, hr_leave_balance: { ...ALL, allowExport: true }, hr_leave_request: ALL, hr_leave_document: ALL },
 };

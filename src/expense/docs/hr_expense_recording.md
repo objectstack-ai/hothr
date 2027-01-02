@@ -154,7 +154,7 @@ A report with exactly this total goes to finance. It is the amount of the moment
 company changes it while the report waits, nothing changes for that report. Recalled and
 sent again, it takes the new one.
 
-An administrator sets it in the **HR** app, in **HR Settings**. Nobody else sees that entry.
+An administrator sets it in the **HR** app, in **HR Settings**. HR can read the amount there and cannot change it. Nobody else sees that entry.
 Until then it is 2,000, in whatever currency the company has.
 
 1. Open **HR Settings** and choose **New HR Setting**. Later, open the record that is there and choose **Edit**: there

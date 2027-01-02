@@ -21,6 +21,7 @@ export const en: TranslationData = {
         group_leave: { label: 'Leave' },
         nav_employees: { label: 'Employee Records' },
         nav_my_record: { label: 'Employee Records' },
+        nav_settings: { label: 'HR Settings' },
       },
     },
   },

@@ -53,10 +53,10 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
   it('fills the one group of the HR app, which opens on My Expenses; no view is lost with its entry', () => {
     // Declared by the base and empty there: a group that a module brings along is not what the app opens on.
     expect((stackOf(APP_ID).apps as Rec[]).map((a) => [a.name, (a.navigation as Rec[]).map((n) => [n.id, n.children])])).toEqual([
-      ['hr_hothr', [['group_expenses', []], ['group_leave', []], ['nav_employees', undefined], ['nav_my_record', undefined]]],
+      ['hr_hothr', [['group_expenses', []], ['group_leave', []], ['nav_employees', undefined], ['nav_my_record', undefined], ['nav_settings', undefined]]],
     ]);
     const served = servedApp('hr_hothr').navigation as Rec[];
-    expect(served.map((n) => n.id)).toEqual(['group_expenses', 'group_leave', 'nav_employees', 'nav_my_record']);
+    expect(served.map((n) => n.id)).toEqual(['group_expenses', 'group_leave', 'nav_employees', 'nav_my_record', 'nav_settings']);
     expect(walk(served)[0]).toMatchObject({ objectName: 'hr_expense', viewName: 'my_expenses' });
     // What the switcher at the top of each list offers.
     const views = (stackOf(EXPENSE_ID).views as Rec[]).map((v) => [v.list.name, ...Object.keys(v.listViews ?? {})]);
@@ -91,7 +91,6 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
       ['Expense Reports', 'hr_expense_report', 'expense_reports_to_pay'],
       ['Travel Requests', 'hr_expense_request', 'my_travel_requests'],
       ['Expense Standards', 'hr_expense_standard', null],
-      ['HR Settings', 'hr_setting', 'hr_settings'],
     ]);
     expect(((stack.books ?? []) as Rec[]).map((b) => b.name)).toEqual(['hr_expense_manual']);
     expect(((stack.flows ?? []) as Rec[]).map((f) => f.name).sort(), 'per-expense approval retired').toEqual([

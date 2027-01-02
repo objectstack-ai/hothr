@@ -22,6 +22,9 @@ person in HR does, or for **Account** an administrator. With one person in HR, g
 position to somebody else for that moment; they can read everybody's private details
 meanwhile.
 
+HotHR counts as HR whoever has the position **HR**, or the permission set **HR** directly. Don't give the set through a
+position of your own: that person reads the records, but gets no notice and cannot enter the dates of somebody leaving.
+
 Whoever no longer holds the position reads only their own record from then on.
 
 ## The first list, from Excel
@@ -67,7 +70,7 @@ their own, see *Bank accounts*.
 ## Somebody without an account
 
 **Filer** names the one user who files this person's expenses. From then on the filer reads the
-employee record, the end of the contract included, and neither the private details nor the bank account.
+employee record, the end of the contract and of the probation included, and neither the private details nor the bank account.
 
 - A filer has an employee record of their own, with their **Account** on it and the **Status** Active.
 - Nobody with the HR position can be one: HR enters the person, their manager and the bank account, and could
@@ -101,8 +104,17 @@ number.
 
 ## Somebody leaves
 
-Set **Status** to **Left** on the day, with the **Last Day**. The employee, their manager, their filer and finance
-see it at once, so don't set it ahead. The record stays. If they come back, set it to
+Enter the **Planned Last Day** as soon as you know it. Only HR and administrators can read it, also their own and each other's.
+In the night after that day the status becomes **Left** by itself. If the person stays, empty it.
+
+Administrators of the organization, and everybody with the permission set **Viewer**, can read the system's log of
+notices and of automatic steps. They see there that somebody is leaving, and about when; and whose contract or probation
+ends, and when. Who should not know this must not get either.
+
+If somebody cannot be set to **Left** at night, HR gets one notice for that planned day. Open the record, and set it yourself.
+
+Or set **Status** to **Left** yourself on the day, with the **Last Day**. The employee, their manager, their filer and finance
+see that at once, so don't set it ahead. The record stays. If they come back, set it to
 **Active** again.
 
 **Left does not switch off the account.** An administrator does that on the user.
@@ -121,7 +133,8 @@ Delete a record only when it was created by mistake. Its private details go with
 with a bank account cannot be deleted: delete the bank account first.
 
 HotHR deletes nothing by itself. How long you have to keep the data of somebody who
-left, and when you must delete it, differs by country: ask your legal adviser. You can
+left, and when you must delete it, differs by country: ask your legal adviser. Then enter the months in **HR Settings**,
+and HR gets a notice when the time of somebody who left is over. You can
 delete the private details or the bank account alone.
 
 What is deleted stays in the recycle bin for a time, 30 days unless your server is set otherwise.

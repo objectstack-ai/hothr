@@ -27,12 +27,21 @@ export const employee = {
         job_title: { label: 'Job Title' },
         hire_date: { label: 'Joined On' },
         contract_end_date: { label: 'Contract Ends On', help: 'Empty for a contract without an end. The person, their manager, their filer and HR can read it.' },
+        probation_end_date: { label: 'Probation Ends On', help: 'Empty without a probation. The person, their manager, their filer and HR can read it.' },
+        planned_last_day: { label: 'Planned Last Day', help: 'Only HR and administrators can read it. Once the day is over, the status becomes Left by itself. Empty it when the person stays.' },
         status: {
           label: 'Status',
           help: 'Left does not switch off the account; an administrator does that on the user.',
           options: { active: 'Active', left: 'Left' },
         },
         last_day: { label: 'Last Day' },
+        keep_data_until: { label: 'Keep Data Until', help: 'Filled from HR Settings. HR can change it for this person. Nothing is deleted by itself.' },
+        data_reviewed_on: { label: 'Data Reviewed On', help: 'The day on which HR deleted what need not be kept any longer.' },
+        dates_key: { label: 'Dates Key' },
+        data_key: { label: 'Data Key' },
+        left_by_run: { label: 'Left by the Nightly Run On' },
+        contract_entered: { label: 'Contract End Entered On' },
+        probation_entered: { label: 'Probation End Entered On' },
       },
       _validations: {
         employee_last_day_after_joining: { message: 'Last Day must be on or after Joined On.' },
@@ -62,6 +71,14 @@ export const employee = {
         contracts_ending: {
           label: 'Contracts Ending',
           emptyState: { title: 'No contract ends soon', message: 'Active employees whose contract ends within 90 days, or has ended, appear here.' },
+        },
+        leaving: {
+          label: 'Leaving',
+          emptyState: { title: 'Nobody is leaving', message: 'Active employees with a planned last day appear here.' },
+        },
+        data_to_review: {
+          label: 'Data to Review',
+          emptyState: { title: 'Nothing to review', message: 'People who left appear here once the day in Keep Data Until is over, until HR enters Data Reviewed On.' },
         },
       },
       _sections: {

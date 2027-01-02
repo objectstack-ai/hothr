@@ -21,6 +21,7 @@ export const esES: TranslationData = {
         group_leave: { label: 'Vacaciones y permisos' },
         nav_employees: { label: 'Fichas de empleados' },
         nav_my_record: { label: 'Fichas de empleados' },
+        nav_settings: { label: 'Ajustes de Recursos Humanos' },
       },
     },
   },

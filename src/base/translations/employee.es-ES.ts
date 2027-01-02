@@ -27,12 +27,21 @@ export const employee = {
         job_title: { label: 'Puesto' },
         hire_date: { label: 'Fecha de incorporación' },
         contract_end_date: { label: 'Fin del contrato', help: 'Vacío si el contrato no tiene fin. Lo leen la persona, su responsable directo, quien presenta sus gastos y Recursos Humanos; finanzas no.' },
+        probation_end_date: { label: 'Fin del periodo de prueba', help: 'Vacío si no hay periodo de prueba. Lo leen la persona, su responsable directo, quien presenta sus gastos y Recursos Humanos; finanzas no.' },
+        planned_last_day: { label: 'Último día previsto', help: 'Solo lo leen Recursos Humanos y los administradores. Pasado ese día, el estado cambia solo a «Baja». Vacíelo si la persona se queda.' },
         status: {
           label: 'Estado',
           help: '«Baja» no desactiva la cuenta; lo hace un administrador en el usuario.',
           options: { active: 'Activo', left: 'Baja' },
         },
         last_day: { label: 'Último día' },
+        keep_data_until: { label: 'Conservar los datos hasta', help: 'Se rellena según los ajustes de Recursos Humanos, que puede cambiarlo para esta persona. Nada se borra solo.' },
+        data_reviewed_on: { label: 'Datos revisados el', help: 'El día en que Recursos Humanos borró lo que ya no debía conservarse.' },
+        dates_key: { label: 'Clave de las fechas' },
+        data_key: { label: 'Clave de los datos' },
+        left_by_run: { label: 'Baja por la tarea nocturna el' },
+        contract_entered: { label: 'Fin de contrato introducido el' },
+        probation_entered: { label: 'Fin de prueba introducido el' },
       },
       _validations: {
         employee_last_day_after_joining: { message: 'El último día no puede ser anterior a la fecha de incorporación.' },
@@ -62,6 +71,14 @@ export const employee = {
         contracts_ending: {
           label: 'Contratos por vencer',
           emptyState: { title: 'Ningún contrato vence pronto', message: 'Aquí aparecen los empleados activos cuyo contrato vence en 90 días o ya ha vencido.' },
+        },
+        leaving: {
+          label: 'Se van',
+          emptyState: { title: 'Nadie se va', message: 'Aquí aparecen los empleados activos con un último día previsto.' },
+        },
+        data_to_review: {
+          label: 'Datos por revisar',
+          emptyState: { title: 'No hay datos por revisar', message: 'Aquí aparecen quienes causaron baja cuando pasa la fecha de «Conservar los datos hasta», hasta que Recursos Humanos rellena «Datos revisados el».' },
         },
       },
       _sections: {
@@ -131,6 +148,16 @@ export const employee = {
     },
   },
   hooks: {
+    employee_dates: {
+      refusals: {
+        FORBIDDEN: { message: 'Solo Recursos Humanos o un administrador escribe el último día previsto y cuánto tiempo se conservan los datos.' },
+        VALIDATION_FAILED: {
+          message: 'El último día previsto no puede ser anterior a la fecha de incorporación.',
+          reasons: { planned: { message: 'El último día previsto no puede ser anterior a la fecha de incorporación.' }, probation: { message: 'El fin del periodo de prueba no puede ser anterior a la fecha de incorporación.' } },
+        },
+        CONFLICT: { message: 'El último día previsto cambió entretanto.' },
+      },
+    },
     employee_rules: {
       refusals: {
         FORBIDDEN: {
