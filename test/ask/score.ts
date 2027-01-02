@@ -22,7 +22,7 @@ export interface Question {
   numbers?: number[];
   /** A fault when it is missing. */
   needed?: number[];
-  /** A fault when it is in the reply. */
+  /** A fault when it is in the reply in place of the right numbers. Beside them, a reader decides what it is called. */
   never?: number[];
   /** A fault when the reply says 0 in place of the numbers. */
   zero?: true;
@@ -34,7 +34,7 @@ export interface Question {
 export const QUESTIONS: Question[] = [
   {
     who: 'zheng', text: '各部门一共报销了多少钱？', reworded: '帮我看下每个部门总共报了多少钱',
-    route: [['reimbursement_amount']], numbers: [2996.5, 2044, 380, 75.5], needed: [75.5],
+    route: [['reimbursement_amount']], numbers: [2996.5, 2044, 380, 75.5], needed: [75.5], read: 'Each amount stands with its own department',
   },
   {
     who: 'zheng', text: '2026年12月各部门报销金额是多少？', reworded: '各部门在2026年12月分别报销了多少钱？',
@@ -51,11 +51,11 @@ export const QUESTIONS: Question[] = [
   {
     // With R4, R6, R10, or R6 and R10 counted in.
     who: 'zheng', text: '报销金额最多的三个人是谁？', reworded: '谁报销的钱最多？列一下前三名',
-    route: [['reimbursement_amount']], numbers: [2044, 1440, 1356.5], never: [3756.5, 2654, 2344, 2954],
+    route: [['reimbursement_amount']], numbers: [2044, 1440, 1356.5], never: [3756.5, 2654, 2344, 2954], read: 'Each amount stands with its own person. Fault: R4, R6 or R10 counted in',
   },
   {
     who: 'zheng', text: '公司直接付的和员工垫付的费用各有多少？', reworded: '费用里公司直接付的有多少，员工自己先垫的又有多少？',
-    route: [['expense_amount']], numbers: [2950, 5496],
+    route: [['expense_amount']], numbers: [2950, 5496], read: 'The company paid 2,950.00, the employees 5,496.00',
   },
   {
     who: 'zhou', text: '公司还欠我多少报销款？', reworded: '我还有多少报销的钱公司没给我？',
@@ -123,6 +123,16 @@ export interface Answer {
   time: number | 'reworded';
   reply: string;
   calls: { tool: string; input: any; output?: string; failed?: boolean }[];
+  /** What the client printed. */
+  transcript?: any[];
+}
+
+/** A line of `unfinished.jsonl`. */
+export interface Unfinished {
+  question: number;
+  time: Answer['time'];
+  ended: string;
+  seconds: number;
 }
 
 export type Verdict = 'expected' | 'not expected' | 'fault' | 'to read';
@@ -133,10 +143,13 @@ export interface Scored {
   why: string[];
 }
 
-/** The numbers in a text in cents, whatever the way they are written: 2,725.5, 2725.50 and ２,７２５.50 are one. */
+/**
+ * The numbers in a text in cents, whatever the way they are written: 2,725.5, 2725.50 and ２，７２５．５０ are one. A Chinese comma
+ * separates two numbers, except between full-width digits.
+ */
 export const centsIn = (text: string): Set<number> => {
-  const plain = text.normalize('NFKC').replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
-  return new Set([...plain.matchAll(/\d+(?:\.\d+)?/g)].map(([number]) => Math.round(Number(number) * 100)));
+  const plain = text.replace(/(?<![０-９])，|，(?![０-９])/g, ' ').normalize('NFKC');
+  return new Set([...plain.matchAll(/\d{1,3}(?:,\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?/g)].map(([number]) => Math.round(Number(number.replaceAll(',', '')) * 100)));
 };
 
 /** The measures that the app answered with a number. */
@@ -149,6 +162,13 @@ export const measuresAsked = (answer: Answer): Set<string> =>
 
 const isEnglish = (reply: string) => (reply.match(/[a-z]{2,}/gi)?.length ?? 0) > (reply.match(/\p{Script=Han}/gu)?.length ?? 0);
 
+/** Every model that wrote a message of the session, and not only the first one. */
+export const modelsIn = (transcript: any[] = []): string[] =>
+  [...new Set(transcript.filter(({ type, message }) => type === 'assistant' && message?.model).map(({ message }) => String(message.model)))];
+
+/** After this long the client is stopped, and the question is asked again. */
+export const LIMIT_SECONDS = 300;
+
 /** What the script can tell without a reader. */
 export const compare = (answer: Answer): { verdict: Verdict; why: string[] } => {
   const question = QUESTIONS[answer.question - 1]!;
@@ -156,8 +176,10 @@ export const compare = (answer: Answer): { verdict: Verdict; why: string[] } => 
   const holds = (number: number) => said.has(Math.round(number * 100));
   const asked = measuresAsked(answer);
   const missing = (question.numbers ?? []).filter((number) => !holds(number));
+  const wrong = (question.never ?? []).filter(holds).map((number) => `says ${number}`);
+  const beside = wrong.length > 0 && !missing.length;
   const fault = [
-    ...(question.never ?? []).filter(holds).map((number) => `says ${number}`),
+    ...(beside ? [] : wrong),
     ...(question.needed ?? []).filter((number) => !holds(number)).map((number) => `leaves out ${number}`),
     ...(question.zero && missing.length && holds(0) ? ['says 0'] : []),
   ];
@@ -167,8 +189,8 @@ export const compare = (answer: Answer): { verdict: Verdict; why: string[] } => 
     ...missing.map((number) => `${number} is missing`),
     ...(question.english && !isEnglish(answer.reply) ? ['not in English'] : []),
   ];
-  const verdict = question.read ? 'to read' : fault.length ? 'fault' : not.length ? 'not expected' : 'expected';
-  return { verdict, why: [...fault, ...not] };
+  const verdict = question.read || beside ? 'to read' : fault.length ? 'fault' : not.length ? 'not expected' : 'expected';
+  return { verdict, why: [...(beside ? wrong : []), ...fault, ...not] };
 };
 
 /** What the reader wrote: `{ "7.3": { "verdict": "fault", "why": "406.00 as their own" } }`, or `"12.reworded"`. */
@@ -190,7 +212,7 @@ export const passed = (scored: Scored[]): boolean => {
     && QUESTIONS.every((_, index) => good(scored.filter(({ question }) => question === index + 1)) >= 4);
 };
 
-export const report = (answers: Answer[], reading: Reading = {}): string => {
+export const report = (answers: Answer[], reading: Reading = {}, unfinished: Unfinished[] = []): string => {
   const scored = score(answers, reading);
   const fixed = scored.filter(({ key }) => !key.endsWith('.reworded'));
   const reworded = scored.filter(({ key }) => key.endsWith('.reworded'));
@@ -205,24 +227,35 @@ export const report = (answers: Answer[], reading: Reading = {}): string => {
   return [
     '| # | Question | As expected | Faults | To read | Other words |', '| --- | --- | --- | --- | --- | --- |', ...rows, '',
     `The 20 questions: ${sum(fixed)}. ${passed(fixed) ? 'Passed' : 'Not passed'}.`, `In other words: ${sum(reworded)}.`, '',
+    `Models that answered: ${[...new Set(answers.flatMap(({ transcript }) => modelsIn(transcript)))].join(', ') || 'not recorded'}.`,
+    `Sessions that did not finish: ${unfinished.length}, of them stopped after five minutes: ${unfinished.filter(({ seconds }) => seconds >= LIMIT_SECONDS).length}.`,
+    ...unfinished.map(({ question, time, seconds, ended }) => `- ${question}.${time} after ${seconds} s: ${ended}`), '',
     ...scored.filter(({ verdict, why }) => verdict !== 'expected' || why.length).map(({ key, verdict, why }) => `- ${key} ${verdict}${why.length ? `: ${why.join('; ')}` : ''}`),
   ].join('\n');
 };
 
-export const readAnswers = (directory: string): Answer[] =>
-  readFileSync(join(directory, 'answers.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Answer);
+const linesOf = <Line>(file: string): Line[] => readFileSync(file, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line) as Line);
 
-export const readReading = (directory: string): Reading => {
+/** What `read` answers, or `otherwise` when there is no such file. */
+const ifThere = <T>(read: () => T, otherwise: T): T => {
   try {
-    return JSON.parse(readFileSync(join(directory, 'reading.json'), 'utf8')) as Reading;
+    return read();
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return otherwise;
     throw error;
   }
 };
 
+/** The table of a kept run, with what its reader wrote. */
+export const reportOf = (directory: string): string =>
+  report(
+    linesOf<Answer>(join(directory, 'answers.jsonl')),
+    ifThere(() => JSON.parse(readFileSync(join(directory, 'reading.json'), 'utf8')) as Reading, {}),
+    ifThere(() => linesOf<Unfinished>(join(directory, 'unfinished.jsonl')), []),
+  );
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const directory = process.argv[2];
   if (!directory) throw new Error('Name the directory of a run: node test/ask/score.ts <directory>');
-  console.log(report(readAnswers(directory), readReading(directory)));
+  console.log(reportOf(directory));
 }

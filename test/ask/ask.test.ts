@@ -7,7 +7,7 @@ import { startApp, type RunningApp } from '../kit/app';
 import { MEASURES, TOTALS } from '../kit/demo-company';
 import { ask, clientVersion, MODEL, type Session } from './client';
 import { askDoor, keyOf, setUpCompany } from './company';
-import { QUESTIONS, readAnswers, report, type Answer } from './score';
+import { QUESTIONS, reportOf, type Answer } from './score';
 
 /** The 20 questions, each five times and once in other words, each time in a new session (README.md). */
 const only = process.env.ASK_ONLY?.split(',').map(Number);
@@ -79,7 +79,7 @@ test.skipIf(process.env.ASK_ONLY === 'none')('the questions are asked', async ()
   // An AI client can also write. An answer given after it did would be judged by numbers that are no longer right.
   await holdsTheCompany();
 
-  const table = report(readAnswers(directory));
+  const table = reportOf(directory);
   writeFileSync(join(directory, 'report.md'), table);
   console.log(`${directory}\n\n${table}`);
 });
@@ -91,6 +91,6 @@ const isolated = (session: Session): string | undefined => {
   if (foreign.length) return `it had other tools: ${foreign.join(', ')}`;
   if (session.skills.length) return `it had skills: ${session.skills.join(', ')}`;
   if (!session.tools.length) return `it was not connected: ${JSON.stringify(session.servers)}`;
-  if (!session.model?.startsWith(MODEL)) return `${session.model} answered`;
+  if (!session.models.length || session.models.some((model) => !model.startsWith(MODEL))) return `${session.models.join(', ') || 'no named model'} answered`;
   return undefined;
 };

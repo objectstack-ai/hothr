@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Answer } from './score';
+import { LIMIT_SECONDS, modelsIn, type Answer } from './score';
 
 export const MODEL = 'claude-haiku-5-5';
 const TODAY = 'Today is 2027-01-04.';
@@ -17,7 +17,7 @@ const ownSettings = () =>
 
 const run = (args: string[], cwd: string, input = '') =>
   new Promise<{ out: string; err: string; code: number | null }>((done, fail) => {
-    const child = spawn(CLIENT, args, { cwd, env: ownSettings(), timeout: 5 * 60_000 });
+    const child = spawn(CLIENT, args, { cwd, env: ownSettings(), timeout: LIMIT_SECONDS * 1000 });
     let out = '';
     let err = '';
     child.stdout.on('data', (chunk) => (out += chunk));
@@ -29,8 +29,8 @@ const run = (args: string[], cwd: string, input = '') =>
 export const clientVersion = async () => (await run(['--version'], tmpdir())).out.trim();
 
 export interface Session extends Omit<Answer, 'question' | 'time'> {
-  /** As the client reports them, for the record: the model that answered, what the session was given, how it ended. */
-  model?: string;
+  /** As the client reports them, for the record: every model that answered, what the session was given, how it ended. */
+  models: string[];
   client?: string;
   servers: unknown;
   tools: string[];
@@ -98,7 +98,7 @@ export const read = (out: string): Omit<Session, 'seconds'> => {
     // Everything the person reads, also what it says between two calls.
     reply: said.join('\n\n'),
     calls,
-    model: lines.find((line) => line.type === 'assistant')?.message?.model ?? init?.model,
+    models: modelsIn(lines),
     client: init?.claude_code_version,
     servers: init?.mcp_servers,
     tools: init?.tools ?? [],

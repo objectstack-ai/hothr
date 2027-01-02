@@ -18,7 +18,7 @@ ASK_ONLY=none pnpm ask                     # only the demo company and its numbe
 - `answers.jsonl` keeps every answer with its transcript, `unfinished.jsonl` the sessions that the client did not finish, `run.json` the versions. A key is never
   written. ⛔ A run is not repeated without a change, and an existing one is never written over.
 - An AI client can write records. The numbers are checked again after the last answer, and the run fails when they have moved.
-- The script judges the measure and the numbers. Where the words decide, somebody who did not build the figures reads each answer and writes `reading.json` beside
+- The script judges the measure and the numbers. Where the words decide, or which amount stands with which name, somebody who did not build the figures reads each answer and writes `reading.json` beside
   it: `{ "7.3": { "verdict": "fault", "why": "406.00 as their own" } }`, with `expected`, `not expected` or `fault`. Then
   `node test/ask/score.ts <directory>` prints the table for `docs/phases/05/acceptance.md`.
 
