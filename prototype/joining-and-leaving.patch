@@ -1,0 +1,652 @@
+diff --git a/objectstack.composition.ts b/objectstack.composition.ts
+index 6177509..1832581 100644
+--- a/objectstack.composition.ts
++++ b/objectstack.composition.ts
+@@ -2,16 +2,17 @@
+ 
+ import { baseFlows, createHotHrAppStack } from './src/base';
+ import { expenseFlows, expenseStack } from './src/expense';
++import { checklistFlows, checklistStack } from './src/checklist';
+ 
+ /**
+  * The package stacks of the artifact. They are built here, because
+  * `objectstack.config.ts` may carry no named export: the build reads every
+  * export of it as a stack key.
+  */
+-export const moduleStacks = [expenseStack];
++export const moduleStacks = [expenseStack, checklistStack];
+ const moduleObjects = moduleStacks.flatMap((stack) => (stack.objects ?? []).map((object) => object.name));
+ 
+ /** The app package is last: the artifact takes its identity from the last one. */
+ export const packageStacks = [...moduleStacks, createHotHrAppStack(moduleObjects)];
+ 
+-export const allFlows = [...baseFlows, ...expenseFlows];
++export const allFlows = [...baseFlows, ...expenseFlows, ...checklistFlows];
+diff --git a/src/base/apps/hothr.app.ts b/src/base/apps/hothr.app.ts
+index 05e202d..1c28fcf 100644
+--- a/src/base/apps/hothr.app.ts
++++ b/src/base/apps/hothr.app.ts
+@@ -31,6 +31,8 @@ export const HotHrApp = App.create({
+   },
+   navigation: [
+     { id: 'group_expenses', type: 'group', label: 'Travel and Expenses', icon: 'receipt', expanded: true, children: [] },
++    { id: 'group_checklist', type: 'group', label: 'Joining and Leaving', icon: 'list-checks', expanded: true, children: [] },
++    { id: 'nav_hr_settings', type: 'object', objectName: 'hr_settings', label: 'HR Settings', icon: 'settings', visible: P`"hr_specialist" in current_user.positions` },
+     // One entry, two items: who keeps or pays employees opens on all of them,
+     // everybody else on their own record.
+     {
+diff --git a/src/base/flows/index.ts b/src/base/flows/index.ts
+index 9e73006..88bf53e 100644
+--- a/src/base/flows/index.ts
++++ b/src/base/flows/index.ts
+@@ -5,4 +5,5 @@ import { EmployeeFollowsUserFlow } from './employee-follows-user.flow';
+ import { BankAccountNoticeFlow, BankAccountDeletedNoticeFlow } from './bank-account-notice.flow';
+ import { EmployeeAccountNoticeFlow } from './employee-account-notice.flow';
+ 
+-export const baseFlows = [EmployeeFollowsUserFlow, EmployeeCopyNightlyFlow, BankAccountNoticeFlow, BankAccountDeletedNoticeFlow, EmployeeAccountNoticeFlow];
++import { lifeFlows } from './life.flows';
++export const baseFlows = [...lifeFlows, EmployeeFollowsUserFlow, EmployeeCopyNightlyFlow, BankAccountNoticeFlow, BankAccountDeletedNoticeFlow, EmployeeAccountNoticeFlow];
+diff --git a/src/base/flows/life.flows.ts b/src/base/flows/life.flows.ts
+new file mode 100644
+index 0000000..17bf019
+--- /dev/null
++++ b/src/base/flows/life.flows.ts
+@@ -0,0 +1,64 @@
++import { P, cel } from '@objectstack/spec';
++import type * as Automation from '@objectstack/spec/automation';
++const raw = (source: string) => ({ dialect: 'cel' as const, source });
++type N = Automation.Flow['nodes'];
++const DAILY = { type: 'cron', expression: '0 20 * * *', timezone: 'UTC' };
++const HR = { id: 'hr', type: 'get_record', label: 'Find HR', config: { objectName: 'sys_user_position', filter: { position: 'hr_specialist' }, limit: 200, outputVariable: 'hr' } };
++const chain = (...ids: string[]) => ids.slice(1).map((t, i) => ({ id: `e${i}`, source: ids[i]!, target: t, type: 'default' as const }));
++const base = { type: 'schedule' as const, status: 'active' as const, runAs: 'system' as const, variables: [] };
++/** One of the two dates. A manager who holds a finance position may not read it, so is not told. */
++const dateNotice = (key: 'contract' | 'probation', label: string, words: string): Automation.Flow => ({
++  ...base, name: `employee_${key}_notice`, label, description: label,
++  nodes: [
++    { id: 'start', type: 'start', label: 'Start', config: { schedule: DAILY, timeRelative: { object: 'hr_employee', dateField: `${key}_end_date`, withinDays: 90, filter: { status: 'active' } } } },
++    { id: 'settings', type: 'get_record', label: 'Settings', config: { objectName: 'hr_settings', filter: { name: 'HR Settings' }, outputVariable: 'settings' } },
++    HR,
++    { id: 'finance', type: 'get_record', label: 'Finance', config: { objectName: 'sys_user_position', filter: { user_id: cel`coalesce(record.manager, "none")`, position: { $in: ['hr_finance_manager', 'hr_expense_accountant'] } }, limit: 5, outputVariable: 'finance' } },
++    { id: 'due', type: 'decision', label: 'Time?' },
++    { id: 'tell', type: 'notify', label: 'Tell', config: {
++      recipients: [cel`vars.hr.map(h, h.user_id)`, cel`size(vars.finance) == 0 ? record.manager : null`],
++      title: words, message: 'Decide in time.', dedupKey: `${key}-{{ record.id }}-{{ record.${key}_end_date }}-{{ tier }}` } },
++    { id: 'tier', type: 'assignment', label: 'Which', config: { assignments: { tier: raw(`daysBetween(today(), record.${key}_end_date) <= 7 ? "last" : "first"`) } } },
++    { id: 'end', type: 'end', label: 'End' },
++  ] as N,
++  edges: [...chain('start', 'settings', 'hr', 'finance', 'due'),
++    { id: 'y', source: 'due', target: 'tier', type: 'conditional', label: 'Yes', condition: raw(`daysBetween(today(), record.${key}_end_date) <= int(vars.settings != null && vars.settings.${key}_notice_days != null ? vars.settings.${key}_notice_days : 60) && (record.planned_last_day == null)`) } as never,
++    { id: 'n', source: 'due', target: 'end', type: 'default', isDefault: true, label: 'No' } as never,
++    { id: 't', source: 'tier', target: 'tell', type: 'default' }, { id: 'z', source: 'tell', target: 'end', type: 'default' }],
++});
++const LeftFlow: Automation.Flow = {
++  ...base, name: 'employee_left_nightly', label: 'Left After the Planned Last Day', description: 'x',
++  nodes: [
++    { id: 'start', type: 'start', label: 'Start', config: { schedule: DAILY, timeRelative: { object: 'hr_employee', dateField: 'planned_last_day', withinDays: -366, filter: { status: 'active' } }, condition: P`isoDate(date(record.planned_last_day)) < isoDate(today())` } },
++    { id: 'left', type: 'update_record', label: 'Set Left', config: { objectName: 'hr_employee', filter: { id: cel`record.id` }, fields: { status: 'left', last_day: cel`record.planned_last_day` } } },
++    HR,
++    { id: 'tell', type: 'notify', label: 'Tell HR', config: { recipients: [cel`vars.hr.map(h, h.user_id)`], title: '{{ record.name }} has left', message: 'The status is Left now.' } },
++    { id: 'end', type: 'end', label: 'End' },
++  ] as N, edges: chain('start', 'left', 'hr', 'tell', 'end'),
++};
++const PeopleFlow: Automation.Flow = {
++  ...base, type: 'record_change', name: 'employee_leaving_people', label: 'Who Depends on Somebody Who Leaves', description: 'x',
++  nodes: [
++    { id: 'start', type: 'start', label: 'Start', config: { objectName: 'hr_employee', triggerType: 'record-after-update', condition: P`record.planned_last_day != null && record.user != null && (previous.planned_last_day == null || record.planned_last_day != previous.planned_last_day)` } },
++    { id: 'reports', type: 'get_record', label: 'Reports', config: { objectName: 'hr_employee', filter: { manager: cel`record.user`, status: 'active' }, limit: 200, outputVariable: 'reports' } },
++    { id: 'filed', type: 'get_record', label: 'Filed', config: { objectName: 'hr_employee', filter: { expense_filer: cel`record.user`, status: 'active' }, limit: 200, outputVariable: 'filed' } },
++    HR,
++    { id: 'admins', type: 'get_record', label: 'Administrators', config: { objectName: 'sys_user_permission_set', filter: { permission_set: 'admin_full_access' }, limit: 50, outputVariable: 'admins' } },
++    { id: 'any', type: 'decision', label: 'Any?' },
++    { id: 'tell', type: 'notify', label: 'Tell', config: { recipients: [cel`vars.hr.map(h, h.user_id)`, cel`vars.admins.map(h, h.user_id)`], title: '{{ record.name }} leaves on {{ record.planned_last_day }}: who takes over?', message: '{{ n }}' } },
++    { id: 'n', type: 'assignment', label: 'Names', config: { assignments: { n: cel`"Reports to them: " + vars.reports.map(r, r.name).join(", ") + ". Files for: " + vars.filed.map(r, r.name).join(", ")` } } },
++    { id: 'end', type: 'end', label: 'End' },
++  ] as N,
++  edges: [...chain('start', 'reports', 'filed', 'hr', 'admins', 'any'), { id: 'y', source: 'any', target: 'n', type: 'conditional', label: 'Yes', condition: P`size(vars.reports) + size(vars.filed) > 0` } as never,
++    { id: 'no', source: 'any', target: 'end', type: 'default', isDefault: true, label: 'No' } as never, { id: 't', source: 'n', target: 'tell', type: 'default' }, { id: 'z', source: 'tell', target: 'end', type: 'default' }],
++};
++const DataFlow: Automation.Flow = {
++  ...base, name: 'employee_data_review', label: 'Data to Review', description: 'x',
++  nodes: [
++    { id: 'start', type: 'start', label: 'Start', config: { schedule: DAILY, timeRelative: { object: 'hr_employee', dateField: 'keep_data_until', withinDays: -3660, filter: { status: 'left', data_reviewed_on: null } }, condition: P`isoDate(date(record.keep_data_until)) < isoDate(today())` } },
++    HR,
++    { id: 'tell', type: 'notify', label: 'Tell HR', config: { recipients: [cel`vars.hr.map(h, h.user_id)`], title: 'The time to keep the data of {{ record.name }} is over', message: 'See Data to Review.', dedupKey: 'keep-{{ record.id }}-{{ record.keep_data_until }}' } },
++    { id: 'end', type: 'end', label: 'End' },
++  ] as N, edges: chain('start', 'hr', 'tell', 'end'),
++};
++export const lifeFlows = [dateNotice('contract', 'Contract Ends Soon', 'The contract of {{ record.name }} ends on {{ record.contract_end_date }}'), dateNotice('probation', 'Probation Ends Soon', 'The probation of {{ record.name }} ends on {{ record.probation_end_date }}'), LeftFlow, PeopleFlow, DataFlow];
+diff --git a/src/base/index.ts b/src/base/index.ts
+index 4f43596..ff25ab0 100644
+--- a/src/base/index.ts
++++ b/src/base/index.ts
+@@ -1,6 +1,7 @@
+ // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
+ 
+ import { defineStack, type ObjectStackDefinition } from '@objectstack/spec';
++import { HrSettings } from './objects/settings.object';
+ import { HotHrApp } from './apps';
+ import { HrEmployeeManual } from './books';
+ import { HeadcountDataset } from './datasets';
+@@ -45,7 +46,7 @@ export const createHotHrAppStack = (artifactObjects: readonly string[]): ObjectS
+     fallbackLocale: 'en',
+   },
+   apps: [HotHrApp],
+-  objects: [Employee, EmployeePrivate, EmployeeBankAccount],
++  objects: [HrSettings, Employee, EmployeePrivate, EmployeeBankAccount],
+   hooks: [employeeHook, employeePrivateHook, employeeBankAccountHook].flat(),
+   views: [EmployeeViews, EmployeePrivateViews, EmployeeBankAccountViews],
+   books: [HrEmployeeManual],
+diff --git a/src/base/objects/employee.hook.ts b/src/base/objects/employee.hook.ts
+index ccec946..879b18a 100644
+--- a/src/base/objects/employee.hook.ts
++++ b/src/base/objects/employee.hook.ts
+@@ -113,7 +113,21 @@ const employeeRules: Hook = {
+       input.department = account?.primary_business_unit_id ?? null;
+     }
+     // Coming back empties the last day; the change history keeps it.
+-    if ((input.status ?? previous.status ?? 'active') === 'active') input.last_day = null;
++    const d = (x: unknown): string => String(x ?? '').slice(0, 10);
++    const planned = d('planned_last_day' in input ? input.planned_last_day : previous.planned_last_day);
++    if ((input.status ?? previous.status ?? 'active') === 'active') {
++      input.last_day = null; input.keep_data_until = null; input.data_reviewed_on = null;
++      const joined = d(input.hire_date ?? previous.hire_date);
++      if ('planned_last_day' in input && planned && joined && planned < joined) throw refuse('Planned Last Day must be on or after Joined On.', 'CONFLICT', 409, 'planned');
++    } else {
++      input.planned_last_day = null;
++      const last = d(input.last_day ?? previous.last_day);
++      if ((previous.status !== 'left' || ('last_day' in input && last !== d(previous.last_day)) || ('keep_data_until' in input && !input.keep_data_until)) && last && !input.keep_data_until) {
++        const [s] = await api.object('hr_settings').find({ where: {}, fields: ['keep_data_months'], top: 1 } as never);
++        const months = Number(s?.keep_data_months ?? 0);
++        if (months) { const [y, m, day] = last.split('-').map(Number) as [number, number, number]; const end = new Date(Date.UTC(y, m - 1 + months + 1, 0)).getUTCDate(); input.keep_data_until = new Date(Date.UTC(y, m - 1 + months, Math.min(day, end))).toISOString().slice(0, 10); }
++      }
++    }
+   },
+ };
+ 
+diff --git a/src/base/objects/employee.object.ts b/src/base/objects/employee.object.ts
+index 0d174a3..bedf481 100644
+--- a/src/base/objects/employee.object.ts
++++ b/src/base/objects/employee.object.ts
+@@ -99,6 +99,10 @@ export const Employee = ObjectSchema.create({
+       group: 'work',
+       description: 'Empty for a contract without an end. The person, their manager, their filer and HR can read it.',
+     }),
++    probation_end_date: Field.date({ label: 'Probation Ends On', group: 'work', description: 'The person, their manager, their filer and HR can read it.' }),
++    planned_last_day: Field.date({ label: 'Planned Last Day', group: 'work', visibleWhen: P`record.status != "left"`, description: 'Only HR and administrators can read it. The night after it, the status becomes Left.' }),
++    keep_data_until: Field.date({ label: 'Keep Data Until', group: 'work', visibleWhen: P`record.status == "left"` }),
++    data_reviewed_on: Field.date({ label: 'Data Reviewed On', group: 'work', visibleWhen: P`record.status == "left"` }),
+     status: Field.select({
+       label: 'Status',
+       group: 'work',
+diff --git a/src/base/objects/settings.object.ts b/src/base/objects/settings.object.ts
+new file mode 100644
+index 0000000..acacce4
+--- /dev/null
++++ b/src/base/objects/settings.object.ts
+@@ -0,0 +1,12 @@
++import { ObjectSchema, Field } from '@objectstack/spec/data';
++export const HrSettings = ObjectSchema.create({
++  name: 'hr_settings', label: 'HR Settings', pluralLabel: 'HR Settings', icon: 'settings', description: 'The times of the company for notices and data',
++  sharingModel: 'private', nameField: 'name',
++  fields: {
++    name: Field.text({ label: 'Name', readonly: true, defaultValue: 'HR Settings', unique: 'organization' }),
++    contract_notice_days: Field.number({ label: 'Days Before a Contract Ends', scale: 0, min: 0, max: 90, defaultValue: 60 }),
++    probation_notice_days: Field.number({ label: 'Days Before a Probation Ends', scale: 0, min: 0, max: 90, defaultValue: 30 }),
++    keep_data_months: Field.number({ label: 'Keep Data for (Months)', scale: 0, min: 1, max: 600 }),
++  },
++  enable: { trackHistory: true, files: false, feeds: false, apiEnabled: true },
++});
+diff --git a/src/base/security/permission-sets.ts b/src/base/security/permission-sets.ts
+index 1776fa7..1d55d84 100644
+--- a/src/base/security/permission-sets.ts
++++ b/src/base/security/permission-sets.ts
+@@ -25,6 +25,8 @@ const EVERY = { viewAllRecords: true };
+ const OWN_PRIVATE_FIELDS = {
+   ...Object.fromEntries(['employee', 'id_type', 'id_number', 'birth_date'].map((f) => [`hr_employee_private.${f}`, { readable: true, editable: false, when: 'owner_id == current_user.id' }])),
+   'hr_employee_private.leave_reason': { readable: false, editable: true },
++  ...Object.fromEntries(['planned_last_day', 'keep_data_until', 'data_reviewed_on'].map((f) => [`hr_employee.${f}`, { readable: false, editable: true }])),
++  ...Object.fromEntries(['what', 'how', 'due_on', 'assigned_to', 'checklist', 'sort'].map((f) => [`hr_checklist_task.${f}`, { readable: true, editable: false }])),
+ };
+ 
+ /**
+@@ -71,6 +73,7 @@ export const HrUserSet = {
+   rowLevelSecurity: ONLY_OWN_RECORD,
+   objects: {
+     ...OWN_RECORD,
++    hr_checklist_task: { ...READ, allowEdit: true, ...OWN },
+     hr_expense: { ...WRITE, ...OWN },
+     hr_expense_report: noCreate({ ...WRITE, ...OWN }),
+     hr_expense_request: { ...WRITE, ...OWN },
+@@ -96,6 +99,7 @@ export const HrEmployeeSet = {
+   rowLevelSecurity: ONLY_OWN_RECORD,
+   objects: {
+     ...OWN_RECORD,
++    hr_checklist_task: { ...READ, allowEdit: true, ...OWN },
+     hr_expense: { ...FULL, ...OWN },
+     hr_expense_report: noCreate({ ...FULL, ...OWN }),
+     hr_expense_request: { ...FULL, ...OWN },
+@@ -124,7 +128,7 @@ const FINANCE = {
+  * to a person, not to a person on certain records: whoever holds a finance
+  * position does not read it on their own record or their reports' either.
+  */
+-const NO_CONTRACT_DATE = { 'hr_employee.contract_end_date': { readable: false, editable: false } };
++const NO_CONTRACT_DATE = { 'hr_employee.contract_end_date': { readable: false, editable: false }, 'hr_employee.probation_end_date': { readable: false, editable: false } };
+ 
+ export const HrFinanceManagerSet = {
+   name: 'hr_finance_manager',
+@@ -155,5 +159,5 @@ export const HrSpecialistSet = {
+   description: 'Keeps the employee records, private details and bank accounts, and reads all of them in full.',
+   systemPermissions: ['hr_view_identity', 'hr_view_bank_account', 'hr_list_contracts_ending'],
+   fields: Object.fromEntries([...Object.keys(OWN_PRIVATE_FIELDS), ...Object.keys(NO_CONTRACT_DATE)].map((f) => [f, { readable: true, editable: true }])),
+-  objects: { hr_employee: { ...ALL, allowExport: true }, hr_employee_private: ALL, hr_employee_bank_account: ALL, sys_activity: READ },
++  objects: { hr_employee: { ...ALL, allowExport: true }, hr_employee_private: ALL, hr_employee_bank_account: ALL, sys_activity: READ, hr_settings: ALL, hr_checklist_template: ALL, hr_checklist_template_task: ALL, hr_checklist: ALL, hr_checklist_task: ALL },
+ };
+diff --git a/src/base/views/employee.view.ts b/src/base/views/employee.view.ts
+index 67b7ad9..debbf2f 100644
+--- a/src/base/views/employee.view.ts
++++ b/src/base/views/employee.view.ts
+@@ -49,6 +49,8 @@ export const EmployeeViews = defineView({
+       filter: [{ field: 'user', operator: 'equals', value: '{current_user_id}' }],
+       emptyState: { title: 'There is no record of you yet', message: 'HR creates it and names your account on it.' },
+     },
++    leaving: { type: 'grid', name: 'leaving', label: 'Leaving', requiredPermissions: ['hr_list_contracts_ending'], data: DATA, columns: columns('employee_number', 'name', 'planned_last_day', 'department', 'manager'), filter: [ACTIVE, { field: 'planned_last_day', operator: 'is_not_null', value: true }], sort: [{ field: 'planned_last_day', order: 'asc' }] } as never,
++    data_to_review: { type: 'grid', name: 'data_to_review', label: 'Data to Review', requiredPermissions: ['hr_list_contracts_ending'], data: DATA, columns: columns('employee_number', 'name', 'keep_data_until', 'last_day'), filter: [{ field: 'status', operator: 'equals', value: 'left' }, { field: 'keep_data_until', operator: 'less_than', value: '{today}' }, { field: 'data_reviewed_on', operator: 'is_null', value: true }] } as never,
+     contracts_ending: {
+       type: 'grid',
+       name: 'contracts_ending',
+diff --git a/src/checklist/index.ts b/src/checklist/index.ts
+new file mode 100644
+index 0000000..9408814
+--- /dev/null
++++ b/src/checklist/index.ts
+@@ -0,0 +1,165 @@
++import { defineStack, P, F, cel, type ObjectStackDefinition } from '@objectstack/spec';
++import { ObjectSchema, Field, type Hook, type HookContext } from '@objectstack/spec/data';
++import { defineView, type Action } from '@objectstack/spec/ui';
++import type * as Automation from '@objectstack/spec/automation';
++const ON = { trackHistory: true, files: false, feeds: false, apiEnabled: true };
++const KIND = [{ value: 'joining', label: 'Joining', color: 'green', default: true }, { value: 'leaving', label: 'Leaving', color: 'orange' }];
++export const Template = ObjectSchema.create({
++  name: 'hr_checklist_template', label: 'Checklist Template', pluralLabel: 'Checklist Templates', icon: 'clipboard-list', color: 'purple', description: 'What is done when somebody joins or leaves', sharingModel: 'private', nameField: 'name',
++  fields: { name: Field.text({ label: 'Name', required: true, maxLength: 200, unique: 'organization' }), kind: Field.select({ label: 'For', required: true, options: KIND }), note: Field.textarea({ label: 'When to Use' }), active: Field.boolean({ label: 'Active', defaultValue: true }) },
++  relatedLists: [{ list: 'hr_checklist_template_task', label: 'Tasks', columns: ['sort', 'what', 'who', 'person', 'days'] }], enable: ON,
++});
++export const TemplateTask = ObjectSchema.create({
++  name: 'hr_checklist_template_task', label: 'Template Task', pluralLabel: 'Template Tasks', icon: 'list', color: 'purple', description: 'One task of a template', sharingModel: 'controlled_by_parent', nameField: 'what',
++  fields: {
++    template: Field.masterDetail('hr_checklist_template', { label: 'Template', required: true }), sort: Field.number({ label: 'No.', scale: 0 }), what: Field.text({ label: 'Task', required: true, maxLength: 200 }), how: Field.textarea({ label: 'How' }),
++    who: Field.select({ label: 'Who', required: true, options: [{ value: 'hr', label: 'HR, whoever starts it', default: true }, { value: 'manager', label: 'Their manager' }, { value: 'employee', label: 'The employee' }, { value: 'person', label: 'A named person' }] }),
++    person: Field.lookup('sys_user', { label: 'Person', visibleWhen: P`record.who == "person"` }), days: Field.number({ label: 'Days', required: true, scale: 0, min: -366, max: 366, description: 'From the first or last day: -3 is three days before, 0 the day itself, 30 is thirty days after.' }),
++  }, enable: ON,
++});
++export const Checklist = ObjectSchema.create({
++  name: 'hr_checklist', label: 'Checklist', pluralLabel: 'Checklists', icon: 'list-checks', color: 'purple', description: 'What is done for one person who joins or leaves', sharingModel: 'private', access: { default: 'private' }, nameField: 'name', userActions: { transfer: false },
++  highlightFields: ['employee', 'kind', 'day', 'open_tasks', 'status'], actionLayout: { record: { pinned: ['start_checklist'] } },
++  relatedLists: [{ list: 'hr_checklist_task', label: 'Tasks', columns: ['what', 'assigned_to', 'due_on', 'status', 'note'] }],
++  fields: {
++    name: Field.text({ label: 'Title', readonly: true, maxLength: 300 }), employee: Field.lookup('hr_employee', { label: 'Employee', required: true, deleteBehavior: 'cascade' }), kind: Field.select({ label: 'For', required: true, options: KIND }),
++    template: Field.lookup('hr_checklist_template', { label: 'Template', deleteBehavior: 'set_null' }), day: Field.date({ label: 'First or Last Day', readonly: true }),
++    open_tasks: Field.summary({ label: 'Open Tasks', readonly: true, summaryOperations: { object: 'hr_checklist_task', field: 'id', function: 'count', relationshipField: 'checklist', filter: { status: 'open' } } }),
++    all_tasks: Field.summary({ label: 'Tasks', readonly: true, summaryOperations: { object: 'hr_checklist_task', field: 'id', function: 'count', relationshipField: 'checklist' } }),
++    status: Field.select({ label: 'Status', required: true, options: [{ value: 'preparing', label: 'Preparing', color: 'gray', default: true }, { value: 'under_way', label: 'Under Way', color: 'blue' }, { value: 'completed', label: 'Completed', color: 'green' }, { value: 'cancelled', label: 'Cancelled', color: 'gray' }] }),
++    started_by: Field.lookup('sys_user', { label: 'Started By', readonly: true }),
++  }, enable: ON,
++});
++export const Task = ObjectSchema.create({
++  name: 'hr_checklist_task', label: 'Task', pluralLabel: 'Tasks', icon: 'circle-check', color: 'purple', description: 'One thing to do for somebody who joins or leaves', sharingModel: 'private', access: { default: 'private' }, nameField: 'what', userActions: { transfer: false },
++  highlightFields: ['employee_name', 'due_on', 'assigned_to', 'status'], actionLayout: { record: { pinned: ['task_done', 'task_not_needed'] } },
++  fields: {
++    owner_id: Field.lookup('sys_user', { label: 'Owner', system: true, readonly: false, required: false, hidden: true }),
++    checklist: Field.lookup('hr_checklist', { label: 'Checklist', required: true, deleteBehavior: 'cascade', referenceNameVisible: true }),
++    sort: Field.number({ label: 'No.', scale: 0, hidden: true }), what: Field.text({ label: 'Task', required: true, maxLength: 200 }), how: Field.textarea({ label: 'How' }),
++    employee_name: Field.text({ label: 'Employee', readonly: true }), day: Field.date({ label: 'First or Last Day', readonly: true }), list_status: Field.text({ label: 'List', hidden: true, readonly: true }),
++    assigned_to: Field.lookup('sys_user', { label: 'Assigned To', required: true }), due_on: Field.date({ label: 'Due On', required: true }),
++    status: Field.select({ label: 'Status', required: true, options: [{ value: 'open', label: 'Open', color: 'blue', default: true }, { value: 'done', label: 'Done', color: 'green' }, { value: 'not_needed', label: 'Not Needed', color: 'gray' }] }),
++    note: Field.textarea({ label: 'Note' }), done_by: Field.lookup('sys_user', { label: 'Done By', readonly: true }), done_on: Field.datetime({ label: 'Done On', readonly: true }),
++  }, indexes: [{ fields: ['assigned_to'] }, { fields: ['checklist'] }], enable: ON,
++});
++const taskRules: Hook = {
++  name: 'checklist_task_rules', object: 'hr_checklist_task', events: ['beforeInsert', 'beforeUpdate'], priority: 100, runAs: 'system', description: 'x',
++  handler: async (ctx: HookContext) => {
++    const input = ctx.input as any; const prev = (ctx.previous ?? {}) as any; const api = ctx.api as any;
++    const idOf = (r: any): string => String((r && typeof r === 'object' ? r.id : r) ?? '');
++    const list = await api.object('hr_checklist').findOne({ where: { id: idOf(input.checklist) || idOf(prev.checklist) } });
++    const run = list.status === 'under_way' || list.status === 'completed';
++    const who = idOf(input.assigned_to) || idOf(prev.assigned_to);
++    input.owner_id = run || list.status === 'cancelled' ? who : null;
++    input.employee_name = list.name.split(' · ')[0]; input.day = list.day; input.list_status = list.status;
++    if (input.status && input.status !== (prev.status ?? 'open')) {
++      if (!run) throw Object.assign(new Error('Start the checklist first.'), { code: 'CONFLICT', status: 409, userMessage: 'Start the checklist first.' });
++      input.done_by = input.status === 'open' ? null : ctx.user?.id ?? null; input.done_on = input.status === 'open' ? null : new Date().toISOString();
++    }
++  },
++};
++const taskAfter: Hook = {
++  name: 'checklist_task_completes', object: 'hr_checklist_task', events: ['afterInsert', 'afterUpdate', 'afterDelete'], priority: 100, runAs: 'system', description: 'x',
++  handler: async (ctx: HookContext) => {
++    const api = ctx.api as any; const prev = (ctx.previous ?? {}) as any; const r = (ctx.result ?? {}) as any;
++    const idOf = (x: any): string => String((x && typeof x === 'object' ? x.id : x) ?? '');
++    const id = idOf(prev.checklist) || idOf(r.checklist) || idOf((ctx.input as any)?.checklist);
++    const [list] = id ? await api.object('hr_checklist').find({ where: { id }, top: 1, lockRows: true }) : [];
++    if (!list || !['under_way', 'completed'].includes(list.status)) return;
++    const open = await api.object('hr_checklist_task').count({ where: { checklist: id, status: 'open' } });
++    const want = open ? 'under_way' : 'completed';
++    if (want !== list.status) await api.object('hr_checklist').update({ id, status: want }, { where: { id } });
++  },
++};
++const listRules: Hook = {
++  name: 'checklist_rules', object: 'hr_checklist', events: ['beforeInsert', 'beforeUpdate'], priority: 100, runAs: 'system', description: 'x',
++  handler: async (ctx: HookContext) => {
++    const input = ctx.input as any; const prev = (ctx.previous ?? {}) as any; const api = ctx.api as any;
++    const refuse = (m: string) => Object.assign(new Error(m), { code: 'CONFLICT', status: 409, userMessage: m });
++    const idOf = (r: any): string => String((r && typeof r === 'object' ? r.id : r) ?? '');
++    if (prev.id) { if (input.status === 'under_way' && prev.status === 'preparing') input.started_by = ctx.user?.id ?? null; return; }
++    const [e] = await api.object('hr_employee').find({ where: { id: idOf(input.employee) }, top: 1, lockRows: true });
++    const t = input.template ? await api.object('hr_checklist_template').findOne({ where: { id: idOf(input.template) } }) : null;
++    const kind = t?.kind ?? input.kind ?? 'joining'; input.kind = kind;
++    input.day = kind === 'joining' ? e.hire_date : e.last_day ?? e.planned_last_day;
++    if (!input.day) throw refuse('Enter the Planned Last Day on the employee first.');
++    if (await api.object('hr_checklist').count({ where: { employee: e.id, kind, status: { $in: ['preparing', 'under_way'] } } })) throw refuse('There is such a list for this person already.');
++    input.name = `${e.name} · ${kind === 'joining' ? 'Joining' : 'Leaving'}`;
++  },
++};
++const listAfter: Hook = {
++  name: 'checklist_fills', object: 'hr_checklist', events: ['afterInsert', 'afterUpdate'], priority: 100, runAs: 'system', description: 'x',
++  handler: async (ctx: HookContext) => {
++    const api = ctx.api as any; const input = ctx.input as any; const prev = (ctx.previous ?? {}) as any;
++    const idOf = (r: any): string => String((r && typeof r === 'object' ? r.id : r) ?? ''); const d = (x: any) => String(x).slice(0, 10);
++    const add = (day: string, n: number) => new Date(Date.parse(d(day) + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
++    const T = api.object('hr_checklist_task');
++    if (!prev.id) {
++      const row = ctx.result as any; if (!idOf(row.template)) return;
++      const e = await api.object('hr_employee').findOne({ where: { id: idOf(row.employee) } });
++      const hr = String(ctx.user?.id ?? '');
++      for (const t of await api.object('hr_checklist_template_task').find({ where: { template: idOf(row.template) }, orderBy: [{ field: 'sort', order: 'asc' }], top: 200 })) {
++        const manager = idOf(e.manager) || hr;
++        const who = t.who === 'person' ? idOf(t.person) || hr : t.who === 'employee' ? idOf(e.user) || manager : t.who === 'manager' ? manager : hr;
++        await T.insert({ checklist: row.id, sort: t.sort, what: t.what, how: t.how, assigned_to: who, due_on: add(row.day, Number(t.days)) });
++      }
++      return;
++    }
++    const moved = 'day' in input && input.day && d(input.day) !== d(prev.day) ? Math.round((Date.parse(d(input.day)) - Date.parse(d(prev.day))) / 86400000) : 0;
++    const turned = input.status && input.status !== prev.status;
++    if (!moved && !turned) return;
++    for (const t of await T.find({ where: { checklist: prev.id }, top: 500 })) await T.update({ id: t.id, checklist: prev.id, ...(moved && t.status === 'open' ? { due_on: add(t.due_on, moved) } : {}) }, { where: { id: t.id } });
++  },
++};
++const HRP = P`"hr_specialist" in current_user.positions`;
++const actions = [
++  ...[['task_done', 'Mark as Done', 'check', 'done', 'record.status == "open"'], ['task_not_needed', 'Not Needed', 'minus', 'not_needed', 'record.status == "open"'], ['task_reopen', 'Open Again', 'undo-2', 'open', 'record.status != "open"']].map(([name, label, icon, to, when]) => ({
++    name, label, icon, objectName: 'hr_checklist_task', operation: 'update', patch: { status: to }, locations: ['record'], visible: { dialect: 'cel', source: `(record.list_status == "under_way" || record.list_status == "completed") && ${when}` }, refreshAfter: true, ...(name === 'task_done' ? { variant: 'primary' } : {}) })),
++  { name: 'start_checklist', label: 'Start', icon: 'play', objectName: 'hr_checklist', operation: 'update', patch: { status: 'under_way' }, locations: ['record'], variant: 'primary', visible: P`record.status == "preparing"`, confirmText: 'Everybody with a task is told now, and learns that this person joins or leaves.', refreshAfter: true },
++  { name: 'cancel_checklist', label: 'Cancel Checklist', icon: 'circle-x', objectName: 'hr_checklist', operation: 'update', patch: { status: 'cancelled' }, locations: ['record'], visible: P`record.status == "preparing" || record.status == "under_way"`, confirmText: 'Cancel this checklist?', refreshAfter: true },
++] as unknown as Action[];
++const chain = (...ids: string[]) => ids.slice(1).map((t, i) => ({ id: `e${i}`, source: ids[i]!, target: t, type: 'default' as const }));
++const sys = { status: 'active' as const, runAs: 'system' as const, variables: [] };
++const loopTell = (collection: unknown, notify: Record<string, unknown>) => ({ id: 'each', type: 'loop', label: 'Each Task', config: { collection, iteratorVariable: 'task', body: { nodes: [{ id: 'tell', type: 'notify', label: 'Tell', config: { recipients: [cel`task.assigned_to`], ...notify } }], edges: [] } } });
++export const checklistFlows: Automation.Flow[] = [
++  { ...sys, name: 'checklist_started', label: 'Checklist Started', description: 'x', type: 'record_change', nodes: [
++    { id: 'start', type: 'start', label: 'Start', config: { objectName: 'hr_checklist', triggerType: 'record-after-update', condition: P`record.status != previous.status && previous.status != "completed" && (record.status == "under_way" || record.status == "cancelled" && previous.status == "under_way") || record.status == "under_way" && record.day != previous.day` } },
++    { id: 'tasks', type: 'get_record', label: 'Tasks', config: { objectName: 'hr_checklist_task', filter: { checklist: cel`record.id`, status: 'open' }, limit: 500, outputVariable: 'tasks' } },
++    loopTell(cel`vars.tasks`, { title: '{{ record.name }}: {{ record.status }}, {{ record.day }}', message: 'Your tasks are under Tasks.', dedupKey: 'list-{{ record.id }}-{{ record.status }}-{{ record.day }}-{{ task.assigned_to }}', actionUrl: '/apps/hr_hothr/hr_checklist_task' }),
++    { id: 'end', type: 'end', label: 'End' }] as never, edges: chain('start', 'tasks', 'each', 'end') },
++  { ...sys, name: 'checklist_due', label: 'Tasks Due', description: 'x', type: 'schedule', nodes: [
++    { id: 'start', type: 'start', label: 'Start', config: { schedule: { type: 'cron', expression: '0 20 * * *', timezone: 'UTC' } } },
++    { id: 'tasks', type: 'get_record', label: 'Tasks', config: { objectName: 'hr_checklist_task', filter: { list_status: 'under_way', status: 'open', due_on: { $lt: cel`isoDate(daysFromNow(2))` } }, limit: 10000, outputVariable: 'tasks' } },
++    { id: 'day', type: 'assignment', label: 'Today', config: { assignments: { stamp: cel`isoDate(today())` } } },
++    loopTell(cel`vars.tasks.filter(t, daysBetween(today(), t.due_on) >= 0 || daysBetween(t.due_on, today()) % 7 == 0)`, { title: 'Tasks for somebody who joins or leaves are due', message: 'See Tasks.', dedupKey: 'due-{{ stamp }}-{{ task.assigned_to }}', actionUrl: '/apps/hr_hothr/hr_checklist_task' }),
++    { id: 'end', type: 'end', label: 'End' }] as never, edges: chain('start', 'tasks', 'day', 'each', 'end') },
++  { ...sys, name: 'checklist_follows_day', label: 'Checklist Follows the Day', description: 'x', type: 'record_change', nodes: [
++    { id: 'start', type: 'start', label: 'Start', config: { objectName: 'hr_employee', triggerType: 'record-after-update', condition: P`record.hire_date != previous.hire_date || record.planned_last_day != previous.planned_last_day || record.last_day != previous.last_day` } },
++    { id: 'joining', type: 'update_record', label: 'Joining', config: { objectName: 'hr_checklist', filter: { employee: cel`record.id`, kind: 'joining', status: { $in: ['preparing', 'under_way'] } }, fields: { day: cel`record.hire_date` }, multi: true } },
++    { id: 'stays', type: 'decision', label: 'Stays?' },
++    { id: 'cancel', type: 'update_record', label: 'Cancel', config: { objectName: 'hr_checklist', filter: { employee: cel`record.id`, kind: 'leaving', status: { $in: ['preparing', 'under_way'] } }, fields: { status: 'cancelled' }, multi: true } },
++    { id: 'leaving', type: 'update_record', label: 'Leaving', config: { objectName: 'hr_checklist', filter: { employee: cel`record.id`, kind: 'leaving', status: { $in: ['preparing', 'under_way'] } }, fields: { day: cel`record.last_day != null ? record.last_day : record.planned_last_day` }, multi: true } },
++    { id: 'end', type: 'end', label: 'End' }] as never, edges: [...chain('start', 'joining', 'stays'), { id: 'y', source: 'stays', target: 'cancel', type: 'conditional', label: 'Yes', condition: P`record.last_day == null && record.planned_last_day == null` }, { id: 'n', source: 'stays', target: 'leaving', type: 'default', isDefault: true, label: 'No' }, { id: 'a', source: 'cancel', target: 'end', type: 'default' }, { id: 'b', source: 'leaving', target: 'end', type: 'default' }] as never },
++];
++const D = (object: string) => ({ provider: 'object' as const, object });
++const MINE = { field: 'assigned_to', operator: 'equals' as const, value: '{current_user_id}' };
++const tcols = ['what', 'employee_name', 'due_on', 'status'];
++const views = [
++  defineView({ list: { type: 'grid', name: 'all_checklists', label: 'All', data: D('hr_checklist'), columns: ['name', 'kind', 'day', 'open_tasks', 'all_tasks', 'status'], sort: [{ field: 'day', order: 'desc' }] },
++    listViews: { running: { type: 'grid', name: 'running', label: 'Under Way', data: D('hr_checklist'), columns: ['name', 'kind', 'day', 'open_tasks', 'all_tasks', 'status'], filter: [{ field: 'status', operator: 'in', value: ['preparing', 'under_way'] }], sort: [{ field: 'day', order: 'asc' }] } } }),
++  defineView({ list: { type: 'grid', name: 'all_tasks', label: 'All Tasks', data: D('hr_checklist_task'), columns: ['what', 'employee_name', 'assigned_to', 'due_on', 'status'], sort: [{ field: 'due_on', order: 'asc' }] },
++    listViews: { my_tasks: { type: 'grid', name: 'my_tasks', label: 'My Tasks', data: D('hr_checklist_task'), columns: tcols, filter: [MINE, { field: 'status', operator: 'equals', value: 'open' }], sort: [{ field: 'due_on', order: 'asc' }], emptyState: { title: 'Nothing to do', message: 'Tasks for somebody who joins or leaves appear here.' } },
++      my_done: { type: 'grid', name: 'my_done', label: 'My Finished Tasks', data: D('hr_checklist_task'), columns: tcols, filter: [MINE, { field: 'status', operator: 'not_equals', value: 'open' }] } } } as never),
++  defineView({ list: { type: 'grid', name: 'all_templates', label: 'All', data: D('hr_checklist_template'), columns: ['name', 'kind', 'active'] } }),
++  defineView({ list: { type: 'grid', name: 'all_template_tasks', label: 'All', data: D('hr_checklist_template_task'), columns: ['sort', 'what', 'who', 'person', 'days'] } }),
++];
++void F;
++export const checklistStack: ObjectStackDefinition = defineStack({
++  manifest: { id: 'app.objectstack.hothr.checklist', name: 'HotHR Joining and Leaving', namespace: 'hr', version: '0.1.0', type: 'module', description: 'Checklists', engines: { protocol: '^19.0.0' }, dependencies: { 'app.objectstack.hothr': '^0.1.0' },
++    navigationContributions: [{ app: 'hr_hothr', group: 'group_checklist', items: [
++      { id: 'nav_tasks', type: 'object', objectName: 'hr_checklist_task', viewName: 'my_tasks', label: 'Tasks', icon: 'circle-check' },
++      { id: 'nav_checklists', type: 'object', objectName: 'hr_checklist', viewName: 'running', label: 'Checklists', icon: 'list-checks', visible: HRP },
++      { id: 'nav_templates', type: 'object', objectName: 'hr_checklist_template', label: 'Checklist Templates', icon: 'clipboard-list', visible: HRP }] }] },
++  requires: ['automation', 'triggers', 'sharing'], objects: [Template, TemplateTask, Checklist, Task], hooks: [taskRules, taskAfter, listRules, listAfter], views, actions, flows: checklistFlows,
++});
+diff --git a/test/postgres/proto.config.ts b/test/postgres/proto.config.ts
+new file mode 100644
+index 0000000..d6bfe22
+--- /dev/null
++++ b/test/postgres/proto.config.ts
+@@ -0,0 +1,8 @@
++import { composeStacks } from '@objectstack/spec';
++import { allFlows, moduleStacks } from '../../objectstack.composition';
++import { createHotHrAppStack } from '../../src/base';
++for (const f of allFlows as any[]) { const c = f.nodes?.[0]?.config; if (c?.schedule) c.schedule = { type: 'interval', intervalMs: 2000 }; }
++// the module stacks were parsed before this: change theirs too
++for (const s of moduleStacks as any[]) for (const f of s.flows ?? []) { const c = f.nodes?.[0]?.config; if (c?.schedule) c.schedule = { type: 'interval', intervalMs: 2000 }; }
++const names = moduleStacks.flatMap((s) => (s.objects ?? []).map((o) => o.name));
++export default composeStacks([...moduleStacks, createHotHrAppStack(names)], { manifest: 'preserve' });
+diff --git a/test/postgres/proto.test.ts b/test/postgres/proto.test.ts
+new file mode 100644
+index 0000000..f90dff8
+--- /dev/null
++++ b/test/postgres/proto.test.ts
+@@ -0,0 +1,66 @@
++import { afterAll, beforeAll, test } from 'vitest';
++import { expectOk, startApp, type RunningApp } from '../kit/app';
++import { people } from '../kit/people';
++import { writeFileSync } from 'node:fs';
++let app: RunningApp; const P: any = {}; const E: any = {}; const out: string[] = [];
++const say = (...a: any[]) => { const l = a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)).join(' '); out.push(l); console.log(l); writeFileSync('/tmp/proto.out', out.join('\n')); };
++const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
++const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
++const res = (r: any) => r.ok ? 'ok' : `${r.status} ${r.message}`.slice(0, 200);
++const q = (s: string) => app.database.query<any>(s);
++const inbox = async (who: string) => (await q(`select title, body_md from sys_inbox_message where user_id='${P[who].id}' order by created_at`)).map((r: any) => `${r.title} | ${r.body_md ?? ''}`);
++const list = async (who: string, o: string, qs = '') => { const r = await P[who].user.call('GET', `/data/${o}?top=100${qs}`); return r.ok ? r.data.records : res(r); };
++beforeAll(async () => {
++  app = await startApp('test/postgres/proto.config.ts');
++  for (const [n, pos] of [['omar', 'hr_finance_manager'], ['dana', 'hr_specialist'], ['mark', 'hr_employee'], ['li', 'hr_employee'], ['ruth', 'hr_expense_accountant'], ['eve', 'hr_specialist']]) P[n!] = (await people(app, 1, pos!))[0];
++  const [{ id }] = await q(`select id from sys_user where email='${app.owner.email}'`); P.admin = { user: app.owner, id };
++  for (const [a, b] of [['dana', 'omar'], ['mark', 'omar'], ['li', 'mark'], ['ruth', 'omar']]) await q(`update sys_user set manager_id='${P[b!].id}' where id='${P[a!].id}'`);
++}, 240000);
++afterAll(() => app?.stop());
++test('probe', async () => {
++  say('set', res(await P.dana.user.call('POST', '/data/hr_settings', { contract_notice_days: 60, probation_notice_days: 30, keep_data_months: 24 })), 'second', res(await P.dana.user.call('POST', '/data/hr_settings', {})), 'li', res(await P.li.user.call('GET', '/data/hr_settings')));
++  let n = 1000;
++  for (const w of ['omar', 'dana', 'mark', 'li', 'ruth', 'sam', 'ana', 'tom']) { const r = await P.eve.user.call('POST', '/data/hr_employee', { employee_number: `${++n}`, name: w[0]!.toUpperCase() + w.slice(1), hire_date: '2025-01-06', ...(P[w] ? { user: P[w].id } : { manager: P.mark.id, ...(w === 'tom' ? {} : { expense_filer: P.li.id }) }) }); if (!r.ok) say(w, res(r)); E[w] = r.data?.id; }
++  await wait(1500);
++  // notices
++  say('dates', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.li}`, { contract_end_date: day(40) })), res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.ana}`, { contract_end_date: day(70), probation_end_date: day(5) })), res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.ruth}`, { contract_end_date: day(40) })));
++  await wait(6000);
++  for (const w of ['dana', 'eve', 'mark', 'omar', 'li']) say('inbox', w, await inbox(w));
++  say('contract date changed', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.li}`, { contract_end_date: day(50) })));
++  // planned
++  say('planned li', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.li}`, { planned_last_day: day(30) })), 'before joining', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.sam}`, { planned_last_day: '2020-01-01' })));
++  await wait(3000);
++  for (const w of ['dana', 'li', 'mark', 'omar', 'ruth', 'admin']) { const r = await P[w].user.call('GET', `/data/hr_employee/${E.li}`); const x = r.data?.record ?? {}; say('reads planned', w, 'planned_last_day' in x ? x.planned_last_day : 'absent', 'filter', res(await P[w].user.call('GET', `/data/hr_employee?filter=${encodeURIComponent(JSON.stringify({ planned_last_day: { $gte: '2026-01-01' } }))}`))); const h = await P[w].user.call('GET', `/data/sys_activity?top=200`); say('  activity mentions', h.ok ? h.data.records.filter((a: any) => JSON.stringify(a).match(/planned/i)).length : res(h)); }
++  say('li writes planned', res(await P.li.user.call('PATCH', `/data/hr_employee/${E.li}`, { planned_last_day: null })));
++  say('inbox admin', await inbox('admin'), 'eve', (await inbox('eve')).slice(-2), 'li', await inbox('li'), 'mark', (await inbox('mark')).slice(-1));
++  // templates
++  const t = expectOk(await P.dana.user.call('POST', '/data/hr_checklist_template', { name: 'Leaving', kind: 'leaving' }), 't').data; const T = t.record?.id ?? t.id;
++  for (const x of [{ sort: 1, what: 'Hand over the work', who: 'manager', days: -5 }, { sort: 2, what: 'Return the laptop', who: 'employee', days: 0 }, { sort: 3, what: 'Unpaid expenses', who: 'person', person: P.ruth.id, days: -3 }, { sort: 4, what: 'Certificate', who: 'hr', days: 0 }]) { const r = await P.dana.user.call('POST', '/data/hr_checklist_template_task', { template: T, ...x }); if (!r.ok) say(res(r)); }
++  const C = (await P.dana.user.call('POST', '/data/hr_checklist', { employee: E.li, template: T, kind: 'joining' })); say('made', res(C), 'twice', res(await P.dana.user.call('POST', '/data/hr_checklist', { employee: E.li, template: T })), 'without day', res(await P.dana.user.call('POST', '/data/hr_checklist', { employee: E.sam, template: T })));
++  const L = C.data.record?.id ?? C.data.id; const show = async () => { const c = (await P.dana.user.call('GET', `/data/hr_checklist/${L}`)).data.record; return [c.name, c.kind, c.day, c.status, c.open_tasks, c.all_tasks, (await q(`select what, due_on, status, assigned_to, owner_id from hr_checklist_task where checklist='${L}' order by sort`)).map((k: any) => `${k.what} ${String(k.due_on?.toISOString?.() ?? k.due_on).slice(0, 10)} ${Object.entries(P).find(([, p]: any) => p.id === k.assigned_to)?.[0]} ${k.owner_id ? 'visible' : 'hidden'} ${k.status}`)]; };
++  say('prepared', await show());
++  const cnt = async () => { const o: any = {}; for (const w of ['dana', 'mark', 'li', 'ruth', 'omar', 'admin']) { const a = await list(w, 'hr_checklist_task'), b = await list(w, 'hr_checklist'); o[w] = [Array.isArray(a) ? a.length : a, Array.isArray(b) ? b.length : b]; } return o; };
++  say('rows before start', await cnt());
++  say('start', res(await P.dana.user.call('PATCH', `/data/hr_checklist/${L}`, { status: 'under_way' }))); await wait(2500);
++  say('rows after', await cnt(), await show()); for (const w of ['mark', 'li', 'ruth', 'dana']) say('inbox', w, (await inbox(w)).slice(-1));
++  const mine = (await list('mark', 'hr_checklist_task'))[0]; say('mark sees', mine);
++  say('mark moves due', res(await P.mark.user.call('PATCH', `/data/hr_checklist_task/${mine.id}`, { due_on: day(99) })), 'gives away', res(await P.mark.user.call('PATCH', `/data/hr_checklist_task/${mine.id}`, { assigned_to: P.li.id })), 'note+done', res(await P.mark.user.call('PATCH', `/data/hr_checklist_task/${mine.id}`, { status: 'done', note: 'given to Ana' })), 'deletes', res(await P.mark.user.call('DELETE', `/data/hr_checklist_task/${mine.id}`)), 'creates', res(await P.mark.user.call('POST', `/data/hr_checklist_task`, { checklist: L, what: 'x', assigned_to: P.li.id, due_on: day(1) })));
++  // day moves; one due edited
++  const lt = (await list('dana', 'hr_checklist_task')).find((x: any) => x.what === 'Certificate'); say('dana edits due', res(await P.dana.user.call('PATCH', `/data/hr_checklist_task/${lt.id}`, { due_on: day(32) })));
++  say('day moves +10', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.li}`, { planned_last_day: day(40) }))); await wait(3000); say(await show(), 'ruth', (await inbox('ruth')).slice(-1));
++  say('due soon', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.li}`, { planned_last_day: day(1) }))); await wait(6000); say('ruth', await inbox('ruth')); say('li', await inbox('li'));
++  // stays
++  say('stays', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.li}`, { planned_last_day: null }))); await wait(3000); say((await show()), await inbox('ruth'));
++  // leaves: yesterday
++  say('tom yesterday', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.tom}`, { planned_last_day: day(-1) })), 'sam today', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.sam}`, { planned_last_day: day(0) }))); await wait(6000);
++  for (const w of ['tom', 'sam']) say(w, (await q(`select status, last_day, planned_last_day, keep_data_until from hr_employee where id='${E[w]}'`))[0]);
++  say('correct last day', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.tom}`, { last_day: '2025-01-31' })), (await q(`select keep_data_until from hr_employee where id='${E.tom}'`))[0]);
++  say('keep past', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.tom}`, { keep_data_until: day(-2) }))); await wait(6000); say('dana', (await inbox('dana')).slice(-3));
++  say('complete', res(await P.dana.user.call('POST', '/data/hr_checklist', { employee: E.tom, template: T })));
++  const [tl] = await q(`select id from hr_checklist where employee='${E.tom}'`); await P.dana.user.call('PATCH', `/data/hr_checklist/${tl.id}`, { status: 'under_way' }); await wait(1000);
++  const ts = (await q(`select id, assigned_to from hr_checklist_task where checklist='${tl.id}'`)); say('at once', (await Promise.all(ts.map((x: any) => P.dana.user.call('PATCH', `/data/hr_checklist_task/${x.id}`, { status: 'done' })))).map(res), (await q(`select status from hr_checklist where id='${tl.id}'`))[0]);
++  say('reopen', res(await P.dana.user.call('PATCH', `/data/hr_checklist_task/${ts[0].id}`, { status: 'open' })), (await q(`select status from hr_checklist where id='${tl.id}'`))[0]);
++  say('back to active', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.tom}`, { status: 'active' })), (await q(`select status, last_day, keep_data_until from hr_employee where id='${E.tom}'`))[0]);
++  say('delete list', res(await P.dana.user.call('DELETE', `/data/hr_checklist/${tl.id}`)), (await q(`select count(*) from hr_checklist_task where checklist='${tl.id}'`))[0]);
++  say('runs', await q(`select flow_name, status, count(*), max(error) from sys_automation_run group by 1,2 order by 1`));
++}, 400000);
+diff --git a/test/postgres/proto2.test.ts b/test/postgres/proto2.test.ts
+new file mode 100644
+index 0000000..f25e6d8
+--- /dev/null
++++ b/test/postgres/proto2.test.ts
+@@ -0,0 +1,38 @@
++import { afterAll, beforeAll, test } from 'vitest';
++import { expectOk, startApp, type RunningApp } from '../kit/app';
++import { people } from '../kit/people';
++import { writeFileSync } from 'node:fs';
++let app: RunningApp; const P: any = {}; const E: any = {}; const out: string[] = [];
++const say = (...a: any[]) => { const l = a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)).join(' '); out.push(l); console.log(l); writeFileSync('/tmp/proto2.out', out.join('\n')); };
++const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
++const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
++const res = (r: any) => r.ok ? 'ok' : `${r.status} ${r.message}`.slice(0, 200);
++const q = (s: string) => app.database.query<any>(s);
++const inbox = async (who: string) => (await q(`select title, body_md from sys_inbox_message where user_id='${P[who].id}' order by created_at`)).map((r: any) => `${r.title} | ${r.body_md ?? ''}`);
++const list = async (who: string, o: string, qs = '') => { const r = await P[who].user.call('GET', `/data/${o}?top=100${qs}`); return r.ok ? r.data.records : res(r); };
++beforeAll(async () => {
++  app = await startApp('test/postgres/proto.config.ts');
++  for (const [n, pos] of [['omar', 'hr_finance_manager'], ['dana', 'hr_specialist'], ['mark', 'hr_employee'], ['li', 'hr_employee'], ['ruth', 'hr_expense_accountant'], ['eve', 'hr_specialist']]) P[n!] = (await people(app, 1, pos!))[0];
++  const [{ id }] = await q(`select id from sys_user where email='${app.owner.email}'`); P.admin = { user: app.owner, id };
++  for (const [a, b] of [['dana', 'omar'], ['mark', 'omar'], ['li', 'mark'], ['ruth', 'omar']]) await q(`update sys_user set manager_id='${P[b!].id}' where id='${P[a!].id}'`);
++}, 240000);
++afterAll(() => app?.stop());
++test('nights', async () => {
++  await P.dana.user.call('POST', '/data/hr_settings', { contract_notice_days: 60, probation_notice_days: 30, keep_data_months: 24 });
++  const mk = async (n: number, w: string, x: any = {}) => { const r = await P.eve.user.call('POST', '/data/hr_employee', { employee_number: `${n}`, name: w[0]!.toUpperCase() + w.slice(1), hire_date: '2025-01-06', ...(P[w] ? { user: P[w].id } : { manager: P.mark.id }), ...x }); if (!r.ok) say(w, res(r)); E[w] = r.data?.id ?? r.data?.record?.id; };
++  await mk(1, 'mark'); await mk(2, 'li', { contract_end_date: day(40) }); await mk(3, 'ana', { contract_end_date: day(70), probation_end_date: day(5) }); await mk(4, 'ruth', { contract_end_date: day(40) }); await mk(5, 'sam', { planned_last_day: day(0) }); await mk(6, 'tom', { planned_last_day: day(-1) }); await mk(7, 'kim', { contract_end_date: day(20), planned_last_day: day(20) });
++  const t = (await P.dana.user.call('POST', '/data/hr_checklist_template', { name: 'J', kind: 'joining' })).data; const T = t.record?.id ?? t.id;
++  for (const x of [{ sort: 1, what: 'A', who: 'manager', days: 0 }, { sort: 2, what: 'B', who: 'manager', days: 0 }]) await P.dana.user.call('POST', '/data/hr_checklist_template_task', { template: T, ...x });
++  const c = (await P.dana.user.call('POST', '/data/hr_checklist', { employee: E.ana, template: T })).data; const L = c.record?.id ?? c.id; await P.dana.user.call('PATCH', `/data/hr_checklist/${L}`, { status: 'under_way' });
++  const ks = await q(`select id from hr_checklist_task where checklist='${L}'`); for (const k of ks) await P.dana.user.call('PATCH', `/data/hr_checklist_task/${k.id}`, { due_on: day(1) });
++  await wait(9000);
++  for (const w of ['tom', 'sam']) say(w, (await q(`select status, last_day, planned_last_day, keep_data_until from hr_employee where id='${E[w]}'`))[0]);
++  say('correct last day', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.tom}`, { last_day: '2025-01-31' })), (await q(`select keep_data_until from hr_employee where id='${E.tom}'`))[0]);
++  say('month end', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.tom}`, { last_day: '2026-02-28' })));
++  say('keep past', res(await P.dana.user.call('PATCH', `/data/hr_employee/${E.tom}`, { keep_data_until: day(-2) })));
++  await P.dana.user.call('PATCH', `/data/hr_employee/${E.li}`, { contract_end_date: day(3) });
++  await wait(7000);
++  for (const w of ['dana', 'eve', 'mark', 'omar', 'li']) say('inbox', w, await inbox(w));
++  say('runs', await q(`select flow_name, status, count(*), max(error) from sys_automation_run group by 1,2 order by 1`));
++  say('log', app.serverLog().split('\n').filter((l) => /time-relative|checklist_due/.test(l)).slice(0, 12).join('\n').slice(0, 2500));
++}, 100000);
+diff --git a/test/postgres/proto3.test.ts b/test/postgres/proto3.test.ts
+new file mode 100644
+index 0000000..03b4e2b
+--- /dev/null
++++ b/test/postgres/proto3.test.ts
+@@ -0,0 +1,50 @@
++import { createRequire } from 'node:module';
++import { afterAll, beforeAll, test } from 'vitest';
++import { expectOk, startApp, type RunningApp } from '../kit/app';
++import { people } from '../kit/people';
++import { writeFileSync } from 'node:fs';
++let app: RunningApp; const P: any = {}; const E: any = {}; const out: string[] = [];
++const say = (...a: any[]) => { const l = a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)).join(' '); out.push(l); console.log(l); writeFileSync('/tmp/proto3.out', out.join('\n')); };
++const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
++const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
++const res = (r: any) => r.ok ? 'ok' : `${r.status} ${r.message}`.slice(0, 200);
++const q = (s: string) => app.database.query<any>(s);
++const inbox = async (who: string) => (await q(`select title, body_md from sys_inbox_message where user_id='${P[who].id}' order by created_at`)).map((r: any) => `${r.title} | ${r.body_md ?? ''}`);
++const list = async (who: string, o: string, qs = '') => { const r = await P[who].user.call('GET', `/data/${o}?top=100${qs}`); return r.ok ? r.data.records : res(r); };
++beforeAll(async () => {
++  app = await startApp('objectstack.config.ts');
++  for (const [n, pos] of [['omar', 'hr_finance_manager'], ['dana', 'hr_specialist'], ['mark', 'hr_employee'], ['li', 'hr_employee'], ['ruth', 'hr_expense_accountant'], ['eve', 'hr_specialist']]) P[n!] = (await people(app, 1, pos!))[0];
++  const [{ id }] = await q(`select id from sys_user where email='${app.owner.email}'`); P.admin = { user: app.owner, id };
++  for (const [a, b] of [['dana', 'omar'], ['mark', 'omar'], ['li', 'mark'], ['ruth', 'omar']]) await q(`update sys_user set manager_id='${P[b!].id}' where id='${P[a!].id}'`);
++}, 240000);
++afterAll(() => app?.stop());
++test('shots', async () => {
++  const names: any = { omar: 'Omar Haddad', dana: 'Dana Klein', mark: 'Mark Jensen', li: 'Li Wen', ruth: 'Ruth Okafor', eve: 'Eve Lind' };
++  for (const [k, v] of Object.entries(names)) await q(`update sys_user set name='${v}' where id='${P[k].id}'`);
++  const D = P.dana.user;
++  await D.call('POST', '/data/hr_settings', { contract_notice_days: 60, probation_notice_days: 30, keep_data_months: 24 });
++  let n = 1000; for (const [k, v, x] of [['omar', 'Omar Haddad', {}], ['mark', 'Mark Jensen', {}], ['li', 'Li Wen', { contract_end_date: '2027-02-12', job_title: 'Sales' }], ['ruth', 'Ruth Okafor', {}], ['sam', 'Sam Rivers', { manager: P.mark.id, expense_filer: P.li.id }], ['nora', 'Nora Brandt', { manager: P.mark.id, hire_date: '2027-02-01', probation_end_date: '2027-07-31', job_title: 'Technician' }]] as any) { const r = await D.call('POST', '/data/hr_employee', { employee_number: `${++n}`, name: v, hire_date: '2025-01-06', ...(P[k] ? { user: P[k].id } : {}), ...x }); if (!r.ok) say(k, res(r)); E[k] = r.data?.record?.id ?? r.data?.id; }
++  const tpl = async (name: string, kind: string, rows: any[]) => { const t = (await D.call('POST', '/data/hr_checklist_template', { name, kind })).data; const T = t.record?.id ?? t.id; let i = 0; for (const [what, who, days, person] of rows) { const r = await D.call('POST', '/data/hr_checklist_template_task', { template: T, sort: ++i, what, who, days, ...(person ? { person } : {}) }); if (!r.ok) say(res(r)); } return T; };
++  const J = await tpl('Joining', 'joining', [['Create the account, with manager and department', 'person', -5, P.admin.id], ['Get desk, computer and keys ready', 'manager', -3], ['Check the identity document, enter private details and bank account', 'hr', 0], ['Show them around and explain the work', 'manager', 0], ['Explain expenses and leave', 'hr', 3], ['Fill in the address and the emergency contact', 'employee', 5], ['Talk about the first month', 'manager', 30]]);
++  const L = await tpl('Leaving', 'leaving', [['Agree who takes over the work', 'manager', -14], ['Send in all expenses', 'employee', -7], ['Check the expenses: nothing waits or is unpaid', 'person', 3, P.ruth.id], ['Settle the leave that remains', 'hr', -7], ['Return computer, keys and cards', 'manager', 0], ['Name another manager and filer for their people', 'hr', -7], ['Switch off the account', 'person', 1, P.admin.id], ['Give the papers that the law asks for', 'hr', 0], ['Delete the bank account once all is paid', 'hr', 30]]);
++  const mk = async (e: string, t: string) => { const c = await D.call('POST', '/data/hr_checklist', { employee: e, template: t }); if (!c.ok) say(res(c)); return c.data.record?.id ?? c.data.id; };
++  const nora = await mk(E.nora, J); await D.call('PATCH', `/data/hr_checklist/${nora}`, { status: 'under_way' });
++  await D.call('PATCH', `/data/hr_employee/${E.li}`, { planned_last_day: '2027-02-12' });
++  const li = await mk(E.li, L);
++  await wait(1500);
++  const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'); const b = await chromium.launch();
++  const as = async (w: string, mobile = false) => { const c = await b.newContext({ viewport: mobile ? { width: 390, height: 800 } : { width: 1440, height: 860 }, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile }); const p = await c.newPage(); await p.goto(app.origin + '/_console/login'); await p.waitForTimeout(2500); const i = p.locator('input'); await i.nth(0).fill(P[w].user.email); await i.nth(1).fill('Test-Pass-123'); await p.keyboard.press('Enter'); await p.waitForTimeout(4000); return p; };
++  const A = '/_console/apps/app.objectstack.hothr'; const shot = async (p: any, path: string, name: string, h?: number) => { if (h) await p.setViewportSize({ width: 1440, height: h }); await p.goto(app.origin + A + path); await p.waitForTimeout(4500); await p.screenshot({ path: `/tmp/shots/${name}.png` }); };
++  const d = await as('dana');
++  const [t] = await q(`select id from hr_checklist_template where name='Leaving'`);
++  await shot(d, `/hr_checklist_template/record/${t.id}`, '1-template');
++  await shot(d, `/hr_checklist/record/${li}`, '2-checklist-prepared', 1000);
++  await D.call('PATCH', `/data/hr_checklist/${li}`, { status: 'under_way' }); await wait(1500);
++  const [k] = await q(`select id from hr_checklist_task where what like 'Agree%'`); 
++  await shot(d, `/hr_checklist`, '3-checklists', 700);
++  await shot(d, `/hr_employee/record/${E.li}`, '6-employee', 1000);
++  await shot(d, `/hr_settings`, '7-settings');
++  const m = await as('mark'); await shot(m, '/hr_checklist_task', '4-my-tasks', 700); await shot(m, `/hr_checklist_task/record/${k.id}`, '5-task', 800);
++  const ph = await as('mark', true); await ph.goto(app.origin + A + `/hr_checklist_task`); await ph.waitForTimeout(4500); await ph.screenshot({ path: '/tmp/shots/8-phone.png' });
++  await b.close();
++}, 150000);
+diff --git a/test/postgres/proto4.test.ts b/test/postgres/proto4.test.ts
+new file mode 100644
+index 0000000..d550b42
+--- /dev/null
++++ b/test/postgres/proto4.test.ts
+@@ -0,0 +1,32 @@
++import { afterAll, beforeAll, test } from 'vitest';
++import { expectOk, startApp, type RunningApp } from '../kit/app';
++import { people } from '../kit/people';
++import { writeFileSync } from 'node:fs';
++let app: RunningApp; const P: any = {}; const E: any = {}; const out: string[] = [];
++const say = (...a: any[]) => { const l = a.map((x) => typeof x === 'string' ? x : JSON.stringify(x)).join(' '); out.push(l); console.log(l); writeFileSync('/tmp/proto4.out', out.join('\n')); };
++const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
++const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
++const res = (r: any) => r.ok ? 'ok' : `${r.status} ${r.message}`.slice(0, 200);
++const q = (s: string) => app.database.query<any>(s);
++const inbox = async (who: string) => (await q(`select title, body_md from sys_inbox_message where user_id='${P[who].id}' order by created_at`)).map((r: any) => `${r.title} | ${r.body_md ?? ''}`);
++const list = async (who: string, o: string, qs = '') => { const r = await P[who].user.call('GET', `/data/${o}?top=100${qs}`); return r.ok ? r.data.records : res(r); };
++beforeAll(async () => {
++  app = await startApp('objectstack.config.ts');
++  for (const [n, pos] of [['omar', 'hr_finance_manager'], ['dana', 'hr_specialist'], ['mark', 'hr_employee'], ['li', 'hr_employee'], ['ruth', 'hr_expense_accountant'], ['eve', 'hr_specialist']]) P[n!] = (await people(app, 1, pos!))[0];
++  const [{ id }] = await q(`select id from sys_user where email='${app.owner.email}'`); P.admin = { user: app.owner, id };
++  for (const [a, b] of [['dana', 'omar'], ['mark', 'omar'], ['li', 'mark'], ['ruth', 'omar']]) await q(`update sys_user set manager_id='${P[b!].id}' where id='${P[a!].id}'`);
++}, 240000);
++afterAll(() => app?.stop());
++test('traces', async () => {
++  const D = P.dana.user; const mk = async (n: number, w: string, x: any = {}) => { const r = await D.call('POST', '/data/hr_employee', { employee_number: `${n}`, name: w, hire_date: '2025-01-06', ...x }); if (!r.ok) say(res(r)); return r.data.record?.id ?? r.data.id; };
++  const e = await mk(1, 'Li', { user: P.li.id, planned_last_day: day(20) });
++  const t = (await D.call('POST', '/data/hr_checklist_template', { name: 'L', kind: 'leaving' })).data; const T = t.record?.id ?? t.id;
++  await D.call('POST', '/data/hr_checklist_template_task', { template: T, sort: 1, what: 'Zebra task', who: 'manager', days: 0 });
++  const c = await D.call('POST', '/data/hr_checklist', { employee: e, template: T }); say(res(c)); await wait(800);
++  for (const w of ['mark', 'li', 'omar', 'dana']) { const a = await P[w].user.call('GET', '/data/sys_activity?top=500'); const s1 = await P[w].user.call('GET', '/search?q=Zebra'); const s2 = await P[w].user.call('GET', '/search?q=Leaving'); say(w, 'activity', a.ok ? a.data.records.filter((r: any) => /Zebra|Leaving/.test(JSON.stringify(r))).length : res(a), 'search', s1.ok ? JSON.stringify(s1.data).includes('Zebra task') : res(s1), s2.ok ? JSON.stringify(s2.data).includes('Li · Leaving') : res(s2)); }
++  // erasure
++  const [p] = await q(`select id from hr_employee_private where employee='${e}'`); say('address', res(await D.call('PATCH', `/data/hr_employee_private/${p.id}`, { home_address: 'Quagga Street 9' }))); await D.call('PATCH', `/data/hr_employee_private/${p.id}`, { home_address: 'Other 1' }); await wait(800);
++  const scan = async () => { const o: string[] = []; for (const { table_name: n } of await q(`select table_name from information_schema.tables where table_schema='public'`)) { const [r] = await q(`select count(*)::int c from "${n}" x where x::text like '%Quagga%'`); if (r.c) o.push(`${n}:${r.c}`); } return o; };
++  say('stored in', await scan()); say('delete', res(await D.call('DELETE', `/data/hr_employee_private/${p.id}`))); await wait(800); say('after delete', await scan());
++  for (const w of ['dana', 'li', 'admin']) { const a = await P[w].user.call('GET', '/data/sys_activity?top=500'); const b = await P[w].user.call('GET', '/data/sys_audit_log?top=500'); say(w, 'reads old address', a.ok ? JSON.stringify(a.data).includes('Quagga') : res(a), b.ok ? JSON.stringify(b.data).includes('Quagga') : res(b)); }
++}, 60000);
