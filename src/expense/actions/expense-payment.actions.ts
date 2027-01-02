@@ -16,10 +16,10 @@ import { P } from '@objectstack/spec';
  * reports, each sorted by id, so two accountants with overlapping selections wait
  * for each other and neither is stopped by the database.
  *
- * PLATFORM-GAP objectstack-ai/objectstack (card to be filed): the dialog of a selection says how many
+ * PLATFORM-GAP objectstack-ai/objectstack#48142: the dialog of a selection says how many
  * reports it marks and cannot say what they come to, as `confirmText` holds no sum
  * of the selected records. Until it does, the answer says the total.
- * PLATFORM-GAP objectstack-ai/objectstack (card to be filed): a date there cannot start as today, so
+ * PLATFORM-GAP objectstack-ai/objectstack#48143: a date there cannot start as today, so
  * Paid On may stay empty and is then today.
  */
 export const MarkExpenseReportsPaidAction: Action = {
