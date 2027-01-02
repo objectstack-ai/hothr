@@ -140,14 +140,16 @@ For a script, or an assistant that can't open a browser, choose **New API key** 
 the same page. The key is shown once.
 
 **An assistant acts as you.** It sees what you may see, and can record and change
-what you may. It does not press **Submit for Reimbursement** or the other buttons
-that send something to an approver: HotHR refuses them to an assistant, so you
-submit in HotHR yourself.
+what you may. An assistant that you signed in through the browser submits only with
+your yes, and cancels or closes a trip only with it: HotHR refuses it otherwise, so
+you press the button in HotHR yourself, such as **Submit for Reimbursement** or
+**Submit**.
 
 **A key has all of your rights, also the right to change things**: whoever
-holds it can record expenses in your name and submit them. Keep it like a
-password, give it to nobody, and **Revoke** it on the same page once you don't
-need it. The same list takes back the access of an assistant.
+holds it, an assistant too, can record expenses in your name and submits as you,
+without asking. Keep it like a password, give it to nobody, and **Revoke** it on
+the same page once you don't need it. The same list takes back the access of an
+assistant.
 
 ## Asking
 

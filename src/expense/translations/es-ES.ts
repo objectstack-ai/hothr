@@ -97,6 +97,7 @@ export const esES: TranslationData = {
             not_filer: { message: 'Ya no presentas los gastos de {{worker}}, así que este informe no se puede enviar. Solo puedes eliminarlo.' },
             hr_position: { message: 'Alguien con el puesto de Recursos Humanos no envía gastos de otra persona.' },
             no_record: { message: 'Para presentar gastos de otra persona necesitas tu propia ficha de empleado con el estado Activo. Pregunta a Recursos Humanos.' },
+            assistant: { message: 'Un asistente no envía un informe de gastos para aprobación. Lo envía la persona que lo presenta, con «Enviar», en la página del informe.' },
           },
         },
         VALIDATION_FAILED: {
@@ -127,6 +128,9 @@ export const esES: TranslationData = {
           message: 'Una solicitud de viaje la aprueba o rechaza su aprobador, en Aprobaciones de la página de inicio, una vez enviada.',
           reasons: {
             submit: { message: 'Una solicitud de viaje la envía su viajero, y nadie en su lugar.' },
+            assistant: { message: 'Un asistente no envía una solicitud de viaje para aprobación. La envía su viajero, con «Enviar», en la página de la solicitud.' },
+            assistant_cancel: { message: 'Un asistente no cancela un viaje. Lo cancela su viajero, con «Cancelar viaje», en la página de la solicitud.' },
+            assistant_close: { message: 'Un asistente no cierra un viaje. Lo cierra su viajero, con «Cerrar viaje», en la página de la solicitud.' },
             reopen: { message: 'Una solicitud de viaje cerrada vuelve a Aprobada cuando su viajero envía un gasto posterior con Enviar para un viaje, o cuando un administrador deshace el pago que la cerró, y de ninguna otra forma.' },
           },
         },

@@ -97,6 +97,7 @@ export const zhCN: TranslationData = {
             not_filer: { message: '你已经不是{{worker}}的费用代交人，这张报销单不能提交，只能删除。' },
             hr_position: { message: '担任人事岗位的人不能替别人提交费用。' },
             no_record: { message: '要替别人代交，你自己必须有状态为“在职”的员工档案。请联系人事。' },
+            assistant: { message: '助手不能把报销单送去审批。请填报的本人在报销单页面点「提交」。' },
           },
         },
         VALIDATION_FAILED: {
@@ -127,6 +128,9 @@ export const zhCN: TranslationData = {
           message: '出差申请提交后，由审批人在首页的「审批」中批准或驳回。',
           reasons: {
             submit: { message: '出差申请只能由出差人本人提交，别人不能代为提交。' },
+            assistant: { message: '助手不能把出差申请送去审批。请出差人本人在出差申请页面点「提交」。' },
+            assistant_cancel: { message: '助手不能取消出差。请出差人本人在出差申请页面点「取消出差」。' },
+            assistant_close: { message: '助手不能结束出差。请出差人本人在出差申请页面点「结束出差」。' },
             reopen: { message: '已关闭的出差申请，只有出差人用「按出差申请报销」提交后来的费用，或者管理员撤销了使它关闭的付款标记时，才会回到已批准，没有别的办法。' },
           },
         },
