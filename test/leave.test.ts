@@ -163,7 +163,7 @@ describe('leave, in the order of the worked example', () => {
     const next = { employee: E.mark, leave_type: T.annual, starts_on: '2028-01-01', ends_on: '2028-12-31' };
     const id = await create(P.dana!, 'hr_leave_balance', { ...next, carried: 3 });
     expect([(await left('mark')).remaining, (await left('mark', '2028-01-01')).remaining]).toEqual([7, 3]);
-    expect(await patch(P.dana!, 'hr_leave_balance', id, { carried: 11 })).toMatch(/^409 Only 10 days remain/);
+    expect(await patch(P.dana!, 'hr_leave_balance', id, { carried: 11 })).toMatch(/^409 Days that remain in the balance until [\d-]+: 10\./);
     expect(await patch(P.dana!, 'hr_leave_balance', id, { starts_on: '2028-02-01' })).toMatch(/never change/);
     expect(said(await call(P.dana!, 'POST', '/data/hr_leave_balance', { ...next, starts_on: '2028-04-01', ends_on: '2029-03-31' }))).toMatch(/^409 There is a balance/);
   });

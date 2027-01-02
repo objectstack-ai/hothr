@@ -36,11 +36,12 @@ export const LeaveBalanceOwnWriterNoticeFlow: Automation.Flow = {
       },
     },
     { id: 'get_hr', type: 'get_record', label: 'Find the Other HR People', config: { objectName: 'sys_user_position', filter: { position: 'hr_specialist', user_id: NOT_THEM, $and: IN_FORCE }, limit: 200, outputVariable: 'hr' } },
+    // HR by permission set is somebody it was given to directly, without the position.
     {
-      id: 'get_admins', type: 'get_record', label: 'Find the Administrators',
+      id: 'get_admins', type: 'get_record', label: 'Find the Administrators, and HR by Permission Set',
       config: {
         objectName: 'sys_user_permission_set', limit: 200, outputVariable: 'admins',
-        filter: { permission_set: { $in: [ADMIN_FULL_ACCESS, ...ORGANIZATION_ADMIN_GRANTS] }, user_id: NOT_THEM, $and: IN_FORCE },
+        filter: { permission_set: { $in: [ADMIN_FULL_ACCESS, ...ORGANIZATION_ADMIN_GRANTS, 'hr_specialist'] }, user_id: NOT_THEM, $and: IN_FORCE },
       },
     },
     {

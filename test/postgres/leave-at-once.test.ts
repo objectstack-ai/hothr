@@ -147,6 +147,29 @@ test('an HR person writes a balance while its employee record gets their account
   }
 });
 
+test('a year is granted while the record of who grants gets their account: not their own', async () => {
+  const [eve] = (await people(app, 1, 'hr_specialist')) as [Person];
+  const own = (await hr.user.create('hr_employee', { employee_number: 'E-grant', name: 'Eve, grant', hire_date: '2025-01-06' })).id;
+  const type = (await hr.user.create('hr_leave_type', { name: 'Granted at Once' })).id;
+  // The list of employees is read, and the one of balances waits.
+  const letGo = await app.database.hold('lock table hr_leave_balance in access exclusive mode');
+  let granting: Promise<Answer>;
+  let linking: Promise<Answer>;
+  try {
+    granting = eve.user.action('hr_leave_balance', 'grant_leave', { leave_type: type, starts_on: '2027-01-01', granted: 30, types: ['full_time'] });
+    await app.database.waiting(1);
+    linking = hr.user.call('PATCH', `/data/hr_employee/${own}`, { user: eve.id });
+    await expect.poll(() => app.database.query(`select id from hr_employee where id = '${own}' and "user" = '${eve.id}'`), { timeout: 20_000 }).toHaveLength(1);
+  } finally {
+    await letGo();
+  }
+  const [granted, linked] = await Promise.all([granting, linking]);
+  expect([granted.ok, linked.ok], JSON.stringify([granted, linked])).toEqual([true, true]);
+  expect(JSON.stringify(granted)).toContain('"self":1');
+  expect(await app.database.query(`select id from hr_leave_balance where employee = '${own}'`)).toEqual([]);
+  expect((await app.database.query(`select id from hr_leave_balance where leave_type = '${type}'`)).length, 'everybody else').toBeGreaterThan(0);
+});
+
 test('days carried over are raised while they are lowered: judged by what is stored', async () => {
   const next = (await hr.user.create('hr_leave_balance', { employee, leave_type: annual, starts_on: '2028-01-01', ends_on: '2028-12-31', carried: 5 })).id;
   const carry = (carried: number) => () => hr.user.call('PATCH', `/data/hr_leave_balance/${next}`, { carried });

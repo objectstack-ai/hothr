@@ -7,7 +7,8 @@ import type { HookApi } from '../../base/objects/_hook-api';
  * Who writes a balance, and what it may hold (docs/phases/04/design.md).
  *
  * - **Nobody writes their own**, HR included, by form, action or import. Who may write at
- *   all is the permission sets' to say.
+ *   all is the permission sets' to say. An action writes as the platform and names who granted: when that
+ *   person was linked to the record while the action ran, this refuses it too.
  * - **The employee is held first**, until the write is saved, and the stored balances are read
  *   after that: a request, another balance or a change of Account of the same moment waits.
  * - Employee, leave type and dates stand once it is saved, and two balances never overlap.
@@ -34,12 +35,14 @@ const leaveBalanceRules: Hook = {
     CONFLICT: {
       message: 'This balance cannot be saved.',
       status: 409,
-      params: ['from', 'until', 'left'],
+      params: ['from', 'until', 'left', 'type'],
       reasons: {
         fixed: { message: 'Employee, leave type and dates of a balance never change. Delete it and enter another.' },
         dates: { message: 'Until must be on or after From.' },
+        no_date: { message: 'Enter From and Until as year, month and day, such as 2027-01-31.' },
+        no_balance: { message: '{{type}} takes from no balance, so no days are entered for it.' },
         overlap: { message: 'There is a balance from {{from}} until {{until}} already.' },
-        carried: { message: 'Only {{left}} days remain in the balance until {{until}}.' },
+        carried: { message: 'Days that remain in the balance until {{until}}: {{left}}.' },
         used: { message: 'Leave was asked for from this balance, so it stays.' },
       },
     },
@@ -54,7 +57,8 @@ const leaveBalanceRules: Hook = {
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
     const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
-    const day = (value: unknown): string => String(value).slice(0, 10);
+    // The platform trims a date after this hook, so it is trimmed here before it is compared.
+    const day = (value: unknown): string => String(value).trim().slice(0, 10);
     const event = String(ctx.event);
     const restoring = event === 'beforeRestore';
     const given = (ctx.input ?? {}) as Record<string, unknown>;
@@ -75,6 +79,9 @@ const leaveBalanceRules: Hook = {
     const person = Boolean(me) && !ctx.session?.isSystem;
     const user = idOf(employee.user);
     if (person && user === me) throw refuse('Nobody changes their own leave balance. Another HR person or an administrator does it.', 'FORBIDDEN', 403, 'own');
+    if (!person && !restoring && user && [idOf(input.granted_by), idOf(input.carried_by)].includes(user)) {
+      throw refuse('Nobody changes their own leave balance. Another HR person or an administrator does it.', 'FORBIDDEN', 403, 'own');
+    }
     if (restoring && user && [idOf(input.granted_by), idOf(input.carried_by)].includes(user)) {
       throw refuse('The person of this balance entered its days. Somebody else enters the balance again.', 'FORBIDDEN', 403, 'restore_own');
     }
@@ -91,10 +98,15 @@ const leaveBalanceRules: Hook = {
     }
 
     const leaveType = idOf(stored.leave_type) || idOf(input.leave_type);
-    const type = leaveType ? await api.object('hr_leave_type').findOne({ where: { id: leaveType }, fields: ['name'] }) : null;
+    const type = leaveType ? await api.object('hr_leave_type').findOne({ where: { id: leaveType }, fields: ['name', 'uses_balance'] }) : null;
     const from = day(stored.starts_on ?? input.starts_on);
     const until = day(stored.ends_on ?? input.ends_on);
-    if (!type || from.length < 10 || until.length < 10) return;
+    // The platform says which of them is empty.
+    if (!type || (fresh && (!input.starts_on || !input.ends_on))) return;
+    if (fresh && ![from, until].every((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))) {
+      throw refuse('Enter From and Until as year, month and day, such as 2027-01-31.', 'CONFLICT', 409, 'no_date');
+    }
+    if (fresh && !type.uses_balance) throw refuse(`${type.name} takes from no balance, so no days are entered for it.`, 'CONFLICT', 409, 'no_balance', { type: String(type.name) });
     const raised = 'carried' in input && Number(input.carried ?? 0) > Number(stored.carried ?? 0);
     if (fresh && until < from) throw refuse('Until must be on or after From.', 'CONFLICT', 409, 'dates');
     if (fresh || raised) {
@@ -112,7 +124,7 @@ const leaveBalanceRules: Hook = {
         const left = Math.round((Number(before.granted ?? 0) + Number(before.carried ?? 0) - used) * 100) / 100;
         if (Number(input.carried) > left) {
           const at = { left: String(left), until: day(before.ends_on) };
-          throw refuse(`Only ${at.left} days remain in the balance until ${at.until}.`, 'CONFLICT', 409, 'carried', at);
+          throw refuse(`Days that remain in the balance until ${at.until}: ${at.left}.`, 'CONFLICT', 409, 'carried', at);
         }
       }
     }
@@ -128,6 +140,8 @@ const leaveBalanceRules: Hook = {
     input.owner_id = employee.user ?? null;
     // ⛔ Only once: an update of several balances hands one and the same input to this hook for each of them.
     if (!fresh) return;
+    input.starts_on = from;
+    input.ends_on = until;
     const calendarYear = from.endsWith('-01-01') && until === `${from.slice(0, 4)}-12-31`;
     input.name = `${employee.name} · ${type.name} ${calendarYear ? from.slice(0, 4) : `${from} – ${until}`}`;
   },

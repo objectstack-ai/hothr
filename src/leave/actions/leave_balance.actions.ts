@@ -48,7 +48,7 @@ export const GrantLeaveAction: Action = {
     source: `
       const positions = (ctx.session && Array.isArray(ctx.session.positions)) ? ctx.session.positions : [];
       if (!positions.includes('hr_specialist')) throw Object.assign(new Error('grant_leave: the caller is not HR'), { code: 'FORBIDDEN' });
-      const day = (value) => String(value).slice(0, 10);
+      const day = (value) => String(value).trim().slice(0, 10);
       const idOf = (ref) => String((ref && typeof ref === 'object' ? ref.id : ref) || '');
       const me = String(ctx.session.userId);
       const from = day(input.starts_on);
@@ -71,8 +71,16 @@ export const GrantLeaveAction: Action = {
         const mine = have.get(String(person.id)) || [];
         if (mine.some((b) => b.granted !== null && b.granted !== undefined)) { said.kept += 1; continue; }
         if (idOf(person.user) === me) { said.self += 1; continue; }
-        if (mine.length) await B.update({ id: mine[0].id, granted: Number(input.granted), granted_by: me }, { where: { id: mine[0].id } });
-        else await B.insert({ employee: String(person.id), leave_type: leaveType, starts_on: from, ends_on: until, granted: Number(input.granted), granted_by: me });
+        try {
+          if (mine.length) await B.update({ id: mine[0].id, granted: Number(input.granted), granted_by: me }, { where: { id: mine[0].id } });
+          else await B.insert({ employee: String(person.id), leave_type: leaveType, starts_on: from, ends_on: until, granted: Number(input.granted), granted_by: me });
+        } catch (error) {
+          // Their own account was filled in since the list was read.
+          const now = await ctx.api.object('hr_employee').findOne({ where: { id: person.id }, fields: ['id', 'user'] });
+          if (!now || idOf(now.user) !== me) throw error;
+          said.self += 1;
+          continue;
+        }
         said.made += 1;
       }
       return said;

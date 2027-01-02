@@ -22,8 +22,12 @@ const leaveTypeRules: Hook = {
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
-    const balance = 'uses_balance' in input && Boolean(input.uses_balance) !== Boolean(previous.uses_balance);
-    const counted = 'count_by' in input && input.count_by !== previous.count_by;
+    if (!('uses_balance' in input) && !('count_by' in input)) return;
+    // Held, as a request that is sent holds it: one of the two waits and then sees the other.
+    const held = { where: { id: String(previous.id) }, top: 1, lockRows: true };
+    const stored = (await api.object('hr_leave_type').find(held))[0] ?? previous;
+    const balance = 'uses_balance' in input && Boolean(input.uses_balance) !== Boolean(stored.uses_balance);
+    const counted = 'count_by' in input && input.count_by !== stored.count_by;
     if (!balance && !counted) return;
     const sent = await api.object('hr_leave_request').findOne({ where: { leave_type: String(previous.id), status: { $ne: 'draft' } }, fields: ['id'] });
     const message = 'Leave of this type was asked for, so this stays. Switch the type off and make another.';

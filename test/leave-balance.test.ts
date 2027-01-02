@@ -113,7 +113,7 @@ describe('the worked example', () => {
     expect(await patch(P.mark!, 'hr_leave_request', leave, { status: 'submitted' })).toBe('200');
     const asked = await until(async () => (await verify.rows('sys_approval_request', { record_id: leave, status: 'pending' }))[0]);
     expect(await remaining('mark'), 'waiting days are not there to carry over').toBe(7.5);
-    expect(said(await call(P.dana!, 'POST', `/data/${B}`, year('mark', 2028, { carried: 8 })))).toMatch(/^409 Only 7.5 days remain in the balance until 2027-12-31/);
+    expect(said(await call(P.dana!, 'POST', `/data/${B}`, year('mark', 2028, { carried: 8 })))).toMatch(/^409 Days that remain in the balance until 2027-12-31: 7.5\./);
     expect(said(await call(P.omar!, 'POST', `/approvals/requests/${asked.id}/approve`, { comment: 'Seen' }))).toBe('200');
     await until(async () => (await verify.rows('hr_leave_request', { id: leave }))[0]!.status === 'approved');
 
@@ -123,7 +123,7 @@ describe('the worked example', () => {
     expect(await remaining('mark', '2028-01-01')).toBe(13);
     expect(await patch(P.dana!, B, next, { carried: 5 })).toBe('200');
     expect([await remaining('mark', '2028-01-01'), await remaining('mark')]).toEqual([15, 2.5]);
-    expect(await patch(P.dana!, B, next, { carried: 8 })).toMatch(/^409 Only 7.5 days remain in the balance until 2027-12-31/);
+    expect(await patch(P.dana!, B, next, { carried: 8 })).toMatch(/^409 Days that remain in the balance until 2027-12-31: 7.5\./);
     expect(await patch(P.dana!, B, next, { carried: 1.25 }), 'lowered').toBe('200');
     expect([await remaining('mark', '2028-01-01'), await remaining('mark')]).toEqual([11.25, 6.25]);
   });
@@ -149,12 +149,50 @@ describe('what a balance may hold', () => {
     expect(said(await call(P.dana!, 'POST', `/data/${B}`, year('li', 2030, { granted: -1 })))).toMatch(/^400/);
   });
 
+  it('two that share only the last day of the first overlap', async () => {
+    E.edge = await employee('edge');
+    await create(P.dana!, B, year('edge', 2027, { granted: 4 }));
+    const on = (starts_on: string, more: Rec = {}) => call(P.dana!, 'POST', `/data/${B}`, { ...year('edge', 2028), starts_on, granted: 1, ...more });
+    expect(said(await on('2027-12-31'))).toMatch(/^409 There is a balance from 2027-01-01 until 2027-12-31/);
+    // The platform trims a date: what is stored is what was judged.
+    for (const space of [' ', '\t', '\n  ']) {
+      expect(said(await on(`${space}2027-06-01`, { ends_on: `${space}2028-05-31` })), JSON.stringify(space)).toMatch(/^409 There is a balance/);
+      expect(said(await on(`${space}2028-01-01`, { ends_on: `${space}2028-12-31`, carried: 5 })), JSON.stringify(space)).toMatch(/^409 Days that remain in the balance until 2027-12-31: 4\./);
+    }
+    for (const starts_on of ['2028-1-01', '01/01/2028']) expect((await on(starts_on)).status, starts_on).toBeGreaterThanOrEqual(400);
+    expect((await on(' 2028-01-01')).status).toBe(201);
+    expect(await grant(P.dana!, { starts_on: '2026-07-01', granted: 9 }), 'a year that lies across another is left alone').toMatchObject({ kept: expect.any(Number) });
+    expect(await verify.rows(B, { employee: E.edge })).toHaveLength(2);
+  });
+
+  it('a type that takes from no balance has none', async () => {
+    const sick = (await verify.rows('hr_leave_type', { name: 'Sick Leave' }))[0]!.id;
+    expect(said(await call(P.dana!, 'POST', `/data/${B}`, year('li', 2027, { leave_type: sick, granted: 1 })))).toMatch(/^409 Sick Leave takes from no balance/);
+    expect(await grant(P.dana!, { leave_type: sick, starts_on: '2027-01-01', granted: 1 })).toMatch(/^409 Sick Leave takes from no balance/);
+  });
+
+  it('the limit is that of the last year before, with what was carried there, and a number that is lowered passes', async () => {
+    E.limit = await employee('limit');
+    for (const [of, more] of [[2025, { granted: 20 }], [2026, { granted: 0.1 }], [2027, { granted: 0.7, carried: 0.1 }]] as const) await create(P.dana!, B, year('limit', of, more));
+    expect(said(await call(P.dana!, 'POST', `/data/${B}`, year('limit', 2028, { carried: 0.81 })))).toMatch(/^409 Days that remain in the balance until 2027-12-31: 0\.8\./);
+    const next = await create(P.dana!, B, year('limit', 2028, { carried: 0.8 }));
+    expect(await patch(P.dana!, B, (await stored('limit')).id, { granted: 0.2 })).toBe('200');
+    expect(await patch(P.dana!, B, next, { carried: 0.7 }), 'lowered, and still more than remains').toBe('200');
+    expect(await patch(P.dana!, B, next, { carried: 0.71 })).toMatch(/^409/);
+  });
+
+  it('a number that the platform writes for nobody has no writer', async () => {
+    const { id } = await stored('limit');
+    await systemUpdate(verify, B, { id, granted: 3 });
+    expect((await stored('limit')).granted_by ?? null).toBeNull();
+  });
+
   it('the limit of Carried Over holds over a gap, and the days are moved on over it', async () => {
     const gap = { ...year('sam', 2028), starts_on: '2028-02-01', ends_on: '2029-01-31' };
     E.gap = await employee('gap');
     await create(P.dana!, B, year('gap', 2027, { granted: 10 }));
     const after = { ...gap, employee: E.gap };
-    expect(said(await call(P.dana!, 'POST', `/data/${B}`, { ...after, carried: 10.01 }))).toMatch(/^409 Only 10 days remain/);
+    expect(said(await call(P.dana!, 'POST', `/data/${B}`, { ...after, carried: 10.01 }))).toMatch(/^409 Days that remain in the balance until [\d-]+: 10\./);
     await create(P.dana!, B, { ...after, carried: 10 });
     expect([await remaining('gap'), await remaining('gap', '2028-02-01')]).toEqual([0, 10]);
   });
@@ -249,7 +287,7 @@ describe('from the recycle bin', () => {
     const entry = await bin(P.dana!, next);
     expect(await remaining('bin'), 'the days are back').toBe(5);
     await patch(P.dana!, B, first, { granted: 3 });
-    expect(await back(P.dana!, entry), 'more than remains by now').toMatch(/^409 Only 3 days remain/);
+    expect(await back(P.dana!, entry), 'more than remains by now').toMatch(/^409 Days that remain in the balance until [\d-]+: 3\./);
     await patch(P.dana!, B, first, { granted: 6 });
     const other = await create(P.dana!, B, year('bin', 2028, { granted: 1 }));
     expect(await back(P.dana!, entry)).toMatch(/^409 There is a balance/);
@@ -288,11 +326,13 @@ describe('who wrote a balance and then gets the account of its employee', () => 
     // Somebody else's number of the same balance does not hide hers.
     expect(await patch(P.dana!, B, (await stored('eve')).id, { carried: 1 })).toBe('200');
     expect(await told()).toEqual([]);
+    // HR by the permission set alone.
+    P.hugo = await signUpPerson(verify, 'hugo@balance.test', { name: 'hugo', positions: ['hr_employee'], permissionSets: ['hr_specialist'] });
     expect(await patch(P.dana!, 'hr_employee', E.eve, { user: P.eve.id })).toBe('200');
     const administrator = String((await verify.contextFor(admin)).userId);
-    const list = await until(async () => { const all = await told(); return all.length >= 8 && all; });
+    const list = await until(async () => { const all = await told(); return all.length >= 12 && all; });
     expect(list.map((m) => [m.title, m.user_id]).sort()).toEqual(
-      [2027, 2028, 2030, 2031].map((of) => `eve · Annual Leave ${of}`).flatMap((name) => [administrator, P.dana!.id].map((who) => [`${TITLE} ${name}`, who])).sort());
+      [2027, 2028, 2030, 2031].map((of) => `eve · Annual Leave ${of}`).flatMap((name) => [administrator, P.dana!.id, P.hugo!.id].map((who) => [`${TITLE} ${name}`, who])).sort());
     expect((await verify.rows(B, { employee: E.eve })).map((b) => [b.name, b.owner_id]).sort(), 'all of them are hers now').toEqual(
       [2027, 2028, 2029, 2030, 2031].map((of) => [`eve · Annual Leave ${of}`, P.eve!.id]));
   });
