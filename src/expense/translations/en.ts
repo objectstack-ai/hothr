@@ -150,6 +150,7 @@ export const en: TranslationData = {
           },
         },
         approver: { label: 'Approver' },
+        first_approver: { label: 'First Approver' },
         rejection_reason: { label: 'Reason for Rejection', help: 'What the person who rejected it wrote.' },
         finance_review_amount: { label: 'Finance Decides From', help: 'With this total or more, a Finance Manager decides too. Taken from the company\'s setting when the report was submitted.' },
         submitted_date: { label: 'Submitted On' },

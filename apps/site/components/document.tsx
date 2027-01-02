@@ -1,9 +1,12 @@
 'use client';
 
+import { lazy } from 'react';
 import { usePathname } from 'next/navigation';
 import { Banner } from 'fumadocs-ui/components/banner';
 import { RootProvider } from 'fumadocs-ui/provider/next';
 import { notice } from '@/.collected/home.json';
+
+const Search = lazy(() => import('./search'));
 
 // The words of the frame around the Chinese pages. The other pages keep the English ones of Fumadocs.
 const zh = {
@@ -49,8 +52,7 @@ export function Document({ children }: { children: React.ReactNode }) {
     <html lang={chinese ? 'zh-Hans' : 'en'} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col">
         <RootProvider
-          // The index is a file that the browser loads when somebody opens the search.
-          search={{ options: { type: 'static', api: chinese ? '/api/search-zh' : '/api/search' } }}
+          search={{ SearchDialog: Search, options: { api: chinese ? '/api/search-zh' : '/api/search' } }}
           i18n={{ locale: chinese ? 'zh-Hans' : 'en', locales, defaultLanguage: 'en', hideLocale: 'default-locale', translations: chinese ? zh : undefined }}
         >
           {/* On every page, and nobody can close it, until the notice leaves the README. */}
