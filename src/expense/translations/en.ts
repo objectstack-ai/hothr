@@ -7,6 +7,10 @@ const submitOutcomes = {
   no_receipt: 'Submitted. Expenses without a receipt: {{ result.no_receipt }}. You can still attach it on the expense.',
   number_repeated: 'Submitted. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. If that is a mistake, recall the report in My Reports.',
   both_signs: 'Submitted. Expenses without a receipt: {{ result.no_receipt }}. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. Recall the report in My Reports to correct it.',
+  several: 'Submitted: {{ result.count }} reports, one for each person. Follow them in My Reports.',
+  several_no_receipt: 'Submitted: {{ result.count }} reports, one for each person. Expenses without a receipt: {{ result.no_receipt }}. You can still attach it on the expense.',
+  several_number_repeated: 'Submitted: {{ result.count }} reports, one for each person. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. If that is a mistake, recall the report in My Reports.',
+  several_both_signs: 'Submitted: {{ result.count }} reports, one for each person. Expenses without a receipt: {{ result.no_receipt }}. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. Recall the report in My Reports to correct it.',
 };
 
 /**
@@ -200,8 +204,8 @@ export const en: TranslationData = {
           description: 'Check who is paid back, how much and to which bank account. If no bank account is listed, HotHR has none for this person.',
           submitText: 'Mark as Paid',
           preflight: {
-            fields: { '': 'Bank Account' },
-            columns: { '': { account_holder: 'Account Holder', bank_name: 'Bank and Branch', account_number: 'Account Number' } },
+            fields: { '': 'Bank Account', '0.bank_name': 'Bank and Branch' },
+            columns: { '': { account_holder: 'Account Holder', account_number: 'Account Number' } },
           },
           params: {
             payee: { label: 'Pay To' },

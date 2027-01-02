@@ -45,6 +45,10 @@ const submitOutcomes = {
   no_receipt: 'Enviado. Gastos sin recibo: {{ result.no_receipt }}. Todavía puedes adjuntarlo en el gasto.',
   number_repeated: 'Enviado. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Si es un error, retira el informe en Mis informes.',
   both_signs: 'Enviado. Gastos sin recibo: {{ result.no_receipt }}. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Para corregirlo, retira el informe en Mis informes.',
+  several: 'Enviados {{ result.count }} informes, uno por persona. Síguelos en Mis informes.',
+  several_no_receipt: 'Enviados {{ result.count }} informes, uno por persona. Gastos sin recibo: {{ result.no_receipt }}. Todavía puedes adjuntarlo en el gasto.',
+  several_number_repeated: 'Enviados {{ result.count }} informes, uno por persona. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Si es un error, retira el informe en Mis informes.',
+  several_both_signs: 'Enviados {{ result.count }} informes, uno por persona. Gastos sin recibo: {{ result.no_receipt }}. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Para corregirlo, retira el informe en Mis informes.',
 };
 
 export const esES: TranslationData = {
@@ -97,6 +101,7 @@ export const esES: TranslationData = {
             not_filer: { message: 'Ya no presentas los gastos de {{worker}}, así que este informe no se puede enviar. Solo puedes eliminarlo.' },
             hr_position: { message: 'Alguien con el puesto de Recursos Humanos no envía gastos de otra persona.' },
             no_record: { message: 'Para presentar gastos de otra persona necesitas tu propia ficha de empleado con el estado Activo. Pregunta a Recursos Humanos.' },
+            assistant: { message: 'Un asistente no envía un informe de gastos para aprobación. Lo envía la persona que lo presenta, con «Enviar», en la página del informe.' },
           },
         },
         VALIDATION_FAILED: {
@@ -127,6 +132,9 @@ export const esES: TranslationData = {
           message: 'Una solicitud de viaje la aprueba o rechaza su aprobador, en Aprobaciones de la página de inicio, una vez enviada.',
           reasons: {
             submit: { message: 'Una solicitud de viaje la envía su viajero, y nadie en su lugar.' },
+            assistant: { message: 'Un asistente no envía una solicitud de viaje para aprobación. La envía su viajero, con «Enviar», en la página de la solicitud.' },
+            assistant_cancel: { message: 'Un asistente no cancela un viaje. Lo cancela su viajero, con «Cancelar viaje», en la página de la solicitud.' },
+            assistant_close: { message: 'Un asistente no cierra un viaje. Lo cierra su viajero, con «Cerrar viaje», en la página de la solicitud.' },
             reopen: { message: 'Una solicitud de viaje cerrada vuelve a Aprobada cuando su viajero envía un gasto posterior con Enviar para un viaje, o cuando un administrador deshace el pago que la cerró, y de ninguna otra forma.' },
           },
         },
@@ -355,8 +363,8 @@ export const esES: TranslationData = {
           description: 'Comprueba a quién se reembolsa, cuánto y en qué cuenta bancaria. Si no aparece ninguna cuenta bancaria, HotHR no tiene ninguna de esta persona.',
           submitText: 'Marcar como pagado',
           preflight: {
-            fields: { '': 'Cuenta bancaria' },
-            columns: { '': { account_holder: 'Titular', bank_name: 'Banco y sucursal', account_number: 'Número de cuenta' } },
+            fields: { '': 'Cuenta bancaria', '0.bank_name': 'Banco y sucursal' },
+            columns: { '': { account_holder: 'Titular', account_number: 'Número de cuenta' } },
           },
           params: {
             payee: { label: 'Pagar a' },

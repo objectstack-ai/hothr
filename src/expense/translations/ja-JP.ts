@@ -45,6 +45,10 @@ const submitOutcomes = {
   no_receipt: '申請しました。領収書のない経費：{{ result.no_receipt }} 件。領収書は今からでも経費に添付できます。',
   number_repeated: '申請しました。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。間違いの場合は「自分の精算書」で精算書を取り下げてください。',
   both_signs: '申請しました。領収書のない経費：{{ result.no_receipt }} 件。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。直すには「自分の精算書」で精算書を取り下げてください。',
+  several: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。「自分の精算書」で進捗を確認できます。',
+  several_no_receipt: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。領収書のない経費：{{ result.no_receipt }} 件。領収書は今からでも経費に添付できます。',
+  several_number_repeated: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。間違いの場合は「自分の精算書」で精算書を取り下げてください。',
+  several_both_signs: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。領収書のない経費：{{ result.no_receipt }} 件。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。直すには「自分の精算書」で精算書を取り下げてください。',
 };
 
 export const jaJP: TranslationData = {
@@ -97,6 +101,7 @@ export const jaJP: TranslationData = {
             not_filer: { message: 'あなたは {{worker}} の経費の代行者ではなくなったため、この精算書は提出できません。削除だけができます。' },
             hr_position: { message: '人事の担当者は、ほかの人の経費を提出できません。' },
             no_record: { message: 'ほかの人の経費を代行するには、ステータスが「在籍」の本人の従業員の記録が必要です。人事に問い合わせてください。' },
+            assistant: { message: 'アシスタントは経費精算書を承認に提出できません。登録した本人が経費精算書のページで「提出」を押してください。' },
           },
         },
         VALIDATION_FAILED: {
@@ -127,6 +132,9 @@ export const jaJP: TranslationData = {
           message: '出張申請は提出後、承認者がホームの「承認」から承認または却下します。',
           reasons: {
             submit: { message: '出張申請を提出できるのは出張者本人だけです。代わりに提出することはできません。' },
+            assistant: { message: 'アシスタントは出張申請を承認に提出できません。出張者本人が出張申請のページで「提出」を押してください。' },
+            assistant_cancel: { message: 'アシスタントは出張をキャンセルできません。出張者本人が出張申請のページで「出張をキャンセル」を押してください。' },
+            assistant_close: { message: 'アシスタントは出張を完了にできません。出張者本人が出張申請のページで「出張を完了」を押してください。' },
             reopen: { message: '完了した出張申請が承認済みに戻るのは、出張者が「出張申請に紐づけて精算」で後から届いた経費を申請したとき、または完了の原因となった支払いを管理者が取り消したときだけです。' },
           },
         },
@@ -355,8 +363,8 @@ export const jaJP: TranslationData = {
           description: '誰に、いくら、どの銀行口座へ払い戻すかを確認してください。銀行口座が表示されない場合、この人の口座は登録されていません。',
           submitText: '支払済みにする',
           preflight: {
-            fields: { '': '銀行口座' },
-            columns: { '': { account_holder: '口座名義', bank_name: '銀行名・支店名', account_number: '口座番号' } },
+            fields: { '': '銀行口座', '0.bank_name': '銀行名・支店名' },
+            columns: { '': { account_holder: '口座名義', account_number: '口座番号' } },
           },
           params: {
             payee: { label: '支払先' },

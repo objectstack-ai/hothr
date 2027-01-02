@@ -20,6 +20,13 @@ export const noticeTemplates = [
     'ja-JP': ['{{employee}}の銀行口座が変更されました', '心当たりがない場合は人事に確認してください。'],
     'es-ES': ['Cambió la cuenta bancaria de {{employee}}', 'Si no esperaba este cambio, consulte a Recursos Humanos.'],
   }),
+  // Where there was no account before. Often the first notice that somebody new to HotHR reads.
+  ...notice('hr_employee_account_added', 'Account Added to an Employee', {
+    'en-US': ['An account was added to the employee record of {{employee}}', 'Ask HR if you did not expect this.'],
+    'zh-CN': ['{{employee}}的员工档案添加了账号', '如果你不知道这次改动，请问人事。'],
+    'ja-JP': ['{{employee}}の従業員記録にアカウントが追加されました', '心当たりがない場合は人事に確認してください。'],
+    'es-ES': ['Se añadió una cuenta a la ficha de {{employee}}', 'Si no esperaba este cambio, consulte a Recursos Humanos.'],
+  }),
   ...notice('hr_employee_account_changed', 'Account of an Employee Changed', {
     'en-US': ['Account on the employee record of {{employee}} changed', 'Ask HR if you did not expect this.'],
     'zh-CN': ['{{employee}}的员工档案换了账号', '如果你不知道这次改动，请问人事。'],

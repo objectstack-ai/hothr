@@ -45,6 +45,10 @@ const submitOutcomes = {
   no_receipt: '已提交。缺少票据的费用：{{ result.no_receipt }} 笔。现在仍可以在费用上补传票据。',
   number_repeated: '已提交。票据号在另一笔费用上也用过的：{{ result.repeated }} 笔。如果填错了，请在「我的报销单」中撤回报销单。',
   both_signs: '已提交。缺少票据的费用：{{ result.no_receipt }} 笔；票据号在另一笔费用上也用过的：{{ result.repeated }} 笔。如需更正，请在「我的报销单」中撤回报销单。',
+  several: '已提交 {{ result.count }} 张报销单，每人一张。可以在「我的报销单」中查看进度。',
+  several_no_receipt: '已提交 {{ result.count }} 张报销单，每人一张。缺少票据的费用：{{ result.no_receipt }} 笔。现在仍可以在费用上补传票据。',
+  several_number_repeated: '已提交 {{ result.count }} 张报销单，每人一张。票据号在另一笔费用上也用过的：{{ result.repeated }} 笔。如果填错了，请在「我的报销单」中撤回报销单。',
+  several_both_signs: '已提交 {{ result.count }} 张报销单，每人一张。缺少票据的费用：{{ result.no_receipt }} 笔；票据号在另一笔费用上也用过的：{{ result.repeated }} 笔。如需更正，请在「我的报销单」中撤回报销单。',
 };
 
 export const zhCN: TranslationData = {
@@ -97,6 +101,7 @@ export const zhCN: TranslationData = {
             not_filer: { message: '你已经不是{{worker}}的费用代交人，这张报销单不能提交，只能删除。' },
             hr_position: { message: '担任人事岗位的人不能替别人提交费用。' },
             no_record: { message: '要替别人代交，你自己必须有状态为“在职”的员工档案。请联系人事。' },
+            assistant: { message: '助手不能把报销单送去审批。请填报的本人在报销单页面点「提交」。' },
           },
         },
         VALIDATION_FAILED: {
@@ -127,6 +132,9 @@ export const zhCN: TranslationData = {
           message: '出差申请提交后，由审批人在首页的「审批」中批准或驳回。',
           reasons: {
             submit: { message: '出差申请只能由出差人本人提交，别人不能代为提交。' },
+            assistant: { message: '助手不能把出差申请送去审批。请出差人本人在出差申请页面点「提交」。' },
+            assistant_cancel: { message: '助手不能取消出差。请出差人本人在出差申请页面点「取消出差」。' },
+            assistant_close: { message: '助手不能结束出差。请出差人本人在出差申请页面点「结束出差」。' },
             reopen: { message: '已关闭的出差申请，只有出差人用「按出差申请报销」提交后来的费用，或者管理员撤销了使它关闭的付款标记时，才会回到已批准，没有别的办法。' },
           },
         },
@@ -355,8 +363,8 @@ export const zhCN: TranslationData = {
           description: '请核对报销给谁、金额多少、付到哪个银行账户。如果没有列出银行账户，说明系统里没有这个人的账户。',
           submitText: '标记已付款',
           preflight: {
-            fields: { '': '银行账户' },
-            columns: { '': { account_holder: '户名', bank_name: '开户行及支行', account_number: '银行账号' } },
+            fields: { '': '银行账户', '0.bank_name': '开户行及支行' },
+            columns: { '': { account_holder: '户名', account_number: '银行账号' } },
           },
           params: {
             payee: { label: '付款给' },

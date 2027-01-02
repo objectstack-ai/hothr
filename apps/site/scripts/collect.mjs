@@ -231,8 +231,9 @@ for (const { text, from, docs } of written)
   }
 
 // ── The roadmap ─────────────────────────────────────────────────────────────
-const [header, , ...rows] = readNow('docs/ROADMAP.md').split('\n').filter((line) => line.startsWith('|')).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
-if (header?.join() !== ',What,State') fail('docs/ROADMAP.md: expected one table with the columns What and State');
+// The first table names the parts. The ones after it are about releases.
+const [header, , ...rows] = (/(?:^\|.*\n)+/m.exec(readNow('docs/ROADMAP.md'))?.[0] ?? '').split('\n').filter(Boolean).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
+if (header?.join() !== ',What,State') fail('docs/ROADMAP.md: expected a first table with the columns What and State');
 const parts = rows.map(([, what, now]) => ({
   name: /^\*\*(.+?)\*\*/.exec(what)?.[1] ?? fail(`docs/ROADMAP.md: "${what}" does not begin with the name of the part in bold`),
   state: now.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'),

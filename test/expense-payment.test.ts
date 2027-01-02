@@ -138,10 +138,11 @@ describe('Mark as Paid shows whom, how much, which account and today', () => {
       .toBe('请核对报销给谁、金额多少、付到哪个银行账户。如果没有列出银行账户，说明系统里没有这个人的账户。');
     // What the window draws: the rows at the declared path, each column by its own.
     const { path, fields } = action(ONE).preflight as AnyRec;
-    expect(fields).toHaveLength(1);
+    expect(fields.map((f: AnyRec) => f.path), 'the bank is no third column: a phone has no room for it (#128)').toEqual(['', '0.bank_name']);
     const at = (from: AnyRec, way: string): unknown => way.split('.').filter(Boolean).reduce<any>((value, key) => value?.[key], from);
     const rows = at(body, [path, fields[0].path].filter(Boolean).join('.')) as AnyRec[];
-    expect(rows.map((r) => (fields[0].columns as AnyRec[]).map((c) => at(r, c.path)))).toEqual([[NUMBER, 'Pay Ann', 'Example Bank']]);
+    expect(rows.map((r) => (fields[0].columns as AnyRec[]).map((c) => at(r, c.path)))).toEqual([[NUMBER, 'Pay Ann']]);
+    expect(at(body, [path, fields[1].path].join('.'))).toBe('Example Bank');
     for (const who of [bob, noRecord]) expect((await payOne(await approved(who, 20))).status, 'it can still be confirmed').toBe(200);
   });
 
