@@ -8,12 +8,12 @@ HotHR works alone. It needs no CRM, no ERP and no other app.
 ## What it does
 
 - **Trips.** An employee files a travel request with the purpose, the dates, the itinerary and an estimate. Their manager decides.
-  The expense reports of the trip are then added up against the estimate.
+  The expense reports of the trip are then added up against the estimate. A report on a trip that was cancelled says so.
 - **Expenses.** Everybody records what they spent, attaches the receipt, and says whether they or the company paid. For a receipt
   in another currency, the original amount is kept beside the amount that is paid back. HotHR marks an expense without a receipt, and
   a receipt number that was used before. Neither mark stops anything.
 - **Approval.** Selected expenses are sent together as one report. The manager of the employee decides. From a total that you set,
-  2,000 to begin with, a Finance Manager decides as well. Nobody approves their own report, an administrator included.
+  2,000 to begin with, a Finance Manager decides as well, unless one of them gave the first approval. Nobody approves their own report, an administrator included.
 - **Payment back.** The Expense Accountant sees what is to be paid, to whom and to which bank account, and marks reports as paid, one or
   several at once. The employee gets a notice.
 - **Employee records.** One for each person, with or without an account: department, manager, dates, private details and bank account.
@@ -51,7 +51,7 @@ expenses: otherwise one person could change a bank account and then pay to it.
 4. **Set the manager of each person**: **Setup** → **Users & Organization** → **Users**. Open the person and choose **Set Manager**. Without a manager,
    the Finance Managers decide.
 5. **Replace the sample standards**: **HR** → **Expense Standards**. Open each one and choose **Edit**, or untick **Active**.
-6. **Set the total from which finance decides**: **HR** → **HR Settings** → **New** → **Finance Decides From**. Until then it is 2,000, in whatever currency.
+6. **Set the total from which finance decides**: **HR** → **HR Settings** → **New HR Setting** → **Finance Decides From**. Until then it is 2,000, in whatever currency.
 7. **Create the employee records**, by hand or from Excel: **HR** → **Employee Records**. This is work for the position HR.
    A colleague who files for workers without an account needs a record too, with their account on it.
 8. **Send one trial report** and see that the approver gets it under **Approvals**. If nobody is asked, read *A server of your own* under *Known limits*.
