@@ -45,6 +45,10 @@ const submitOutcomes = {
   no_receipt: '申請しました。領収書のない経費：{{ result.no_receipt }} 件。領収書は今からでも経費に添付できます。',
   number_repeated: '申請しました。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。間違いの場合は「自分の精算書」で精算書を取り下げてください。',
   both_signs: '申請しました。領収書のない経費：{{ result.no_receipt }} 件。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。直すには「自分の精算書」で精算書を取り下げてください。',
+  several: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。「自分の精算書」で進捗を確認できます。',
+  several_no_receipt: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。領収書のない経費：{{ result.no_receipt }} 件。領収書は今からでも経費に添付できます。',
+  several_number_repeated: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。間違いの場合は「自分の精算書」で精算書を取り下げてください。',
+  several_both_signs: '精算書を {{ result.count }} 件申請しました。1 人につき 1 件です。領収書のない経費：{{ result.no_receipt }} 件。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。直すには「自分の精算書」で精算書を取り下げてください。',
 };
 
 export const jaJP: TranslationData = {
@@ -350,8 +354,8 @@ export const jaJP: TranslationData = {
           description: '誰に、いくら、どの銀行口座へ払い戻すかを確認してください。銀行口座が表示されない場合、この人の口座は登録されていません。',
           submitText: '支払済みにする',
           preflight: {
-            fields: { '': '銀行口座' },
-            columns: { '': { account_holder: '口座名義', bank_name: '銀行名・支店名', account_number: '口座番号' } },
+            fields: { '': '銀行口座', '0.bank_name': '銀行名・支店名' },
+            columns: { '': { account_holder: '口座名義', account_number: '口座番号' } },
           },
           params: {
             payee: { label: '支払先' },

@@ -234,10 +234,25 @@ describe('sending', () => {
     ];
     const sent = await submit(mark, list);
     expect(sent.status, JSON.stringify(sent.body)).toBe(200);
-    expect(sent.body.data).toMatchObject({ count: 3, no_receipt: 3, outcome: 'both_signs' });
+    expect(sent.body.data).toMatchObject({ count: 3, no_receipt: 3, outcome: 'several_both_signs' });
     const signs = await Promise.all(list.map(async (id) => (await stored('hr_expense_report', await reportOf(id))).expenses_with_repeated_number));
     expect(signs.filter(Boolean).length, 'on more than one report').toBeGreaterThan(1);
     expect(sent.body.data.repeated).toBe(signs.reduce((sum: number, n: number) => sum + n, 0));
+  });
+
+  it('more than one report is said, and one is not (#128)', async () => {
+    const id = await worker();
+    const clean = async (extra: Rec = {}): Promise<string> => {
+      const made = await expense(mark, extra);
+      await verify.seed('sys_attachment', [{ parent_object: 'hr_expense', parent_id: made, file_name: 'r.pdf', file_id: `several-${made}`, uploaded_by: mark.id }]);
+      await expect.poll(async () => Boolean((await stored('hr_expense', made)).no_receipt), { timeout: 5_000 }).toBe(false);
+      return made;
+    };
+    const both = await submit(mark, [await clean(), await clean({ filed_for: id })]);
+    expect(both.body.data).toMatchObject({ count: 2, no_receipt: 0, repeated: 0, outcome: 'several' });
+    const unsigned = await submit(mark, [await expense(mark), await expense(mark, { filed_for: id })]);
+    expect(unsigned.body.data).toMatchObject({ count: 2, no_receipt: 2, outcome: 'several_no_receipt' });
+    expect((await submit(mark, [await clean({ filed_for: id })])).body.data.outcome, 'one report').toBeUndefined();
   });
 
   it('one expense that cannot be sent refuses them all; a trip takes none of a worker', async () => {
