@@ -12,4 +12,4 @@ pnpm install
 pnpm dev
 ```
 
-打开 `http://localhost:3000/_console/`，用开发用的管理员账号 `admin@objectos.ai` / `admin123` 登录。要试用审批，请在**系统设置**里添加几个人，给每个人分配一个职位，例如**员工**，并为提交的人设置上级。
+打开 `http://localhost:3000/_console/`，用开发用的管理员账号 `admin@objectos.ai` / `admin123` 登录。要试用审批，请在**系统设置**里添加几个人，给每个人分配一个岗位，例如**员工**，并为提交的人设置上级。

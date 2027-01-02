@@ -19,7 +19,7 @@ const COLUMNS = columns('employee_number', 'name', 'department', 'job_title', 'm
 export const EmployeeViews = defineView({
   list: { type: 'grid', name: 'all_employees', label: 'All Employees', data: DATA, exportOptions: EXPORT, columns: COLUMNS, sort: BY_NUMBER },
   listViews: {
-    active_employees: { type: 'grid', name: 'active_employees', label: 'Active Employees', data: DATA, exportOptions: EXPORT, columns: COLUMNS, filter: [ACTIVE], sort: BY_NUMBER },
+    active_employees: { type: 'grid', name: 'active_employees', label: 'Active Employees', data: DATA, exportOptions: EXPORT, columns: columns('employee_number', 'name', 'department', 'job_title', 'manager', 'user', 'hire_date'), filter: [ACTIVE], sort: BY_NUMBER },
     my_team: {
       type: 'grid',
       name: 'my_team',

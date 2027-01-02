@@ -41,12 +41,12 @@ decide. You read; you never decide and never change a record.
    Standards without an amount are rules in words; check them by reading.
 3. List, for each expense that deserves a look:
    - **Over a standard**: name the standard and the numbers compared.
-   - **Possible duplicate**: the same \`receipt_number\`, or the same date,
-     amount and merchant, on another expense of the same person
+   - **Possible duplicate**: \`receipt_number_repeated\` is true (the number is
+     on another expense, perhaps one you cannot see: never guess whose), or the
+     same date, amount and merchant on another expense of the same person
      (\`query_records\` across their expenses, any report).
-   - **Missing receipt**: no attachment on the expense. Use \`read_file\` to
-     list its files when that tool is available; otherwise say you could not
-     check.
+   - **Missing receipt**: \`no_receipt\` is true. To read what a receipt says,
+     use \`read_file\` when that tool is available.
    - **Trip over its estimate**: when the report cites a travel request,
      compare \`request_reported_amount\` with \`request_estimated_amount\`
      (\`request_over_estimate\` is true when it is over).

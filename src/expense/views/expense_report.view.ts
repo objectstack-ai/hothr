@@ -60,7 +60,7 @@ export const ExpenseReportViews = defineView({
       data: { provider: 'object', object: 'hr_expense_report' },
       exportOptions: EXPORT,
       userActions: { editInline: true },
-      columns: ['report_number', 'name', 'total_amount', 'reimbursable_amount', 'status', 'approver', 'payment_date'],
+      columns: ['report_number', 'name', 'filed_for', 'total_amount', 'reimbursable_amount', 'status', 'approver', 'payment_date'],
       filter: [
         { field: 'owner_id', operator: 'equals', value: '{current_user_id}' },
       ],
@@ -100,10 +100,11 @@ export const ExpenseReportViews = defineView({
       userActions: { editInline: true },
       columns: [
         { field: 'report_number' },
-        { field: 'name' },
-        { field: 'owner_id' },
+        { field: 'pay_to' },
         { field: 'reimbursable_amount', summary: 'sum' },
         { field: 'total_amount' },
+        { field: 'name' },
+        { field: 'owner_id' },
         { field: 'approved_date' },
       ],
       bulkActionDefs: [...TO_PAY_BAR],

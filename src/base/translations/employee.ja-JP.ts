@@ -38,6 +38,8 @@ export const employee = {
       _relatedLists: {
         hr_employee_bank_account: { label: '銀行口座' },
         hr_employee_private: { label: '個人情報' },
+        hr_expense: { label: '代行した経費' },
+        hr_expense_report: { label: '代行した精算書' },
       },
       _views: {
         all_employees: { label: 'すべての従業員' },
@@ -132,6 +134,7 @@ export const employee = {
           message: '自分のユーザーを「アカウント」に入れたり外したりすることはできません。別の人事担当者か管理者が行います。',
           reasons: {
             self: { message: '自分のユーザーを「アカウント」に入れたり外したりすることはできません。別の人事担当者か管理者が行います。' },
+            own_record: { message: '自分の従業員の記録を削除したり復元したりすることはできません。別の人事担当者か管理者が行います。' },
             filer_hr: { message: '人事の担当者は経費の代行者になれません。別の人を選択してください。' },
           },
         },

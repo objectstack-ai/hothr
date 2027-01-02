@@ -41,6 +41,8 @@ export const employee = {
       _relatedLists: {
         hr_employee_bank_account: { label: 'Cuenta bancaria' },
         hr_employee_private: { label: 'Datos privados' },
+        hr_expense: { label: 'Gastos presentados' },
+        hr_expense_report: { label: 'Informes presentados' },
       },
       _views: {
         all_employees: { label: 'Todos los empleados' },
@@ -135,6 +137,7 @@ export const employee = {
           message: 'Nadie asigna ni quita su propio usuario en «Cuenta». Lo hace otra persona de Recursos Humanos o un administrador.',
           reasons: {
             self: { message: 'Nadie asigna ni quita su propio usuario en «Cuenta». Lo hace otra persona de Recursos Humanos o un administrador.' },
+            own_record: { message: 'Nadie elimina ni restaura su propia ficha de empleado. Lo hace otra persona de Recursos Humanos o un administrador.' },
             filer_hr: { message: 'Alguien con el puesto de Recursos Humanos no puede presentar los gastos de otra persona. Elija a otra persona.' },
           },
         },
