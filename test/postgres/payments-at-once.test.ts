@@ -109,6 +109,13 @@ describe('two accountants', () => {
       expect((await stored(other)).status).toBe(first === 'alone' ? 'approved' : 'paid');
     }
   });
+
+  test('mark one report of a trip alone and among others: both wait for the trip first, so neither holds what the other needs', async () => {
+    const trip = await newTrip();
+    const [id, other] = [await report(trip), await report(trip)];
+    expect((await inOrder('hr_expense_request', trip, () => payOne(id, 'alone'), () => pay([other, id], 'among', accountants[1]))).map(said)).toEqual([200, CONFLICT]);
+    expect([(await stored(id)).payment_reference, (await stored(other)).status, await tripNow(trip)]).toEqual(['alone', 'approved', 'approved']);
+  });
 });
 
 describe('a mark is taken back', () => {

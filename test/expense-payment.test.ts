@@ -248,13 +248,15 @@ describe('several reports at once', () => {
 });
 
 describe('the employee is told', () => {
-  it('once, when a report is paid, alone or with others: number, amount and day, and a later payment of the same trip tells nothing again', async () => {
+  it('once, when a report is paid, alone or with others: number, amount and day, and a later report of the same trip, which writes its new sum on the paid one, tells nothing again', async () => {
     const id = await trip('2026-12-03');
     const [first, second] = [await approved(ann, 1123.45, { trip: id }), await approved(ann, 20, { trip: id })];
     await payOne(first);
     await paySeveral([second]);
     await told(ann, second, 1);
-    const { report_number } = await report(first);
+    await submitted(ann, 7, { trip: id });
+    const { report_number, request_reported_amount } = await report(first);
+    expect(request_reported_amount, 'the paid report was written again').toBe(1150.45);
     expect(await told(ann, first, 1)).toEqual([`Expense report ${report_number} is paid | Paid back to you on December 10, 2026: 1,123.45.`]);
   });
 
