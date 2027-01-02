@@ -196,6 +196,37 @@ describe('leave, in the order of the worked example', () => {
     expect(said(await call(P.dana!, 'DELETE', `/data/hr_leave_document/${hers}`))).toMatch(/^403/);
   });
 
+  it('a request opens for who decides it and not for whom it is shared with by hand', async () => {
+    const id = await ask(P.li!, { leave_type: T.sick, start_date: '2027-06-07', end_date: '2027-06-07' });
+    const away = { delegator_id: P.mark!.id, delegate_id: P.ruth!.id, valid_from: '2026-01-01T00:00:00Z', valid_until: '2036-01-01T00:00:00Z', reason: 'Away' };
+    const delegation = await create(P.mark!, 'sys_approval_delegation', away);
+    expect(await send(P.li!, id)).toBe(200);
+    expect(await asked(id)).toEqual(['ruth']);
+    await verify.seed('sys_record_share', [{ object_name: 'hr_leave_request', record_id: id, recipient_type: 'user', recipient_id: P.omar!.id, access_level: 'read', source: 'manual' }]);
+    expect(await reads(P.omar!, 'hr_leave_request', id)).toBe(404);
+    expect(await reads(P.ruth!, 'hr_leave_request', id), 'the substitute, while it waits').toBe(200);
+    expect(await decide(P.ruth!, id)).toBe(200);
+    await call(P.mark!, 'DELETE', `/data/sys_approval_delegation/${delegation}`);
+  });
+
+  it('no days beside the balance: the type, another type, somebody else\'s draft, End Early', async () => {
+    expect(await patch(P.dana!, 'hr_leave_type', T.annual!, { uses_balance: false })).toMatch(/^409 Leave of this type was asked for/);
+    expect(await patch(P.dana!, 'hr_leave_type', T.sick!, { count_by: 'calendar' })).toMatch(/^409/);
+    const id = await ask(P.ruth!, { leave_type: T.annual, start_date: '2027-07-05', end_date: '2027-07-06' });
+    expect(await patch(admin, 'hr_leave_request', id, { end_date: '2027-07-07' })).toMatch(/^403/);
+    expect(await patch(admin, 'hr_leave_request', id, { status: 'submitted' })).toMatch(/^403/);
+    expect(await send(P.ruth!, id)).toBe(200);
+    expect(said(await call(P.ruth!, 'POST', `/approvals/requests/${(await pending(id)).id}/recall`, {}))).toBe(200);
+    await until(async () => (await row('hr_leave_request', id)).status === 'draft');
+    expect(await patch(P.ruth!, 'hr_leave_request', id, { leave_type: T.sick, ends_midday: true })).toBe(200);
+    expect(await send(P.ruth!, id)).toBe(200);
+    expect(await left('ruth')).toEqual({ approved: 0, waiting: 0, remaining: 10 });
+    expect(await decide(P.omar!, id)).toBe(200);
+    expect(said(await call(P.dana!, 'POST', `/actions/hr_leave_request/end_leave_early/${id}`, { params: { end_date: '2027-07-06' } }))).toMatch(/^409|lies within/);
+    const old = await create(P.dana!, 'hr_leave_type', { name: 'Old Leave', uses_balance: false, active: false });
+    expect(said(await call(P.li!, 'POST', '/data/hr_leave_request', { leave_type: old, start_date: '2027-08-02', end_date: '2027-08-02' }))).toMatch(/^409 Old Leave is no longer used/);
+  });
+
   it('9: a leave that has started', async () => {
     const day = (from: number) => new Date(Date.now() + from * 86_400_000).toISOString().slice(0, 10);
     const started = await ask(P.mark!, { leave_type: T.parental, start_date: day(-1), end_date: day(5) });

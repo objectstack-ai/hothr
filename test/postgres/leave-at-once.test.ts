@@ -112,6 +112,18 @@ test('days are carried over while the last of them are asked for: one of both', 
   }
 });
 
+test('a balance is deleted while its days are asked for', async () => {
+  for (const order of ['delete first', 'send first']) {
+    const balance = (await hr.user.create('hr_leave_balance', { employee, leave_type: annual, starts_on: '2028-01-01', ends_on: '2028-12-31', granted: 5 })).id;
+    const id = await ask(annual, '2028-03-01', '2028-03-02');
+    const remove = () => hr.user.call('DELETE', `/data/hr_leave_balance/${balance}`);
+    const answers = await inOrder(order === 'delete first' ? remove : () => send(id), order === 'delete first' ? () => send(id) : remove);
+    expect(answers.map((answer) => answer.ok), `${order}: ${JSON.stringify(answers)}`).toEqual([true, false]);
+    await clear(id);
+    if (order === 'send first') expect((await remove()).ok).toBe(true);
+  }
+});
+
 test('two balances that overlap, and a year granted twice', async () => {
   const answers = await Promise.all([['2030-01-01', '2030-12-31'], ['2030-04-01', '2031-03-31']].map(([starts_on, ends_on]) =>
     hr.user.call('POST', '/data/hr_leave_balance', { employee, leave_type: annual, starts_on, ends_on, granted: 1 })));

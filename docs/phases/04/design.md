@@ -1,6 +1,6 @@
 # Phase 4: leave
 
-**State: agreed on 2027-01-01 and 2027-01-02.** It builds on [phase 2](../02/design.md) and [phase 3](../03/design.md), and is developed after 0.1, the first release, which contains them.
+**State: agreed on 2027-01-01 and 2027-01-02.** It builds on [phase 2](../02/design.md) and [phase 3](../03/design.md), which the first release, 0.1, contains. It is developed on a branch of its own from 2027-01-02 on, and ⛔ not merged into `main` before 0.1.0 is released.
 
 Jack decided four times on a decision card, each time by choosing an option:
 
@@ -8,6 +8,10 @@ Jack decided four times on a decision card, each time by choosing an option:
 - 2027-01-01, 16:13 UTC, this design, and that a manager sees the leave of their direct reports: 「同意，上级可看直接下属」. Marked **[owner]**.
 - 2027-01-02, 00:21 UTC, three changes from the [comparison with other systems](https://github.com/objectstack-ai/hothr/pull/68): 「都同意」. Leave over the end of a year for types without a balance, granting by employment type, and days carried over as a number of their own. Marked **[comparison]**.
 - 2027-01-02, 00:39 UTC, two changes [for use in any country](#for-use-in-any-country), after he had written 「我们的平台要考虑全球需求哦」: 「两处都改」. A leave year with its own dates, and medical papers that the manager does not read. Marked **[global]**. The second takes the files out of what he agreed to at 16:13 UTC the day before.
+
+- 2027-01-02, 02:55 UTC, that development starts before 0.1 is released: 「0.2 也启动」. 0.2 is the release with leave.
+
+**[code]** marks what was added on 2027-01-02 after comparing this design with the code of phases 2 and 3 that was merged since. Fable read it in a session that did not write it. It changes nothing that Jack decided.
 
 ## What it gives people
 
@@ -51,6 +55,8 @@ One per employee, leave type and leave year. Two of them never overlap.
 
 **Nobody writes their own balance**, HR included, by form, action or import. *Grant for a Year* leaves out whoever runs it and says so; another HR person or an administrator enters theirs.
 
+**[code]** Whose a balance is, is known by *Account*. An HR person whose own record names no account yet could write a balance on it and be linked afterwards. So the balance keeps who last wrote *Granted* or *Carried Over*, and when an account is filled in with that user, the other HR people and the administrators get a notice, which names the balance.
+
 **Carrying over. [comparison]** Nothing is carried over by itself. HR may export the balances, decides, and imports *Carried Over*. Finance may not export them.
 
 - It cannot be more than what remains in the balance before it, which is the last one that ends before *From*. It need not end the day before: otherwise a gap of one day would let the same days count twice. This is judged when the number is entered or raised.
@@ -74,6 +80,7 @@ HR may lower *Granted* or *Carried Over* below what is used. *Remaining* is then
 | Note | optional |
 | Balance | the one it takes from, found when it is sent |
 | Submitted By, Approver, Manager, Status | written by the system |
+| Reason for Rejection **[code]** | what the approver wrote when rejecting, as on a travel request; emptied when it is sent again |
 
 Comments and attachments are off, as on the employee record: the approver writes a comment with the decision.
 
@@ -100,7 +107,7 @@ Draft ──Submit──▶ Submitted ──approve──▶ Approved ──Canc
 | --- | --- | --- |
 | Draft | Submitted | the employee; HR for anybody |
 | Submitted | Approved, Rejected | the approver, and nobody by editing. |
-| Submitted | Draft | whoever sent it, by recalling; an administrator |
+| Submitted | Draft | whoever sent it, by recalling; an administrator; **[code]** the system, when nobody is asked for five minutes, and from then on also the employee and HR |
 | Rejected | Draft | the employee; HR |
 | Approved | Cancelled | before the first day, the employee or HR. From the first day on HR, but not for their own; an administrator |
 | Approved | Approved, shorter | HR, but not for their own; an administrator |
@@ -116,6 +123,14 @@ Draft ──Submit──▶ Submitted ──approve──▶ Approved ──Canc
 **Somebody leaves the company.** HR cancels or shortens what was approved for later. The app does not do it by itself.
 
 Only a draft is deleted. A rejected request goes back to Draft.
+
+**The stored request is judged, held until the write is saved. [code]** Every write of a request, a balance or a document holds the employee record first, and then reads the request again. Otherwise somebody sends two days and changes them to ten in the same moment, and nobody has judged the ten; or a request sent twice gets two approvals. Both happened in the first prototype.
+
+**What reads Submitted has an open approval. [code]** When the server stops between *Submit* and the approval, nobody is asked. As for expenses ([#38](https://github.com/objectstack-ai/hothr/issues/38)), a request that nobody is asked about for five minutes goes back to Draft, and who sent it gets a notice. From then on people may set it back themselves too, because a company can switch the schedule off.
+
+**No days beside the balance. [code]** *Takes from a Balance* and *Counted In* are locked from the first card on, since HR could otherwise switch a type off its balance, send, and switch it back. A request that is changed to a type without a balance lets go of the one it had. *End Early* never makes a leave longer, not by half a day either. An administrator cancels and ends the leave of others, and does not change or send their drafts.
+
+**From the recycle bin. [code]** A balance is judged like a new one when it is restored: not by whom it belongs to, not beside one that it overlaps, and not with more *Carried Over* than remains by now. *Moved On* is written again. A request comes back as the draft it was. All three belong to whoever **Account** names at that moment.
 
 ## Who approves
 
@@ -151,6 +166,9 @@ One step, and no second one for a long leave. A step that is handed to another p
 - The manager sees the type, so also that it is sick leave; they could not decide otherwise. HR may name a type so that it says no more than the manager needs. So does a substitute while it waits for them, and the manager picks the substitute alone. Other colleagues see nothing. There is no calendar of everybody, except for HR.
 - When a worker gets an account, their requests and balances become theirs to read.
 - A calendar view offers *Subscribe to calendar*, a private link for Google or Outlook. An entry shows the name and not the type of leave; the name is kept as text in the request for that, because the link shows a lookup as an id ([objectstack#47981](https://github.com/objectstack-ai/objectstack/issues/47981)). An administrator can switch such links off for the company.
+- **[code]** A request, a balance or a document that somebody shares by hand opens for nobody else, as on the employee record. In the first prototype a medical note shared in this way could be read by the manager, and a former HR person went on reading a request.
+- **[code]** Who files the expenses of a worker reads nothing of their leave.
+- **[code]** Requests, balances and documents follow when the account or the manager on the employee record changes. A run that fails is not repeated by the platform, so each night they are compared and corrected: the owner of all three, and the manager of the requests that are not over, for every employee record, also without an account and of somebody who left. Otherwise a former manager goes on reading. It writes only what differs, because a run has a limit ([objectstack#48091](https://github.com/objectstack-ai/objectstack/issues/48091)).
 - An employee with leave or balances cannot be deleted.
 
 ## Screens
@@ -277,16 +295,21 @@ On 2027-01-01 and 2027-01-02, with a throwaway prototype on top of the code of p
 | A week from Sunday to Thursday | counted right |
 | Carrying over a gap of a month; changing the dates of a balance; granting 1.25 days | the limit holds over the gap; refused; kept as 1.25 |
 | Documents, with a file, on PostgreSQL | the record and the file are opened by the employee, HR and an administrator, and not by the manager or finance, by link or search. After sending, the employee cannot change or remove one, and HR not their own. A worker who gets an account reads theirs |
+| **[code]** On PostgreSQL: a request is changed while it is sent, in both orders; sent twice at once | one of the two is refused, and the days that were judged are those that stand; one approval. Without the hold both tests fail |
+| **[code]** A document shared by hand with the manager, and a request with somebody else | not opened. Without the rule they are. A substitute opens the request while it waits for them |
+| **[code]** A balance is deleted while its days are asked for, on PostgreSQL, in both orders | the second is refused |
+| **[code]** A type switched off its balance after a request; a request changed to a type without one; *End Early* with the same day and without the half day; an administrator changes or sends a draft of somebody else; a type that is not active | refused; the old balance is let go; refused; refused; refused |
+| **[code]** A balance restored beside another for the same days; after that one is deleted | refused; restored, and *Moved On* is right |
 
-**Not tried:** the notices on *Cancel Leave* and *End Early*, the end of an employment, a time zone other than UTC, a worker who gets an account, the one person who is HR and the only administrator (from the platform's documentation), the import and export of balances, the message that names the last day of the calendar, the screens of all that is marked [comparison] or [global], the dataset, the module switched off, the interface in Chinese. Those that matter are in *Done when* below.
+**Not tried:** the reason for rejection, a request that nobody is asked about, the nightly check, the notice about who wrote a balance, and an approval handed to another person, each of which expenses or the employee record have already; the notices on *Cancel Leave* and *End Early*, the end of an employment, a time zone other than UTC, a worker who gets an account, the one person who is HR and the only administrator (from the platform's documentation), the import and export of balances, the message that names the last day of the calendar, the screens of all that is marked [comparison] or [global], the dataset, the module switched off, the interface in Chinese. Those that matter are in *Done when* below.
 
 ## Cards
 
-After 0.1. One after the other: all change `src/base/security`, and 4.2 builds on 4.1.
+On a branch for leave, and into `main` after 0.1.0 is released. One after the other: all change `src/base/security`, and 4.2 builds on 4.1.
 
 | | Card | Done when, besides the steps of the worked example it covers |
 | --- | --- | --- |
-| 4.1 | Types and balances: the module, its menu, the rights, *Grant for a Year*, *Carried Over* and *Moved On*, the export, the example types, the languages of the app | steps 1, 12, 13 and the grant of 15 pass; the dates of a balance are never changed; the limit of *Carried Over* holds over a gap; the same carry-overs by import; a balance that overlaps another is refused, also two at once on PostgreSQL; run twice, it makes nothing new; nobody writes their own balance by form, action or import; the two locked fields of a type are refused; with the module switched off, employees and expenses work |
-| 4.2 | Requests and documents: counting, sending, approval, cancelling, ending early, notices, views, the manager's reading | steps 2 to 11, 14 to 16 pass; a carry-over and a request at once, on PostgreSQL; a file of a document is not opened by the manager or finance, by link, list, search or total; each row of *Who approves*; each change of status that the table does not name is refused, as the employee, as HR on their own and on others, and as an administrator; taking the person or the sender out of the excluded people makes a test fail; two sent at once, on PostgreSQL; a cancel on the evening before and the morning of the first day in a time zone other than UTC; a request outside the employment is refused; a worker gets an account and reads theirs, and nobody else's; a former manager reads no later request; a calendar link shows no leave type; finance finds no request by list, search, total or file. A second review, by Fable |
-| 4.3 | The dataset, and the manual in English and Chinese, which begins with the working calendar, and says what this design leaves to the manual | the numbers above, for Dana and for Li; the same over MCP, asked by Haiku |
+| 4.1 | Types and balances: the module, its menu, the rights, *Grant for a Year*, *Carried Over* and *Moved On*, the export, the example types, the languages of the app | steps 1, 12, 13 and the grant of 15 pass; the dates of a balance are never changed; the limit of *Carried Over* holds over a gap; the same carry-overs by import; a balance that overlaps another is refused, also two at once on PostgreSQL; run twice, it makes nothing new; a balance restored from the recycle bin is judged like a new one; one shared by hand opens for nobody; nobody writes their own balance by form, action or import; who wrote a balance and then gets that employee's account is reported; the two locked fields of a type are refused; a balance deleted while its days are asked for, on PostgreSQL; with the module switched off, employees and expenses work |
+| 4.2 | Requests and documents: counting, sending, approval, cancelling, ending early, notices, views, the manager's reading | steps 2 to 11, 14 to 16 pass; a carry-over and a request at once, on PostgreSQL; a file of a document is not opened by the manager or finance, by link, list, search or total; each row of *Who approves*; each change of status that the table does not name is refused, as the employee, as HR on their own and on others, and as an administrator; taking the person or the sender out of the excluded people makes a test fail; two sent at once, one changed while it is sent and one sent twice, on PostgreSQL; the server is stopped during a submit, and the request goes back to Draft (this needs the test kit of [#107](https://github.com/objectstack-ai/hothr/pull/107), merged first); a run that left a former manager or account on a request, balance or document is corrected in the night; a document shared by hand opens for nobody; an approval handed to another person; the reason for a rejection; a cancel on the evening before and the morning of the first day in a time zone other than UTC; a request outside the employment is refused; a worker gets an account and reads theirs, and nobody else's; a former manager reads no later request; a calendar link shows no leave type; finance finds no request by list, search, total or file. A second review, by Fable |
+| 4.3 | The dataset, and the manual in English and Chinese, which begins with the working calendar, and says what this design leaves to the manual, and that an import names the employee by name, so that of two with the same name HR enters the balance by hand | the numbers above, for Dana and for Li; the same over MCP, asked by Haiku |
 | 4.4 | Acceptance, by a session that built none of it | as `AGENTS.md` says: PostgreSQL, every position, computer and phone |

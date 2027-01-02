@@ -2,7 +2,7 @@
 
 import { defineStack, P, type ObjectStackDefinition } from '@objectstack/spec';
 import { LeaveDocument, LeaveBalance, LeaveRequest, LeaveType } from './objects';
-import { documentHooks, balanceHooks, requestHooks } from './hooks';
+import { typeHooks, documentHooks, balanceHooks, requestHooks } from './hooks';
 import { leaveActions } from './actions';
 import { leaveFlows } from './flows';
 import { LeaveBalanceViews, LeaveRequestViews, LeaveTypeViews } from './views';
@@ -20,7 +20,7 @@ export const leaveStack: ObjectStackDefinition = defineStack({
       { id: 'nav_leave_types', type: 'object', objectName: 'hr_leave_type', label: 'Leave Types', icon: 'tags', visible: HR },
     ] }] },
   requires: ['automation', 'triggers', 'approvals', 'sharing'],
-  objects: [LeaveType, LeaveBalance, LeaveRequest, LeaveDocument], hooks: [...requestHooks, ...balanceHooks, ...documentHooks],
+  objects: [LeaveType, LeaveBalance, LeaveRequest, LeaveDocument], hooks: [...typeHooks, ...requestHooks, ...balanceHooks, ...documentHooks],
   views: [LeaveRequestViews, LeaveBalanceViews, LeaveTypeViews], actions: leaveActions, flows: leaveFlows,
   sharingRules: [share('leave_approver_read', 'approver'), share('leave_manager_read', 'manager')],
 });

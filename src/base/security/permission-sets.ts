@@ -55,6 +55,7 @@ const ONLY_OWN_RECORD = [
   { name: 'hr_employee_own_or_report', label: 'Employees: Own Record, Direct Reports and Those They File For', object: 'hr_employee', operation: 'select' as const, using: 'owner_id == current_user.id || manager == current_user.id || expense_filer == current_user.id' },
   { name: 'hr_employee_private_own', label: 'Private Details: Own', object: 'hr_employee_private', operation: 'select' as const, using: 'owner_id == current_user.id' },
   { name: 'hr_employee_bank_account_own', label: 'Bank Accounts: Own', object: 'hr_employee_bank_account', operation: 'select' as const, using: 'owner_id == current_user.id' },
+  { name: 'hr_leave_request_own_or_decides', label: 'Leave Requests: Own, Direct Reports and Those They Decide', object: 'hr_leave_request', operation: 'select' as const, using: 'owner_id == current_user.id || manager == current_user.id || approver == current_user.id' },
   { name: 'hr_leave_balance_own', label: 'Leave Balances: Own', object: 'hr_leave_balance', operation: 'select' as const, using: 'owner_id == current_user.id' },
   { name: 'hr_leave_document_own', label: 'Leave Documents: Own', object: 'hr_leave_document', operation: 'select' as const, using: 'owner_id == current_user.id' },
 ];

@@ -19,7 +19,7 @@ export const leaveActions: Action[] = [
     body: { language: 'js', capabilities: ['api.read', 'api.write'], timeoutMs: 10000, source: `
       const say = (m, s) => Object.assign(new Error(m), { code: 'CONFLICT', status: s, userMessage: m });
       const pos = (ctx.session && ctx.session.positions) || [];
-      const admin = pos.includes('platform_admin');
+      const admin = pos.some((p) => ['platform_admin', 'org_owner', 'org_admin'].includes(p));
       if (!pos.includes('hr_specialist') && !admin) throw say('Only HR ends a leave early.', 403);
       const R = ctx.api.object('hr_leave_request');
       const r = await R.findOne({ where: { id: String(ctx.recordId) } });
@@ -27,6 +27,7 @@ export const leaveActions: Action[] = [
       if (!admin && String(r.owner_id || '') === String(ctx.session.userId)) throw say('Another HR person or an administrator changes your own leave.', 403);
       const day = String(input.end_date).slice(0, 10);
       if (day < String(r.start_date).slice(0, 10) || day > String(r.end_date).slice(0, 10)) throw say('The new last day lies within the leave.', 409);
+      if (day === String(r.end_date).slice(0, 10) && r.ends_midday && !input.ends_midday) throw say('The new last day lies within the leave.', 409);
       await R.update({ id: r.id, end_date: day, ends_midday: Boolean(input.ends_midday) }, { where: { id: r.id } });
       return { id: r.id };` },
   } as Action,

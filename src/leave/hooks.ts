@@ -15,7 +15,7 @@ const requestRules: Hook = {
     const me = String(ctx.user?.id ?? '');
     const person = Boolean(me) && !ctx.session?.isSystem;
     const hr = person && ((ctx.session?.positions ?? []) as string[]).includes('hr_specialist');
-    const admin = person && ((ctx.session?.positions ?? []) as string[]).includes('platform_admin');
+    const admin = person && ((ctx.session?.positions ?? []) as string[]).some((p) => ['platform_admin', 'org_owner', 'org_admin'].includes(p));
     const event = String(ctx.event);
     // The stored row is judged, held until the write is saved: `ctx.previous` was read before a write of the same moment was
     // saved. The employee always first, as whoever writes a balance or a document does. So nothing is changed beside a submit.
@@ -42,14 +42,16 @@ const requestRules: Hook = {
     const sending = status === 'submitted' && was !== 'submitted';
     // Held, so that two requests of one person sent at once are judged one after the other, and a new one gets the owner of this moment.
     const [employee] = await api.object('hr_employee').find({ where: { id: employeeId }, fields: ['id', 'name', 'user', 'manager', 'hire_date', 'last_day'], top: 1, lockRows: true });
-    if (person && idOf(employee.user) !== me && !hr && !(admin && event === 'beforeUpdate')) throw refuse('Only HR enters leave for somebody else.', 'FORBIDDEN', 403);
+    if (person && idOf(employee.user) !== me && !hr && !(admin && input.status === 'cancelled' && Object.keys(input).every((f) => ['id', 'status', 'owner_id', 'updated_at', 'updated_by'].includes(f)))) throw refuse('Only HR enters leave for somebody else.', 'FORBIDDEN', 403);
     input.owner_id = employee.user ?? null;
-    if (event === 'beforeInsert' || sending) input.manager = employee.manager ?? null;
+    // Whoever writes Manager gets the one of this moment: two changes in a row may be followed in the other order.
+    if (event === 'beforeInsert' || sending || 'manager' in input) input.manager = employee.manager ?? null;
     if (person && input.status === 'submitted' && was === 'submitted' && readBefore !== 'submitted') throw refuse('This request was sent already.', 'CONFLICT', 409);
     const changed = (f: string): boolean => f in input && (f.endsWith('_midday') ? Boolean(input[f]) !== Boolean(previous[f]) : f === 'leave_type' ? idOf(input[f]) !== idOf(previous[f]) : d(input[f]) !== d(previous[f]));
     if (previous.id && was !== 'draft' && ['leave_type', 'start_date', 'starts_midday', 'end_date', 'ends_midday'].some(changed) && (person || was !== 'approved')) throw refuse('Only a draft is changed. HR ends an approved leave early.', 'CONFLICT', 409);
     if (event === 'beforeInsert' || 'leave_type' in input || sending) {
       const type = await api.object('hr_leave_type').findOne({ where: { id: idOf(input.leave_type) || idOf(previous.leave_type) } });
+      if (person && !type.active && (event === 'beforeInsert' || sending || idOf(input.leave_type) !== idOf(previous.leave_type))) throw refuse(`${type.name} is no longer used. Choose another leave type.`, 'CONFLICT', 409);
       input.employee_name = employee.name;
       input.count_by = type.count_by;
       input.takes_balance = type.uses_balance;
@@ -114,7 +116,7 @@ const requestFits: Hook = {
     const [from, to] = key(row);
     const others = (await api.object('hr_leave_request').find({ where: { employee: idOf(row.employee), status: { $in: ['submitted', 'approved'] } }, top: 1000 })).filter((o: any) => o.id !== row.id);
     for (const o of others) { const [f, t] = key(o); if (f <= to && from <= t) throw refuse(`This overlaps ${o.name}, ${f.slice(0, 10)} to ${t.slice(0, 10)}.`, 'CONFLICT', 409); }
-    if (!balance) return;
+    if (!balance) { await api.object('hr_leave_request').update({ id: row.id, balance: null }, { where: { id: row.id } }); return; }
     const d = (x: any): string => String(x).slice(0, 10);
     const used = others.filter((o: any) => idOf(o.balance) === String(balance.id)).reduce((s: number, o: any) => s + Number(o.days), 0);
     const left = Number(balance.granted ?? 0) + Number(balance.carried ?? 0) - Number(balance.moved_on ?? 0) - used;
@@ -133,7 +135,8 @@ const balanceRules: Hook = {
     const api = ctx.api as any;
     const fresh = restoring || String(ctx.event) === 'beforeInsert';
     const idOf = (r: any): string => String((r && typeof r === 'object' ? r.id : r) ?? '');
-    const employee = await api.object('hr_employee').findOne({ where: { id: idOf(previous.employee) || idOf(input.employee) }, fields: ['name', 'user'] });
+    // Held on every event, in the same order as a request, so that the two are judged one after the other.
+    const [employee] = await api.object('hr_employee').find({ where: { id: idOf(previous.employee) || idOf(input.employee) }, fields: ['id', 'name', 'user'], top: 1, lockRows: true });
     const me = String(ctx.user?.id ?? '');
     if (me && !ctx.session?.isSystem && idOf(employee.user) === me) throw Object.assign(new Error('Nobody changes their own balance. Another HR person or an administrator does it.'), { code: 'FORBIDDEN', status: 403, userMessage: 'Nobody changes their own balance. Another HR person or an administrator does it.' });
     const no = (m: string): Error => Object.assign(new Error(m), { code: 'CONFLICT', status: 409, userMessage: m });
@@ -143,8 +146,6 @@ const balanceRules: Hook = {
     const from = d(previous.starts_on ?? input.starts_on); const until = d(previous.ends_on ?? input.ends_on);
     if (previous.id && ((input.starts_on && d(input.starts_on) !== from) || (input.ends_on && d(input.ends_on) !== until) || (input.employee && idOf(input.employee) !== idOf(previous.employee)) || (input.leave_type && idOf(input.leave_type) !== idOf(previous.leave_type)))) throw no('Employee, leave type and dates of a balance never change. Delete it and enter another.');
     if (fresh || 'carried' in input) {
-      // The same row as a request holds, so that the two are judged one after the other.
-      await api.object('hr_employee').find({ where: { id: who }, fields: ['id'], top: 1, lockRows: true });
       const all = (await api.object('hr_leave_balance').find({ where: { employee: who, leave_type: leaveType }, top: 1000 })).filter((x: any) => x.id !== previous.id);
       if (fresh) {
         if (until < from) throw no('Until must be after From.');
@@ -160,6 +161,7 @@ const balanceRules: Hook = {
         }
       }
     }
+    if (String(ctx.event) === 'beforeDelete' && (await api.object('hr_leave_request').findOne({ where: { balance: previous.id }, fields: ['id'] }))) throw no('Leave was asked for from this balance, so it stays.');
     if (restoring || String(ctx.event) === 'beforeDelete') return;
     const type = await api.object('hr_leave_type').findOne({ where: { id: idOf(previous.leave_type) || idOf(input.leave_type) }, fields: ['name'] });
     input.owner_id = employee.user ?? null;
@@ -198,6 +200,20 @@ const balanceMoves: Hook = {
     }
   },
 };
+const typeRules: Hook = {
+  name: 'leave_type_rules', object: 'hr_leave_type', events: ['beforeUpdate'], priority: 100, runAs: 'system',
+  description: 'How a type counts stands once a request of it was sent.',
+  handler: async (ctx: HookContext) => {
+    const input = (ctx.input ?? {}) as Record<string, any>;
+    const previous = (ctx.previous ?? {}) as Record<string, any>;
+    const other = ('uses_balance' in input && Boolean(input.uses_balance) !== Boolean(previous.uses_balance)) || ('count_by' in input && input.count_by !== previous.count_by);
+    if (!other) return;
+    const sent = await (ctx.api as any).object('hr_leave_request').findOne({ where: { leave_type: previous.id, status: { $ne: 'draft' } }, fields: ['id'] });
+    const m = 'Leave of this type was asked for, so this stays. Switch the type off and make another.';
+    if (sent) throw Object.assign(new Error(m), { code: 'CONFLICT', status: 409, userMessage: m });
+  },
+};
+export const typeHooks = [typeRules];
 const documentRules: Hook = {
   name: 'leave_document_rules', object: 'hr_leave_document', events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'], priority: 100, runAs: 'system',
   description: 'The employee and HR add papers; once the leave was sent, only HR changes or removes one.',
