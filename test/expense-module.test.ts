@@ -76,7 +76,7 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     expect(((stack.hooks ?? []) as Rec[]).map((h) => h.name)).toEqual([
       'expense_line_lock', 'expense_filed_for', 'expense_original_currency', 'expense_receipt_number', 'expense_receipt_missing',
       'expense_report_rules', 'expense_report_lines_follow', 'expense_report_request_totals',
-      'expense_request_decision_guard', 'expense_request_delete_guard', 'expense_request_line_lock', 'expense_request_line_number',
+      'expense_request_decision_guard', 'expense_request_delete_guard', 'expense_request_cancelled_sign', 'expense_request_line_lock', 'expense_request_line_number',
     ]);
     expect(((stack.sharingRules ?? []) as Rec[]).map((r) => r.name)).toEqual([
       'expense_approver_edit', 'expense_report_approver_edit', 'expense_request_approver_edit',

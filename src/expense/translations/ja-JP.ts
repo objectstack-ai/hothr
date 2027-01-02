@@ -316,6 +316,7 @@ export const jaJP: TranslationData = {
         description: { label: '備考' },
         review_notes: { label: 'チェックメモ', help: 'チェックで見つかった点。承認者が読みます。' },
         hr_expense_request: { label: '出張申請', help: 'これらの経費が属する承認済みの出張申請。' },
+        request_cancelled: { label: '出張キャンセル', help: '出張者がこの出張をキャンセルしたかどうか。キャンセルした時点で、支払済みの精算書はありませんでした。' },
         request_estimated_amount: { label: '出張の見積金額', help: '出張申請の見積金額。' },
         request_reported_amount: { label: '出張の精算額', help: 'この出張申請の申請済み・承認済み・支払済みの精算書の合計。' },
         request_over_estimate: { label: '出張の見積超過' },

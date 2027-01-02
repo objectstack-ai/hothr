@@ -106,6 +106,8 @@ export const ExpenseReportViews = defineView({
         { field: 'name' },
         { field: 'owner_id' },
         { field: 'approved_date' },
+        // The window for a whole selection names no report, so the list says it (#119).
+        { field: 'request_cancelled' },
       ],
       bulkActionDefs: [...TO_PAY_BAR],
       filter: [

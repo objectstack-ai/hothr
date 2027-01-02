@@ -316,6 +316,7 @@ export const esES: TranslationData = {
         description: { label: 'Observaciones' },
         review_notes: { label: 'Notas de revisión', help: 'Lo que encontró una comprobación, para que lo lea el aprobador.' },
         hr_expense_request: { label: 'Solicitud de viaje', help: 'La solicitud de viaje aprobada a la que corresponden estos gastos.' },
+        request_cancelled: { label: 'Viaje cancelado', help: 'Indica si el viajero canceló el viaje. Cuando se canceló, no se había pagado ninguno de sus informes.' },
         request_estimated_amount: { label: 'Estimación del viaje', help: 'El importe estimado de la solicitud de viaje.' },
         request_reported_amount: { label: 'Rendido del viaje', help: 'Los totales de los informes enviados, aprobados y pagados de la solicitud de viaje.' },
         request_over_estimate: { label: 'Supera la estimación del viaje' },

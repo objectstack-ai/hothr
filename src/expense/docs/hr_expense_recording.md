@@ -154,7 +154,8 @@ appears under **Approvals** on their home page; they can open each expense on
 it. For a report of a trip, the approval page says whether the trip is **Over the
 Trip Estimate**, this report included. When another report of the trip is sent,
 withdrawn or rejected in the meantime, the page marks the amount as **Changed** and shows the
-current one. A report that goes to the Finance Managers leaves **Approver** blank
+current one. It also says **Trip Cancelled** when that is so, marked **Changed** if that was after the
+report was sent: the report can still be approved. A report that goes to the Finance Managers leaves **Approver** blank
 and is under the Approvals of each of them.
 When an administrator reassigns that step from Approvals, or the approver
 hands it on, the person it goes to becomes the **Approver** of the report and
@@ -221,7 +222,8 @@ has been paid back, the accountant opens the report and chooses **Mark as Paid**
 is there too: right-click the report on a computer, tap the three dots beside it on a phone. The window shows whom to pay (**Pay To**), how much (**To Pay
 Back**) and the **Bank Account** of the employee record. **No rows to display** under Bank
 Account means that HotHR has no bank account for this person, or no employee record: the
-report can still be marked. **Paid On** starts as today; change it if the money went out on
+report can still be marked. **Trip Cancelled** is ticked when the traveler cancelled the trip;
+the report can be paid all the same, see *Travel requests*. **Paid On** starts as today; change it if the money went out on
 another day, and add the payment's reference if there is one. An accountant does this for
 their own report too, once somebody else has approved it.
 
@@ -229,6 +231,8 @@ their own report too, once somebody else has approved it.
 under the three dots at the top of the list first) and choose **Mark as Paid** in the bar.
 They all get one date and one reference; **Paid On** left empty is today. The next page says
 how many reports there are and lists the first five, then how many more; **Run** marks them, and the answer says the total.
+It does not say that a trip was cancelled: on a computer the list has the column **Trip Cancelled**,
+on a phone open the report.
 
 - The **Sum** under **To Pay Back** adds up every report in the list, not the ticked ones. To
   see the total of what you are about to mark before you mark it, filter the list down to those

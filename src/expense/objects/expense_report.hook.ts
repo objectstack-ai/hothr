@@ -158,12 +158,13 @@ const expenseReportRules: Hook = {
     let was = seen;
     let total: unknown = previous.total_amount;
     let changedAt: unknown = previous.updated_at;
+    let tripCancelled = false;
     // The travel request first: its reports read each other's amounts when one
     // of them moves or goes.
     const moves = ctx.event === 'beforeDelete' || 'status' in input;
     if (api && id && ctx.event !== 'beforeInsert' && (person || moves)) {
-      const request = { where: { id: tripId }, fields: ['id'], lockRows: true };
-      if (moves && tripId) await api.object('hr_expense_request').find(request);
+      const request = { where: { id: tripId }, fields: ['id', 'status'], lockRows: true };
+      if (moves && tripId) tripCancelled = (await api.object('hr_expense_request').find(request))[0]?.status === 'cancelled';
       const report = { where: { id }, fields: ['id', 'status', 'total_amount', 'updated_at'], lockRows: true };
       const [stored] = await api.object('hr_expense_report').find(report);
       if (stored) {
@@ -234,7 +235,7 @@ const expenseReportRules: Hook = {
       // Fields the platform or this hook writes are not a person's change.
       const DERIVED = ['id', 'created_at', 'created_by', 'updated_at', 'updated_by', 'report_number',
         'total_amount', 'reimbursable_amount', 'approver', 'submitted_date', 'approved_date',
-        'request_estimated_amount', 'request_reported_amount', 'request_over_estimate', 'rejection_reason', 'finance_review_amount'];
+        'request_estimated_amount', 'request_reported_amount', 'request_over_estimate', 'request_cancelled', 'rejection_reason', 'finance_review_amount'];
       const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
       const changed = Object.keys(input).filter((k) => !DERIVED.includes(k) && !same(input[k], previous[k]));
       if (moving && (status === 'approved' || status === 'rejected')) {
@@ -393,6 +394,8 @@ const expenseReportRules: Hook = {
         });
         const reported = others.reduce((sum, r) => sum + Number(r.total_amount ?? 0), Number(total ?? 0));
         input.request_reported_amount = Math.round(reported * 100) / 100;
+        // Sent on a trip that was cancelled after the recall (#119): allowed, and said.
+        if (tripCancelled) input.request_cancelled = true;
       }
     }
     if (moving && status === 'approved' && was !== 'paid') input.approved_date = new Date().toISOString();
