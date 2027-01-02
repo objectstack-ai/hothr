@@ -78,8 +78,6 @@ employee record, the end of the contract included, and neither the private detai
   filer, who reads those records for as long as they can sign in. To find them, filter **All Employees** by **Filer**.
   Or an administrator hands the work of the filer over to somebody, which **Ban User** offers; that moves **Filer** too.
 
-Entering the expenses follows in a later version.
-
 ## Bank accounts
 
 Only HR creates and changes them, one by one on the page of the employee. An administrator can delete one.

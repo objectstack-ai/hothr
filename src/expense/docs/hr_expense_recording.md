@@ -18,6 +18,9 @@ An expense is one cost with its receipt. You record your expenses, send them
 together on an **expense report**, the right people approve the report
 under **Approvals** on their home page, and an expense accountant marks it paid once you have been paid back.
 
+Somebody without an account can't do this. HR names who files for them: see
+[For a Worker Without an Account](./hr_expense_for_workers.md).
+
 ## Recording an expense
 
 Open **Expenses** in the **HR** app, which shows **My Expenses**, and choose **New**: the
@@ -27,8 +30,14 @@ Attach the receipt in the **Attachments** tab.
 
 - **Amount** has at most two decimals. The form and the list round what you type:
   10.999 becomes 11.00. An import, or another program, that sends 10.999 is refused.
-  The amount is in your organization's currency. Convert a receipt in another
-  currency before you enter it.
+  The amount is in your organization's currency, and it is what is paid back.
+- **Original Amount** and **Original Currency** are for a receipt in another currency:
+  12.50 and EUR, beside an **Amount** of 13.60. You work out the **Amount** yourself;
+  HotHR has no exchange rates. The form starts with your organization's currency, so
+  **change it to the one on the receipt**. An original amount without a currency is
+  refused, and a currency without an amount is not kept. Your approver and finance see
+  both beside the amount, and no total counts them. A currency with three decimals
+  keeps them here: 10.125 KWD.
 - **Paid By** is always filled: the employee, which is you and the default, or
   the company. It can't be cleared, because **To Pay Back** counts only what
   an employee paid.
@@ -139,8 +148,8 @@ hands it on, the person it goes to becomes the **Approver** of the report and
 of each expense on it, and can open them whether or not they manage you.
 While the report waits, it and its expenses are locked.
 
-Only the person who spent the money submits the report; an administrator does
-not submit it for them. The approver reads the report and its expenses and
+Only the person who spent the money submits the report, or the filer of a worker without an
+account; an administrator does not submit it for them. The approver reads the report and its expenses and
 cannot change them. Once the report is back in **Draft**, they no longer open
 it, until it is sent to them again.
 
@@ -207,7 +216,7 @@ how many reports there are and lists the first five, then how many more; **Run**
   that some records may already have been changed.
 
 The employee gets a notice with the number of the report, the amount and the date, in their
-own language. The notice never holds the bank account.
+own language. The notice never holds the bank account. For a worker without an account, the filer gets it.
 
 Only an Expense Accountant has the button, so your company needs somebody in
 that position. For a **Finance Manager**, who approves, **Expense Reports** opens on

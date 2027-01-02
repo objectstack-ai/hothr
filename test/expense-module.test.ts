@@ -74,7 +74,7 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
     // The travel request (hotcrm#2578) is pinned in `test/expense-request.test.ts`.
     expect(((stack.objects ?? []) as Rec[]).map((o) => o.name)).toEqual(['hr_expense', 'hr_expense_report', 'hr_expense_request', 'hr_expense_request_line', 'hr_expense_standard']);
     expect(((stack.hooks ?? []) as Rec[]).map((h) => h.name)).toEqual([
-      'expense_line_lock', 'expense_receipt_number', 'expense_receipt_missing',
+      'expense_line_lock', 'expense_filed_for', 'expense_original_currency', 'expense_receipt_number', 'expense_receipt_missing',
       'expense_report_rules', 'expense_report_lines_follow', 'expense_report_request_totals',
       'expense_request_decision_guard', 'expense_request_delete_guard', 'expense_request_line_lock', 'expense_request_line_number',
     ]);
@@ -171,10 +171,10 @@ describe('the expense module names no project in its flows, conditions, notices 
     }
   });
 
-  it('it sends two notices, of a payment and of one taken back (#59), in four languages', () => {
+  it('it sends two notices, of a payment and of one taken back (#59), each also in words for who filed for a worker (#45), in four languages', () => {
     const templates = (stackOf(EXPENSE_ID).emailTemplates ?? []) as Rec[];
     expect(templates.map((t) => `${t.name} ${t.locale}`)).toEqual(
-      ['hr_expense_report_paid', 'hr_expense_report_unpaid'].flatMap((name) => ['en-US', 'zh-CN', 'ja-JP', 'es-ES'].map((locale) => `${name} ${locale}`)),
+      ['hr_expense_report_paid', 'hr_expense_report_unpaid', 'hr_expense_report_paid_worker', 'hr_expense_report_unpaid_worker'].flatMap((name) => ['en-US', 'zh-CN', 'ja-JP', 'es-ES'].map((locale) => `${name} ${locale}`)),
     );
     expect(JSON.stringify(templates).includes('hr_project')).toBe(false);
   });

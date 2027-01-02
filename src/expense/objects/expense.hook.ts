@@ -169,6 +169,86 @@ const expenseLineLock: Hook = {
 };
 
 /**
+ * An expense for a worker without an account (docs/phases/03/design.md) is entered
+ * and changed by the worker's filer alone: the user whom HR names on the employee
+ * record now. For is set when the expense is entered and never changed.
+ *
+ * - What HR was held to when they named the filer (`../../base/objects/employee.hook.ts`)
+ *   holds now too: an employee record of their own with the status Active, and not
+ *   the HR position, which enters the worker, their manager and their bank account.
+ * - A former filer may still delete what they have. Deleting a report makes the
+ *   platform clear the report on each of its expenses as the deleting person, so
+ *   a write of nothing else passes.
+ * - Sending is judged again, in Submit for Reimbursement and in
+ *   `./expense_report.hook.ts`.
+ *
+ * `runAs: 'system'`, because a person without the right is to read a refusal, not
+ * an employee that does not exist. The reads are keyed to one id.
+ */
+const expenseFiledFor: Hook = {
+  name: 'expense_filed_for',
+  object: 'hr_expense',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 90,
+  runAs: 'system',
+  refusals: {
+    FORBIDDEN: {
+      message: 'You do not file expenses for this worker. HR names who does, on the employee record.',
+      status: 403,
+      reasons: {
+        not_filer: { message: 'You do not file expenses for this worker. HR names who does, on the employee record.' },
+        hr_position: { message: 'Somebody with the HR position files expenses for nobody else.' },
+        no_record: { message: 'To file for somebody else, you need an employee record of your own with the status Active. Ask HR.' },
+      },
+    },
+    CONFLICT: {
+      message: 'For is set when the expense is entered and cannot be changed. Delete the expense and enter it again.',
+      status: 409,
+    },
+  },
+  description: 'Let only the worker\'s filer enter and change an expense for a worker without an account, and keep whom it is for.',
+  handler: async (ctx: HookContext) => {
+    // The refusal envelope, repeated in every handler that refuses: a lowered body
+    // has no module scope.
+    function refuse(message: string, code: string, status: number, reason?: string): Error {
+      return Object.assign(new Error(message), { code, status, userMessage: message, ...(reason ? { reason } : {}) });
+    }
+    const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
+    if (!ctx.user?.id || ctx.session?.isSystem) return;
+    const me = String(ctx.user.id);
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const inserted = ctx.event === 'beforeInsert';
+    const was = idOf(previous.filed_for);
+    const worker = 'filed_for' in input ? idOf(input.filed_for) : was;
+    if (!inserted && worker !== was) {
+      throw refuse('For is set when the expense is entered and cannot be changed. Delete the expense and enter it again.', 'CONFLICT', 409);
+    }
+    if (!worker) return;
+    if (!inserted && 'hr_expense_report' in input && !idOf(input.hr_expense_report)) {
+      const STAMPS = ['id', 'hr_expense_report', 'updated_at', 'updated_by'];
+      const same = (f: string): boolean => JSON.stringify(input[f] ?? null) === JSON.stringify(previous[f] ?? null);
+      if (Object.keys(input).every((f) => STAMPS.includes(f) || same(f))) return;
+    }
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const employee = await api.object('hr_employee').findOne({ where: { id: worker }, fields: ['user', 'expense_filer'] });
+    if (!employee || idOf(employee.user) || idOf(employee.expense_filer) !== me) {
+      throw refuse('You do not file expenses for this worker. HR names who does, on the employee record.', 'FORBIDDEN', 403, 'not_filer');
+    }
+    // HR by position, or by its permission set given to the user directly.
+    const inForce = { user_id: me, $or: [{ valid_until: null }, { valid_until: { $gt: new Date().toISOString() } }] };
+    if ((await api.object('sys_user_position').findOne({ where: { ...inForce, position: 'hr_specialist' }, fields: ['id'] }))
+      || (await api.object('sys_user_permission_set').findOne({ where: { ...inForce, permission_set: 'hr_specialist' }, fields: ['id'] }))) {
+      throw refuse('Somebody with the HR position files expenses for nobody else.', 'FORBIDDEN', 403, 'hr_position');
+    }
+    if (!(await api.object('hr_employee').findOne({ where: { user: me, status: 'active' }, fields: ['id'] }))) {
+      throw refuse('To file for somebody else, you need an employee record of your own with the status Active. Ask HR.', 'FORBIDDEN', 403, 'no_record');
+    }
+  },
+};
+
+/**
  * Is the receipt number on another expense (#58)? A sign for the employee, the approver and
  * finance, never a block.
  *
@@ -265,4 +345,39 @@ const expenseReceiptMissing: Hook = {
   },
 };
 
-export default [expenseLineLock, expenseReceiptNumber, expenseReceiptMissing];
+/**
+ * An original amount has its currency (#87), and a currency alone is emptied: the form puts the
+ * organization's currency in the field of every new expense, where nobody typed anything.
+ *
+ * A hook and not a validation rule, because the platform judges the missing currency itself before
+ * any rule, in a sentence that names fields and not what to do.
+ *
+ * Only a write that names one of the two is judged, so the platform's own writes pass.
+ */
+const expenseOriginalCurrency: Hook = {
+  name: 'expense_original_currency',
+  object: 'hr_expense',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 105,
+  refusals: {
+    VALIDATION_FAILED: {
+      message: 'Original Amount needs its currency. Choose the Original Currency on the receipt, such as EUR.',
+      status: 400,
+    },
+  },
+  description: 'Refuse an original amount without its currency, and empty a currency that has no original amount.',
+  handler: async (ctx: HookContext) => {
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    if (!('original_amount' in input) && !('original_currency' in input)) return;
+    const row = { ...((ctx.previous ?? {}) as Record<string, unknown>), ...input };
+    const empty = (v: unknown): boolean => v === undefined || v === null || String(v).trim() === '';
+    if (empty(row.original_amount)) {
+      input.original_currency = null;
+    } else if (empty(row.original_currency)) {
+      const message = 'Original Amount needs its currency. Choose the Original Currency on the receipt, such as EUR.';
+      throw Object.assign(new Error(message), { code: 'VALIDATION_FAILED', status: 400, userMessage: message });
+    }
+  },
+};
+
+export default [expenseLineLock, expenseFiledFor, expenseOriginalCurrency, expenseReceiptNumber, expenseReceiptMissing];

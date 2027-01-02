@@ -7,7 +7,13 @@ import type * as Automation from '@objectstack/spec/automation';
  * The employee is told that their expense report was paid, and when a wrong mark
  * was taken back (#59): the report's number, the amount to pay back and the date.
  * ⛔ Never the bank account, and nothing here reads one.
+ *
+ * A worker without an account has no inbox, so whoever filed the report is told
+ * (docs/phases/03/design.md), in words of their own: the money went to the worker.
  */
+const FOR_A_WORKER = P`has(record.filed_for) && record.filed_for != null`;
+const FOR_THEMSELVES = P`!has(record.filed_for) || record.filed_for == null`;
+
 const notice = (name: string, label: string, description: string, from: string, condition: ReturnType<typeof P>, template: string, date: ReturnType<typeof cel>): Automation.Flow => ({
   name,
   label,
@@ -29,11 +35,23 @@ const notice = (name: string, label: string, description: string, from: string, 
         templateData: { number: cel`record.report_number`, amount: cel`record.reimbursable_amount`, date },
       },
     },
+    {
+      id: 'tell_filer', type: 'notify', label: 'Tell the Filer',
+      config: {
+        recipients: [cel`record.owner_id`],
+        template: `${template}_worker`,
+        sourceObject: 'hr_expense_report',
+        sourceId: cel`record.id`,
+        templateData: { number: cel`record.report_number`, amount: cel`record.reimbursable_amount`, date, worker: cel`record.pay_to` },
+      },
+    },
     { id: 'end', type: 'end', label: 'End' },
   ],
   edges: [
-    { id: 'e_start', source: 'start', target: 'tell', type: 'default' },
+    { id: 'e_own', source: 'start', target: 'tell', type: 'conditional', label: 'For themselves', condition: FOR_THEMSELVES },
+    { id: 'e_worker', source: 'start', target: 'tell_filer', type: 'conditional', label: 'For a worker', condition: FOR_A_WORKER },
     { id: 'e_end', source: 'tell', target: 'end', type: 'default' },
+    { id: 'e_end_filer', source: 'tell_filer', target: 'end', type: 'default' },
   ],
 });
 
