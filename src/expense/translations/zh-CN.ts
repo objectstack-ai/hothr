@@ -609,7 +609,6 @@ export const zhCN: TranslationData = {
         nav_expense_reports_to_pay: { label: '报销单' },
         nav_travel_requests: { label: '出差申请' },
         nav_expense_standards: { label: '费用标准' },
-        nav_settings: { label: '人事设置' },
       },
     },
   },

@@ -24,16 +24,22 @@ export const employee = {
         job_title: { label: '职务' },
         hire_date: { label: '入职日期' },
         contract_end_date: { label: '合同到期日', help: '无固定期限的合同留空。本人、直接上级、费用代交人和人事可以看到，财务看不到。' },
+        probation_end_date: { label: '试用期结束日', help: '没有试用期的留空。本人、直接上级、费用代交人和人事可以看到，财务看不到。' },
+        planned_last_day: { label: '计划离职日', help: '只有人事和管理员可以看到。这一天过后，状态自动变为“已离职”。如果本人留下，请清空。' },
         status: {
           label: '状态',
           help: '改为“已离职”不会停用账号；由管理员在用户上停用。',
           options: { active: '在职', left: '已离职' },
         },
         last_day: { label: '最后工作日' },
+        keep_data_until: { label: '资料保存至', help: '按人事设置自动填写，人事可以为这个人单独更改。系统不会自动删除任何内容。' },
+        data_reviewed_on: { label: '资料复核日期', help: '人事删除不必再保存的内容的日期。' },
       },
       _validations: {
         employee_last_day_after_joining: { message: '最后工作日不能早于入职日期。' },
         employee_contract_end_after_joining: { message: '合同到期日不能早于入职日期。' },
+        employee_probation_end_after_joining: { message: '试用期结束日不能早于入职日期。' },
+        employee_planned_last_day_after_joining: { message: '计划离职日不能早于入职日期。' },
       },
       _relatedLists: {
         hr_employee_bank_account: { label: '银行账户' },
@@ -59,6 +65,14 @@ export const employee = {
         contracts_ending: {
           label: '合同快到期',
           emptyState: { title: '近期没有合同到期', message: '合同在 90 天内到期或已经到期的在职员工会显示在这里。' },
+        },
+        leaving: {
+          label: '即将离职',
+          emptyState: { title: '没有人即将离职', message: '填写了计划离职日的在职员工会显示在这里。' },
+        },
+        data_to_review: {
+          label: '待复核资料',
+          emptyState: { title: '没有待复核的资料', message: '离职人员的“资料保存至”过期后会显示在这里，直到人事填写“资料复核日期”。' },
         },
       },
       _sections: {
@@ -128,6 +142,12 @@ export const employee = {
     },
   },
   hooks: {
+    employee_dates: {
+      refusals: {
+        FORBIDDEN: { message: '只有人事或管理员可以填写计划离职日和资料保存期限。' },
+        CONFLICT: { message: '计划离职日刚刚被改动。' },
+      },
+    },
     employee_rules: {
       refusals: {
         FORBIDDEN: {

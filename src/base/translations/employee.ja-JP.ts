@@ -24,16 +24,22 @@ export const employee = {
         job_title: { label: '役職' },
         hire_date: { label: '入社日' },
         contract_end_date: { label: '契約終了日', help: '期間の定めのない契約は空欄にします。本人、直属の上司、経費の代行者、人事が見られます。経理には表示されません。' },
+        probation_end_date: { label: '試用期間終了日', help: '試用期間がない場合は空欄にします。本人、直属の上司、経費の代行者、人事が見られます。経理には表示されません。' },
+        planned_last_day: { label: '退職予定日', help: '人事と管理者だけが見られます。この日を過ぎると、ステータスは自動で「退職」になります。退職しないことになった場合は空欄にしてください。' },
         status: {
           label: 'ステータス',
           help: '「退職」にしてもアカウントは停止しません。管理者がユーザーで停止します。',
           options: { active: '在籍', left: '退職' },
         },
         last_day: { label: '最終勤務日' },
+        keep_data_until: { label: 'データ保存期限', help: '人事設定から自動で入力されます。この人について人事が変更できます。自動で削除されるものはありません。' },
+        data_reviewed_on: { label: 'データ確認日', help: '保存の必要がなくなったものを人事が削除した日。' },
       },
       _validations: {
         employee_last_day_after_joining: { message: '最終勤務日は入社日以降にしてください。' },
         employee_contract_end_after_joining: { message: '契約終了日は入社日以降にしてください。' },
+        employee_probation_end_after_joining: { message: '試用期間終了日は入社日以降にしてください。' },
+        employee_planned_last_day_after_joining: { message: '退職予定日は入社日以降にしてください。' },
       },
       _relatedLists: {
         hr_employee_bank_account: { label: '銀行口座' },
@@ -59,6 +65,14 @@ export const employee = {
         contracts_ending: {
           label: '契約終了が近い従業員',
           emptyState: { title: 'まもなく終了する契約はありません', message: '契約が 90 日以内に終了する、またはすでに終了した在籍中の従業員がここに表示されます。' },
+        },
+        leaving: {
+          label: '退職予定の従業員',
+          emptyState: { title: '退職予定の従業員はいません', message: '退職予定日が入力された在籍中の従業員がここに表示されます。' },
+        },
+        data_to_review: {
+          label: '確認するデータ',
+          emptyState: { title: '確認するデータはありません', message: '退職した人のうち「データ保存期限」を過ぎた人が、人事が「データ確認日」を入力するまでここに表示されます。' },
         },
       },
       _sections: {
@@ -128,6 +142,12 @@ export const employee = {
     },
   },
   hooks: {
+    employee_dates: {
+      refusals: {
+        FORBIDDEN: { message: '退職予定日とデータの保存期限を入力できるのは、人事と管理者だけです。' },
+        CONFLICT: { message: '退職予定日がその間に変更されました。' },
+      },
+    },
     employee_rules: {
       refusals: {
         FORBIDDEN: {

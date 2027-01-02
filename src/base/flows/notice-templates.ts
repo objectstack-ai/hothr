@@ -7,10 +7,17 @@ import type { EmailTemplateDefinition } from '@objectstack/spec/system';
  * recipient gets the row of their own language. English is tagged `en-US`, the one
  * tag every recipient falls back to. They name the employee, ⛔ never a number.
  */
-const notice = (name: string, label: string, words: Record<string, readonly [subject: string, body: string]>): EmailTemplateDefinition[] =>
+type Variables = NonNullable<EmailTemplateDefinition['variables']>;
+const EMPLOYEE: Variables = [{ name: 'employee', type: 'string', required: true, description: 'Name of the employee' }];
+const WITH_DAY: Variables = [...EMPLOYEE, { name: 'day', type: 'date', required: true, description: 'The day that the notice is about' }];
+const DEPENDENTS: Variables = [
+  ...WITH_DAY,
+  { name: 'reports', type: 'string', required: true, description: 'Who reports to the employee' },
+  { name: 'filed', type: 'string', required: true, description: 'Whose expenses the employee files' },
+];
+const notice = (name: string, label: string, words: Record<string, readonly [subject: string, body: string]>, variables: Variables = EMPLOYEE): EmailTemplateDefinition[] =>
   Object.entries(words).map(([locale, [subject, body]]) => ({
-    name, label, locale, subject, bodyText: body, bodyHtml: `<p>${body}</p>`, active: true,
-    variables: [{ name: 'employee', type: 'string' as const, required: true, description: 'Name of the employee' }],
+    name, label, locale, subject, bodyText: body, bodyHtml: `<p>${body}</p>`, active: true, variables,
   }));
 
 export const noticeTemplates = [
@@ -33,6 +40,38 @@ export const noticeTemplates = [
     'ja-JP': ['{{employee}}の従業員記録のアカウントが変更されました', '心当たりがない場合は人事に確認してください。'],
     'es-ES': ['Cambió la cuenta de la ficha de {{employee}}', 'Si no esperaba este cambio, consulte a Recursos Humanos.'],
   }),
+  // The dates of docs/phases/06/design.md. The first two go to HR and the manager.
+  ...notice('hr_contract_ends', 'Contract Ends', {
+    'en-US': ['The contract of {{employee}} ends on {{day | date:long}}', 'Decide in time how it goes on. If it is extended, HR enters the new date on the employee record.'],
+    'zh-CN': ['{{employee}}的合同将于{{day | date:long}}到期', '请及时决定是否续签。续签后，由人事在员工档案中填写新的日期。'],
+    'ja-JP': ['{{employee}}さんの契約は{{day | date:long}}に終了します', '今後について早めに決めてください。延長する場合は、人事が従業員記録に新しい日付を入力します。'],
+    'es-ES': ['El contrato de {{employee}} termina el {{day | date:long}}', 'Decidan a tiempo cómo continúa. Si se prorroga, Recursos Humanos anota la nueva fecha en la ficha.'],
+  }, WITH_DAY),
+  ...notice('hr_probation_ends', 'Probation Ends', {
+    'en-US': ['The probation of {{employee}} ends on {{day | date:long}}', 'Decide in time whether this person stays. If the probation is extended, HR enters the new date on the employee record.'],
+    'zh-CN': ['{{employee}}的试用期将于{{day | date:long}}结束', '请及时决定是否留用。如果延长试用期，由人事在员工档案中填写新的日期。'],
+    'ja-JP': ['{{employee}}さんの試用期間は{{day | date:long}}に終了します', '本採用について早めに決めてください。延長する場合は、人事が従業員記録に新しい日付を入力します。'],
+    'es-ES': ['El periodo de prueba de {{employee}} termina el {{day | date:long}}', 'Decidan a tiempo si esta persona se queda. Si se prorroga, Recursos Humanos anota la nueva fecha en la ficha.'],
+  }, WITH_DAY),
+  // ⛔ The next three to nobody but HR, and the administrators where the flow says so.
+  ...notice('hr_employee_left', 'Employee Left', {
+    'en-US': ['{{employee}} has left', 'The last day was {{day | date:long}}, so the status is Left now. An administrator switches off the account, if there is one.'],
+    'zh-CN': ['{{employee}}已离职', '最后工作日是{{day | date:long}}，状态现已改为“已离职”。如果有账号，请由管理员停用。'],
+    'ja-JP': ['{{employee}}さんは退職しました', '最終勤務日は{{day | date:long}}でした。ステータスは「退職」になりました。アカウントがある場合は、管理者が停止してください。'],
+    'es-ES': ['{{employee}} ya no trabaja aquí', 'Su último día fue el {{day | date:long}}, así que el estado es ahora «Baja». Si tiene cuenta, un administrador la desactiva.'],
+  }, WITH_DAY),
+  ...notice('hr_employee_dependents', 'Who Depends on Somebody Who Leaves', {
+    'en-US': ['{{employee}} leaves: who takes over their people?', 'Last day: {{day | date:long}}. Report to them: {{reports}}. They file expenses for: {{filed}}. HR names another filer. An administrator sets another manager on the users; for somebody without an account, HR does it on the employee record.'],
+    'zh-CN': ['{{employee}}将离职：谁来接手？', '最后工作日：{{day | date:long}}。下属：{{reports}}。由其代交费用的员工：{{filed}}。费用代交人由人事改填；上级由管理员在用户上更改，没有账号的员工由人事在员工档案中更改。'],
+    'ja-JP': ['{{employee}}さんが退職します：担当を誰が引き継ぎますか', '最終勤務日：{{day | date:long}}。部下：{{reports}}。経費を代行している従業員：{{filed}}。経費の代行者は人事が変更します。上司は管理者がユーザーで変更し、アカウントのない従業員については人事が従業員記録で変更します。'],
+    'es-ES': ['{{employee}} se va: ¿quién se ocupa de su gente?', 'Último día: {{day | date:long}}. Dependen de esta persona: {{reports}}. Presenta los gastos de: {{filed}}. Recursos Humanos nombra a otra persona que los presente. Un administrador cambia el responsable en los usuarios; para quien no tiene cuenta, lo hace Recursos Humanos en la ficha.'],
+  }, DEPENDENTS),
+  ...notice('hr_employee_data_review', 'Data of Somebody Who Left', {
+    'en-US': ['The time to keep the data of {{employee}} is over', 'It ended on {{day | date:long}}. Delete what you need not keep: private details, bank account, papers. Then enter Data Reviewed On. Nothing is deleted by itself.'],
+    'zh-CN': ['{{employee}}的资料保存期已满', '保存期到{{day | date:long}}为止。请删除不必再保存的内容：私人信息、银行账户、文件，然后填写“资料复核日期”。系统不会自动删除任何内容。'],
+    'ja-JP': ['{{employee}}さんのデータの保存期間が終わりました', '期限は{{day | date:long}}でした。保存の必要がないもの（個人情報、銀行口座、書類）を削除し、「データ確認日」を入力してください。自動で削除されるものはありません。'],
+    'es-ES': ['Terminó el plazo para conservar los datos de {{employee}}', 'Terminó el {{day | date:long}}. Borre lo que no deba conservar: datos privados, cuenta bancaria, documentos. Después rellene «Datos revisados el». Nada se borra solo.'],
+  }, WITH_DAY),
   // To the Finance Managers, when an administrator changed the amount from which they decide (#86).
   ...Object.entries({
     'en-US': ['You decide on expense reports from {{after | number:2}}', 'An administrator changed the total from which a Finance Manager decides too. Before: {{before | number:2}}. Now: {{after | number:2}}. Reports already submitted keep the amount they were sent with.'],

@@ -609,7 +609,6 @@ export const jaJP: TranslationData = {
         nav_expense_reports_to_pay: { label: '経費精算書' },
         nav_travel_requests: { label: '出張申請' },
         nav_expense_standards: { label: '経費基準' },
-        nav_settings: { label: '人事設定' },
       },
     },
   },

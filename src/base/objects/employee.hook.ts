@@ -112,8 +112,6 @@ const employeeRules: Hook = {
       input.manager = account?.manager_id ?? null;
       input.department = account?.primary_business_unit_id ?? null;
     }
-    // Coming back empties the last day; the change history keeps it.
-    if ((input.status ?? previous.status ?? 'active') === 'active') input.last_day = null;
   },
 };
 

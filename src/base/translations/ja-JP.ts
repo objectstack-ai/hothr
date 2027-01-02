@@ -21,6 +21,7 @@ export const jaJP: TranslationData = {
         group_leave: { label: '休暇' },
         nav_employees: { label: '従業員の記録' },
         nav_my_record: { label: '従業員の記録' },
+        nav_settings: { label: '人事設定' },
       },
     },
   },

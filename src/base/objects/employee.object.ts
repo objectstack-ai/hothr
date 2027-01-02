@@ -16,6 +16,10 @@ import { P } from '@objectstack/spec';
  *   of those they created.
  * - **Filer** is the one user who files the expenses of somebody without an
  *   account, and reads the record for it, for as long as they are named.
+ * - **Planned Last Day, Keep Data Until and Data Reviewed On** are read and written by HR
+ *   and administrators alone, and so are Updated At and Updated By: they would tell
+ *   everybody else that something was changed which they cannot find
+ *   (docs/phases/06/design.md, `./employee_dates.hook.ts`, `../security/permission-sets.ts`).
  * - What is private is on `hr_employee_private` and `hr_employee_bank_account`,
  *   because the platform gives a field to a person, not to a person on certain
  *   records: beside the address, every accountant would read every address.
@@ -102,6 +106,17 @@ export const Employee = ObjectSchema.create({
       group: 'work',
       description: 'Empty for a contract without an end. The person, their manager, their filer and HR can read it.',
     }),
+    probation_end_date: Field.date({
+      label: 'Probation Ends On',
+      group: 'work',
+      description: 'Empty without a probation. The person, their manager, their filer and HR can read it.',
+    }),
+    planned_last_day: Field.date({
+      label: 'Planned Last Day',
+      group: 'work',
+      visibleWhen: P`!has(record.status) || record.status != "left"`,
+      description: 'Only HR and administrators can read it. Once the day is over, the status becomes Left by itself. Empty it when the person stays.',
+    }),
     status: Field.select({
       label: 'Status',
       group: 'work',
@@ -117,6 +132,18 @@ export const Employee = ObjectSchema.create({
       group: 'work',
       visibleWhen: P`has(record.status) && record.status == "left"`,
       requiredWhen: P`has(record.status) && record.status == "left"`,
+    }),
+    keep_data_until: Field.date({
+      label: 'Keep Data Until',
+      group: 'work',
+      visibleWhen: P`has(record.status) && record.status == "left"`,
+      description: 'Filled from HR Settings. HR can change it for this person. Nothing is deleted by itself.',
+    }),
+    data_reviewed_on: Field.date({
+      label: 'Data Reviewed On',
+      group: 'work',
+      visibleWhen: P`has(record.status) && record.status == "left"`,
+      description: 'The day on which HR deleted what need not be kept any longer.',
     }),
   },
 
@@ -135,6 +162,20 @@ export const Employee = ObjectSchema.create({
       message: 'Contract Ends On must be on or after Joined On.',
       condition: P`has(record.contract_end_date) && record.contract_end_date != null && has(record.hire_date) && record.hire_date != null && record.contract_end_date < record.hire_date`,
     },
+    {
+      name: 'employee_probation_end_after_joining',
+      type: 'script',
+      severity: 'error',
+      message: 'Probation Ends On must be on or after Joined On.',
+      condition: P`has(record.probation_end_date) && record.probation_end_date != null && has(record.hire_date) && record.hire_date != null && record.probation_end_date < record.hire_date`,
+    },
+    {
+      name: 'employee_planned_last_day_after_joining',
+      type: 'script',
+      severity: 'error',
+      message: 'Planned Last Day must be on or after Joined On.',
+      condition: P`has(record.planned_last_day) && record.planned_last_day != null && has(record.hire_date) && record.hire_date != null && record.planned_last_day < record.hire_date`,
+    },
   ],
 
   indexes: [
@@ -146,5 +187,8 @@ export const Employee = ObjectSchema.create({
   ],
 
   // No comments: the person, their manager and finance would read what HR writes.
-  enable: { trackHistory: true, files: false, feeds: false, apiEnabled: true },
+  // PLATFORM-GAP objectstack-ai/objectstack, to be filed: the search over everything sorts each
+  // object by Updated At, and stops as a whole, for every object, when its reader may not read
+  // that field here. So employees are not in it; the search of each list still finds them.
+  enable: { trackHistory: true, files: false, feeds: false, apiEnabled: true, searchable: false },
 });

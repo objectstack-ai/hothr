@@ -42,5 +42,9 @@ export const HotHrApp = App.create({
       id: 'nav_my_record', type: 'object', objectName: 'hr_employee', viewName: 'my_record', label: 'Employee Records', icon: 'id-card',
       visible: P`!("hr_specialist" in current_user.positions || "hr_finance_manager" in current_user.positions || "hr_expense_accountant" in current_user.positions)`,
     },
+    {
+      id: 'nav_settings', type: 'object', objectName: 'hr_setting', viewName: 'hr_settings', label: 'HR Settings', icon: 'sliders-horizontal',
+      visible: P`"hr_specialist" in current_user.positions || "platform_admin" in current_user.positions || "org_owner" in current_user.positions || "org_admin" in current_user.positions`,
+    },
   ],
 });

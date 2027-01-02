@@ -4,16 +4,17 @@ import { defineStack, type ObjectStackDefinition } from '@objectstack/spec';
 import { HotHrApp } from './apps';
 import { HrEmployeeManual } from './books';
 import { HeadcountDataset } from './datasets';
-import { baseFlows } from './flows';
+import { baseFlows, dateFlows } from './flows';
 import { noticeTemplates } from './flows/notice-templates';
 import { Employee, EmployeeBankAccount, EmployeePrivate, Setting } from './objects';
-import { employeeBankAccountHook, employeeHook, employeePrivateHook, settingHook } from './objects/hooks';
+import { employeeBankAccountHook, employeeDatesHook, employeeHook, employeePrivateHook, settingHook } from './objects/hooks';
 import {
   HrPositions, HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet, HrSpecialistSet, HrCapabilities,
 } from './security';
 import { EmployeeManagerSharingRule, EmployeeFilerSharingRule } from './sharing';
 import { BaseTranslations } from './translations';
 import { SettingTranslations } from './translations/setting';
+import { dateFlowStepTranslations } from './translations/date-flow-steps';
 import { BaseFlowStepTranslations } from './translations/flow-steps';
 import { withFlowStepEnglish } from './translations/_flow-step-english';
 import { EmployeeBankAccountViews, EmployeePrivateViews, EmployeeViews, SettingViews } from './views';
@@ -51,7 +52,7 @@ export const createHotHrAppStack = (artifactObjects: readonly string[]): ObjectS
   },
   apps: [HotHrApp],
   objects: [Employee, EmployeePrivate, EmployeeBankAccount, Setting],
-  hooks: [employeeHook, employeePrivateHook, employeeBankAccountHook, settingHook].flat(),
+  hooks: [employeeHook, employeeDatesHook, employeePrivateHook, employeeBankAccountHook, settingHook].flat(),
   views: [EmployeeViews, EmployeePrivateViews, EmployeeBankAccountViews, SettingViews],
   books: [HrEmployeeManual],
   datasets: [HeadcountDataset],
@@ -61,5 +62,5 @@ export const createHotHrAppStack = (artifactObjects: readonly string[]): ObjectS
   capabilities: HrCapabilities,
   positions: HrPositions,
   permissions: [HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet, HrSpecialistSet],
-  translations: [BaseTranslations, SettingTranslations, withFlowStepEnglish(BaseFlowStepTranslations, baseFlows)],
+  translations: [BaseTranslations, SettingTranslations, withFlowStepEnglish(BaseFlowStepTranslations, baseFlows), withFlowStepEnglish(dateFlowStepTranslations(dateFlows), dateFlows)],
 }, { artifactObjects });

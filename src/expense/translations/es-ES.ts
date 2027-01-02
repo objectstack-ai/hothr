@@ -609,7 +609,6 @@ export const esES: TranslationData = {
         nav_expense_reports_to_pay: { label: 'Informes de gastos' },
         nav_travel_requests: { label: 'Solicitudes de viaje' },
         nav_expense_standards: { label: 'Normas de gastos' },
-        nav_settings: { label: 'Ajustes de Recursos Humanos' },
       },
     },
   },
