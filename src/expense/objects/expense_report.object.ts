@@ -149,7 +149,10 @@ export const ExpenseReport = ObjectSchema.create({
         { field: 'owner_id', operator: 'eq', value: '{current_user_id}' },
         { field: 'status', operator: 'in', value: ['approved', 'closed'] },
       ],
-      lookupColumns: ['name', 'destination', 'start_date', 'end_date', 'status'],
+      // A line of the list shows the title and the two columns after it: the status tells
+      // an open trip from a closed one, the date one trip from another (#83).
+      // PLATFORM-GAP objectstack-ai/objectstack#48156: the order of the list cannot be set.
+      lookupColumns: ['name', 'status', 'start_date', 'end_date', 'destination'],
       // A request is filed and approved on its own page first; the picker
       // offers no "Create new".
       allowCreate: false,
