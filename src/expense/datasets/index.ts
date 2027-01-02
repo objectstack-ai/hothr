@@ -30,7 +30,7 @@ export const ExpenseSpendDataset = defineDataset({
       type: 'lookup',
       nullLabel: { en: 'No department', 'zh-CN': '未分配部门', 'ja-JP': '部署なし', 'es-ES': 'Sin departamento' },
       synonyms: ['部门', '各部门', 'dept', 'team', 'business unit'],
-      description: 'The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.',
+      description: 'The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Only finance sees a whole department. For anybody else the amount beside a department holds only their own and what was sent to them for approval, so it is not the department\'s total; for somebody who approves nothing it is their own amount alone. A department that is missing may be one they cannot see.',
     },
     {
       name: 'person',
@@ -121,7 +121,7 @@ export const ExpensePaymentDataset = defineDataset({
       type: 'lookup',
       nullLabel: { en: 'No department', 'zh-CN': '未分配部门', 'ja-JP': '部署なし', 'es-ES': 'Sin departamento' },
       synonyms: ['部门', '各部门', 'dept', 'team', 'business unit'],
-      description: 'The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.',
+      description: 'The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Only finance sees a whole department. For anybody else the amount beside a department holds only their own and what was sent to them for approval, so it is not the department\'s total; for somebody who approves nothing it is their own amount alone. A department that is missing may be one they cannot see.',
     },
     {
       name: 'person',
