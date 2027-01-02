@@ -94,7 +94,12 @@ export const Expense = ObjectSchema.create({
       description: 'The worker who spent the money, when somebody else files it.',
     }),
 
-    expense_date: Field.date({ label: 'Date', group: 'basic', required: true }),
+    expense_date: Field.date({
+      label: 'Date',
+      group: 'basic',
+      required: true,
+      description: 'The day the money was spent, such as the day a hotel was paid in advance. Not in the future.',
+    }),
 
     category: Field.select({
       label: 'Category',
@@ -292,6 +297,29 @@ export const Expense = ObjectSchema.create({
       fields: ['amount'],
       condition: P`record.amount != null && (previous == null || record.amount != previous.amount)
         && abs(record.amount - round(record.amount * 100.0) / 100.0) > 0.00000001`,
+    },
+    // Nothing to pay back (#147), and the smallest amount is 0.01. Judged like the decimals, only when
+    // the amount is written anew, and with their tolerance: what they let through as 0 is refused here.
+    // Below 0 is the field's own `min`.
+    {
+      name: 'expense_amount_zero',
+      type: 'cross_field',
+      severity: 'error',
+      message: 'Amount cannot be 0. Enter what was paid.',
+      fields: ['amount'],
+      condition: P`record.amount != null && (previous == null || record.amount != previous.amount)
+        && record.amount >= 0.0 && record.amount <= 0.00000001`,
+    },
+    // The latest day taken is today in UTC+14, as for Paid On (`../actions/expense.actions.ts`): the
+    // server does not know the caller's day. Judged only when the date is written anew (#147).
+    {
+      name: 'expense_date_future',
+      type: 'cross_field',
+      severity: 'error',
+      message: 'Date cannot be in the future. Enter the day the money was spent, also when it was paid in advance.',
+      fields: ['expense_date'],
+      condition: P`record.expense_date != null && (previous == null || record.expense_date != previous.expense_date)
+        && date(record.expense_date) > now() + duration("14h")`,
     },
   ],
 

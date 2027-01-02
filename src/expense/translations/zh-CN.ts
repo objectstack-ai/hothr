@@ -191,7 +191,7 @@ export const zhCN: TranslationData = {
         owner_id: { label: '录入人' },
         name: { label: '描述' },
         filed_for: { label: '代谁提交', help: '由别人代交时，实际花钱的员工。' },
-        expense_date: { label: '日期' },
+        expense_date: { label: '日期', help: '花钱的日期，不能晚于今天。预付的酒店等，填写付款的那天。' },
         category: {
           label: '类别',
           options: {
@@ -265,6 +265,8 @@ export const zhCN: TranslationData = {
       _validations: {
         expense_status_progression: { message: '不允许这样更改状态。费用跟随它的报销单：草稿 → 已提交 → 已批准或已驳回；报销单撤回或退回修改时，费用回到草稿。' },
         expense_amount_decimals: { message: '金额最多两位小数。' },
+        expense_amount_zero: { message: '金额不能为 0。请填写实际支付的金额。' },
+        expense_date_future: { message: '日期不能晚于今天。请填写实际花钱的日期，预付的也填付款的那天。' },
       },
       _actions: {
         submit_for_reimbursement: { label: '提交报销', successMessage: '已提交报销，可以在「我的报销单」中查看进度。', outcomeMessages: submitOutcomes, refusals: submitRefusals },
