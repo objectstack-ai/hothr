@@ -197,6 +197,17 @@ describe('sent, decided and sent again', { timeout: 30_000 }, () => {
       expect(await says(traveler, other), 'a report of another trip').toBeNull();
     });
 
+    it('a draft that was not told, as its trip was cancelled before the update, says it once it is sent', async () => {
+      const trip = await approvedTrip(1000);
+      const id = await sent([100], trip);
+      await decide(traveler, id, 'recall');
+      await cancel(trip);
+      await systemUpdate(verify, 'hr_expense_report', { id, request_cancelled: null });
+      await press(traveler, 'hr_expense_report', 'submit_expense_report', id);
+      expect((await asked(manager, id)).payload.request_cancelled).toBe(true);
+      expect(await says(manager, id)).toBe(true);
+    });
+
     it('a trip that is closed, and a report with no trip, say nothing', async () => {
       const trip = await approvedTrip(1000);
       const ids = [await sent([100], trip), await sent([100])];
