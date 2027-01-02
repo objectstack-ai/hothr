@@ -1,7 +1,7 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { F } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 
 /** The days of the requests in one status, added up by the platform. */
 const sumOf = (status: string, label: string) => Field.summary({
@@ -34,7 +34,8 @@ export const LeaveBalance = ObjectSchema.create({
   highlightFields: ['employee', 'leave_type', 'starts_on', 'granted', 'taken', 'waiting', 'remaining'],
   fields: {
     // The user named by the employee's Account, written by the hook.
-    owner_id: Field.lookup('sys_user', { label: 'Owner', system: true, readonly: false, required: false, hidden: true }),
+    // On no form and no record page, but not `hidden`: the chip above *My ...* lists would then read `owner_id` and the id of the person (#172).
+    owner_id: Field.lookup('sys_user', { label: 'Owner', system: true, readonly: false, required: false, visibleWhen: P`false` }),
     name: Field.text({ label: 'Title', readonly: true, maxLength: 320 }),
     employee: Field.lookup('hr_employee', { label: 'Employee', required: true, deleteBehavior: 'restrict', referenceNameVisible: true }),
     leave_type: Field.lookup('hr_leave_type', {

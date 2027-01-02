@@ -110,6 +110,8 @@ describe('leave, in the order of the worked example', () => {
     expect(await both()).toEqual([13, 4.5]);
     expect(await patch(P.dana!, 'hr_leave_balance', id, { carried: 5 })).toBe(200);
     expect(await both()).toEqual([15, 2.5]);
+    const three = await ask(P.mark!, { leave_type: T.annual, start_date: '2027-08-02', end_date: '2027-08-04' });
+    expect(await send(P.mark!, three), 'the next year took the days over').toMatch(/^409 Not enough days of .+: this takes 3, and 2.5 remain until 2027-12-31/);
     expect(await patch(P.dana!, 'hr_leave_balance', id, { carried: 8 })).toMatch(/^409 Days that remain in the balance until [\d-]+: 7.5\./);
   });
 
