@@ -35,6 +35,7 @@ const checklistTaskRules: Hook = {
         fixed: { message: 'A task stays with its checklist.' },
         another: { message: 'This person has another checklist of this kind that is not finished. Finish or cancel it first.' },
         switched_off: { message: 'The account of this person is switched off. Choose somebody else.' },
+        deleted: { message: 'This checklist was deleted. Restore it first.' },
       },
     },
   },
@@ -61,11 +62,14 @@ const checklistTaskRules: Hook = {
     const L = api.object('hr_checklist');
     const known = id ? await L.findOne({ where: { id }, fields: ['id', 'employee'] }) : null;
     // The platform says that the field is empty, or that there is no such list. A list that is restored with its tasks is not there yet.
+    if (!known && event === 'beforeRestore' && ctx.dispatch?.mode === 'record') throw refuse('This checklist was deleted. Restore it first.', 'deleted');
     if (!known) return;
-    const held = { where: { id: idOf(known.employee) }, fields: ['id', 'name', 'organization_id'], top: 1, lockRows: true };
+    const held = { where: { id: idOf(known.employee) }, fields: ['id', 'name', 'organization_id', 'hire_date', 'planned_last_day', 'last_day', 'status'], top: 1, lockRows: true };
     const [employee] = await api.object('hr_employee').find(held);
     const row = { where: { id }, top: 1, lockRows: true };
     const [list] = await L.find(row);
+    // It was there a moment ago: somebody deleted it while this waited. A task never stays behind without its list.
+    if ((!list || !employee) && (fresh || event === 'beforeRestore')) throw refuse('This checklist was deleted. Restore it first.', 'deleted');
     if (!list || !employee || event === 'beforeDelete') return;
     // A list that was completed is under way again, and only one of a kind is.
     const alone = async (): Promise<void> => {
@@ -111,7 +115,9 @@ const checklistTaskRules: Hook = {
     if (status === 'open' && (fresh || was !== 'open')) {
       await alone();
       input.employee_name = employee.name;
-      input.day = day(list.day);
+      // A completed list did not follow the employee. With a new task it does again (`checklist_task_completes`).
+      const now = day(list.kind === 'joining' ? employee.hire_date : employee.status === 'left' ? employee.last_day : employee.planned_last_day);
+      input.day = (fresh && list.status === 'completed' && now) || day(list.day);
     }
 
     if (fresh || 'assigned_to' in input || 'owner_id' in input) {
@@ -138,6 +144,9 @@ const checklistTaskRules: Hook = {
  *
  * **A restored task fits the list of today**: its days, the name, and whoever has it. One that comes back alone to a list
  * that is started is told to its person, like one that is given.
+ *
+ * A completed list does not follow the employee's day. A task that is added or restored takes it to the day of now, or the
+ * night would move that task once more, and tell its person again. (One that is opened again moves at night, and is told then.)
  */
 const checklistTaskCompletes: Hook = {
   name: 'checklist_task_completes',
@@ -163,16 +172,18 @@ const checklistTaskCompletes: Hook = {
     const row = { where: { id: idOf(task?.checklist) }, top: 1, lockRows: true };
     const [list] = task?.checklist ? await api.object('hr_checklist').find(row) : [];
     if (!task || !list) return;
+    const day = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value ?? '')).trim().slice(0, 10);
+    const employee = event === 'afterInsert' || event === 'afterRestore' ? await api.object('hr_employee').findOne({ where: { id: idOf(list.employee) }, fields: ['id', 'name', 'hire_date', 'planned_last_day', 'last_day', 'status'] }) : null;
+    const now = employee && list.status === 'completed' ? day(list.kind === 'joining' ? employee.hire_date : employee.status === 'left' ? employee.last_day : employee.planned_last_day) : '';
+    const today = now || day(list.day);
     if (event === 'afterRestore') {
       const me = idOf(ctx.user?.id);
       const data: Record<string, unknown> = {};
       let holder = idOf(task.assigned_to);
       if (task.status === 'open' && list.status === 'cancelled') Object.assign(data, { status: 'not_needed', at_cancel: 'finished' });
       else if (task.status === 'open') {
-        const day = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value ?? '')).trim().slice(0, 10);
-        const employee = await api.object('hr_employee').findOne({ where: { id: idOf(list.employee) }, fields: ['id', 'name'] });
-        const shift = Date.parse(day(list.day)) - Date.parse(day(task.day));
-        if (shift) Object.assign(data, { day: day(list.day), due_on: new Date(Date.parse(day(task.due_on)) + shift).toISOString().slice(0, 10) });
+        const shift = Date.parse(today) - Date.parse(day(task.day));
+        if (shift) Object.assign(data, { day: today, due_on: new Date(Date.parse(day(task.due_on)) + shift).toISOString().slice(0, 10) });
         if (employee) data.employee_name = employee.name;
         // With its list it comes back as it was, and nobody is told.
         if (list.started_at && ctx.dispatch?.mode === 'record') {
@@ -190,7 +201,7 @@ const checklistTaskCompletes: Hook = {
     if (!['under_way', 'completed'].includes(String(list.status))) return;
     const open = await T.count({ where: { checklist: list.id, status: 'open' } });
     const status = open ? 'under_way' : 'completed';
-    if (status !== list.status) await api.object('hr_checklist').update({ id: String(list.id), status }, { where: { id: String(list.id) } });
+    if (status !== list.status) await api.object('hr_checklist').update({ id: String(list.id), status, ...(open && now ? { day: now } : {}) }, { where: { id: String(list.id) } });
   },
 };
 

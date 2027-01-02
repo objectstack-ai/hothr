@@ -181,6 +181,33 @@ test('a list is deleted in the moment in which one of its tasks is done: nobody 
   }
 });
 
+test('a task is restored or added in the moment in which its list is deleted: it never stays behind without its list', async () => {
+  for (const what of ['restore', 'add'] as const) for (const first of ['delete', 'task'] as const) {
+    const { of, list, tasks: [one] } = await started();
+    const entry = binOf(await hr.user.call('DELETE', `/data/hr_checklist_task/${one}`));
+    const writes = [
+      () => hr.user.call('DELETE', `/data/hr_checklist/${list}`),
+      () => what === 'add' ? add(list) : hr2.user.call('POST', `/data/hr_checklist_task/recycle-bin/${entry}/restore`, {}),
+    ] as const;
+    const answers = await (first === 'delete' ? inOrder(of, ...writes) : inOrder(of, writes[1], writes[0]));
+    const hint = `${what}, ${first} first: ${JSON.stringify(answers)}`;
+    expect(answers.map((a) => a.ok), hint).toEqual(first === 'delete' ? [true, false] : [true, true]);
+    if (first === 'delete') expect(answers[1].status, hint).toBe(409);
+    expect(await tasks(list), hint).toEqual([]);
+  }
+  for (let i = 0; i < 12; i += 1) {
+    const { list, tasks: [one] } = await started();
+    const entry = binOf(await hr.user.call('DELETE', `/data/hr_checklist_task/${one}`));
+    const answers = [hr.user.call('DELETE', `/data/hr_checklist/${list}`)];
+    await new Promise((done) => setTimeout(done, i % 6 * 3));
+    answers.push(hr2.user.call('POST', `/data/hr_checklist_task/recycle-bin/${entry}/restore`, {}));
+    const [deleted, restored] = await Promise.all(answers) as [Answer, Answer];
+    expect(deleted.ok, JSON.stringify(deleted)).toBe(true);
+    expect(restored.ok || [400, 409].includes(restored.status), JSON.stringify(restored)).toBe(true);
+    expect(await tasks(list), `gap ${i % 6 * 3} ms`).toEqual([]);
+  }
+});
+
 test('a deleted list comes back in the moment in which another is made: one of them is refused', async () => {
   for (const first of ['restore', 'make'] as const) {
     const { of, list } = await prepared();

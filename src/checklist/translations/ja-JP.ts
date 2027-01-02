@@ -36,6 +36,7 @@ export const jaJP: TranslationData = {
             fixed: { message: 'タスクを別のチェックリストに移すことはできません。' },
             another: { message: 'この人には、同じ種類の終わっていないチェックリストがあります。先に完了するか取り消してください。' },
             switched_off: { message: 'この人のアカウントは停止されています。別の人を選んでください。' },
+            deleted: { message: 'このチェックリストは削除されました。先に復元してください。' },
           },
         },
       },

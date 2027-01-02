@@ -141,7 +141,7 @@ Preparing ──Start──▶ Under Way ◀──▶ Completed
 - **Somebody with tasks leaves**, on whosever list: when they become *Left*, HR gets a notice with the number of their open tasks and assigns them to others.
 - A task added to a list under way is told to its person at once. So is one that is given to somebody else; the former person no longer reads it.
 - **Somebody else becomes HR, or the manager:** tasks stay with the person they were given to, until HR gives them to another.
-- Should a change not reach a list, the nightly run compares every unfinished list with its employee.
+- Should a change not reach a list, the nightly run compares every list under way with its employee. One that is still being prepared is left alone, and *Start* corrects it: the log of runs, which others read, would count it. A completed list does not follow the day; a task that is added to it or restored takes it to the day of now.
 - Cancelled is the end: HR makes a new list. HR may delete a list, tasks included; so its data goes when it should.
 
 **Reminders**, one per person and day, however many tasks: in the run on the day before a task is due, and for one that is late every seven days. HR has the view *Late Tasks*.

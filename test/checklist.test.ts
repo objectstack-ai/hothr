@@ -147,6 +147,18 @@ describe('under way', () => {
     expect((await taskOf(id, 'Agree')).assigned_to).toBe(P.boss!.id);
   });
 
+  it('whoever prepared the list was switched off: a new task without a person is with who adds it', async () => {
+    await person('hr_off', ['hr_employee', 'hr_specialist']);
+    await leaver('Unnamed');
+    const id = await prepare('Unnamed', 'leaving', 'hr_off');
+    await start(id);
+    await ok('dana', 'POST', '/data/hr_checklist_task', { checklist: id, what: 'While on', due_on: plus(1) });
+    expect((await taskOf(id, 'While on')).assigned_to).toBe(P.hr_off!.id);
+    await ban('hr_off', true);
+    await ok('dana', 'POST', '/data/hr_checklist_task', { checklist: id, what: 'Once off', due_on: plus(1) });
+    expect(await taskOf(id, 'Once off')).toMatchObject({ assigned_to: P.dana!.id, owner_id: P.dana!.id, given_key: null });
+  });
+
   it('whoever prepared the list was switched off at Start: the own task of the employee waits with who started it, and passes', async () => {
     await person('hr_gone', ['hr_employee', 'hr_specialist']);
     await joiner('Waiting');
@@ -422,6 +434,34 @@ describe('the work of a person, and what is deleted', () => {
     const all = await ok('dana', 'DELETE', `/data/hr_checklist/${id}`);
     expect(await restore('hr_checklist', all)).toBe('200');
     expect(await told('Heard')).toEqual([]);
+  });
+
+  it('the day moved after the list was completed: a task that is brought back or added has the day of now, and is told once', async () => {
+    const id = await startedLeaving('Stale');
+    const his = await taskOf(id, 'Return');
+    const gone = await ok('dana', 'DELETE', `/data/hr_checklist_task/${his.id}`);
+    for (const t of await tasks(id)) await mark('dana', t.id, 'done');
+    await change('Stale', { planned_last_day: plus(27) });
+    expect(await list(id)).toMatchObject({ status: 'completed' });
+    expect(date((await list(id)).day), 'a completed list does not follow').toBe(plus(20));
+    await told('Stale');
+    expect(await restore('hr_checklist_task', gone)).toBe('200');
+    expect(await told('Stale')).toEqual(['boss: You have a new task for Stale']);
+    expect(date((await list(id)).day)).toBe(plus(27));
+    const back = await taskOf(id, 'Return');
+    expect([date(back.day), date(back.due_on)]).toEqual([plus(27), plus(7, date(his.due_on)!)]);
+    await run('checklist_nightly');
+    expect(await told('Stale')).toEqual([]);
+    expect(date((await taskOf(id, 'Return')).due_on)).toBe(date(back.due_on));
+    // The same for one that HR adds: its day is what HR wrote.
+    await mark('dana', his.id, 'done');
+    await change('Stale', { planned_last_day: plus(30) });
+    await ok('dana', 'POST', '/data/hr_checklist_task', { checklist: id, what: 'Added', due_on: plus(25), assigned_to: P.peer!.id });
+    expect(await told('Stale')).toEqual(['peer: You have a new task for Stale']);
+    await run('checklist_nightly');
+    expect(await told('Stale')).toEqual([]);
+    const added = await taskOf(id, 'Added');
+    expect([date(added.day), date(added.due_on), date((await list(id)).day)]).toEqual([plus(30), plus(25), plus(30)]);
   });
 
   it('a task does not open a completed list again beside another that is not finished', async () => {
