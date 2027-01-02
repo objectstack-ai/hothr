@@ -210,21 +210,54 @@ describe('the words in the rows', () => {
 });
 
 describe('the words of a question', () => {
+  /** The words that two measures share on purpose: they name both, and the platform says to ask. */
+  const APPROVAL = ['pending_amount', 'pending_report_count'];
+  const UNFINISHED = ['pending_amount', 'unpaid_amount'];
+  const SHARED: Record<string, string[]> = {
+    等审批: APPROVAL, 等待审批: APPROVAL, 待审批: APPROVAL, 审批中: APPROVAL, 'waiting for approval': APPROVAL, 'awaiting approval': APPROVAL,
+    'pending approval': APPROVAL, 承認待ち: APPROVAL, 'pendientes de aprobación': APPROVAL,
+    待处理: UNFINISHED, 未处理: UNFINISHED, pending: UNFINISHED, open: UNFINISHED,
+  };
   const found = (answer: Rec) => (answer.datasets as Rec[]).flatMap((d) => (d.matches ?? []).map((m: Rec) => String(m.member).replace(/^measures\./, '')));
   const catalogue = async (headers: Record<string, string>) =>
     ((await ask('zheng', 'list_datasets', {}, headers)).datasets as Rec[]).filter((d) => d.name === SPEND || d.name === PAYMENT).flatMap((d) => d.measures as Rec[]);
 
-  it('each label and further word finds exactly its own measure', async () => {
+  it('each label and further word finds exactly its own measure, or the two that share it', async () => {
     const wrong: unknown[] = [];
     for (const headers of [{}, { 'Accept-Language': 'zh-CN' }] as Record<string, string>[]) {
       const measures = await catalogue(headers);
       expect(measures.map((m) => m.name).sort()).toEqual(Object.keys(MEASURES).sort());
       await Promise.all(measures.flatMap((m) => [m.label, ...m.synonyms].map(async (term: string) => {
         const answer = await ask('zheng', 'list_datasets', { terms: [term] }, headers);
-        if (answer.nextStep?.decision !== 'one_measure' || found(answer).join() !== m.name) wrong.push([term, m.name, answer.nextStep?.decision, found(answer)]);
+        const [decision, expected] = SHARED[term] ? ['several_measures', SHARED[term]] : ['one_measure', [m.name]];
+        if (answer.nextStep?.decision !== decision || found(answer).sort().join() !== expected.join()) wrong.push([term, m.name, answer.nextStep?.decision, found(answer)]);
       })));
     }
     expect(wrong).toEqual([]);
+  });
+
+  it.each(Object.entries(SHARED))('%s names %j, in every language of the reader', async (term, expected) => {
+    for (const headers of [{}, { 'Accept-Language': 'zh-CN' }] as Record<string, string>[]) {
+      const answer = await ask('zheng', 'list_datasets', { terms: [term] }, headers);
+      expect([answer.nextStep?.decision, found(answer).sort()]).toEqual(['several_measures', expected]);
+    }
+  });
+
+  it.each([
+    ['报销款', ['Reimbursement Amount', 'Amount Owed to Employees', 'Amount Paid Back', 'Amount Owed to Me']],
+    ['欠我多少报销款', ['Reimbursement Amount', 'Amount Owed to Me']],
+  ])('%s names no measure and offers %j', async (term, offered) => {
+    const answer = await ask('zheng', 'list_datasets', { terms: [term] });
+    expect([answer.nextStep.decision, found(answer)]).toEqual(['candidates_only', []]);
+    const readings = String(answer.nextStep.note).split('possible readings: ')[1]!.split('. ')[0]!;
+    expect(readings.replace(/ \(dataset: [^)]*\)/g, '').split('; ').sort()).toEqual([...offered].sort());
+  });
+
+  it.each(['待处理的报销', '未处理的报销', 'pending reimbursements', 'open expenses'])('%s, which says no step, offers what waits for approval and for payment', async (term) => {
+    const { decision, note } = (await ask('zheng', 'list_datasets', { terms: [term] })).nextStep;
+    expect(decision).toBe('candidates_only');
+    expect(note).toContain('Expenses Waiting for Approval');
+    expect(note).toContain('Amount Owed to Employees');
   });
 
   it.each(['ja-JP', 'es-ES'])('each label in %s finds exactly its own measure', async (language) => {

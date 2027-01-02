@@ -411,8 +411,9 @@ export const en: TranslationData = {
       label: 'Expenses',
       description: 'What was spent for the company, by the day it was spent. Finance sees everybody. Anybody else sees their own and the reports that wait or waited for their approval, so for them a department may be incomplete.',
       dimensions: {
-        department: { label: 'Department', description: 'The department the person belongs to today, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.' },
-        person: { label: 'Person', description: 'Who spent the money and submitted the report. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.' },
+        department: { label: 'Department', description: 'The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Only finance sees a whole department. For anybody else the amount beside a department holds only their own and what was sent to them for approval, so it is not the department\'s total; for somebody who approves nothing it is their own amount alone. A department that is missing may be one they cannot see.' },
+        person: { label: 'Person', description: 'Who recorded the expense and submitted the report. For a worker without an account this is the person who files for them, not the worker; split by Filed For to tell them apart. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.' },
+        filed_for: { label: 'Filed For', description: 'The worker without an account whose money it was. Empty when the person recorded their own.' },
         category: { label: 'Category', description: 'Transport (tickets and local travel), lodging, meals, equipment or other.' },
         paid_by: { label: 'Paid By', description: 'The employee, who is paid back, or the company.' },
         expense_date: { label: 'Date', description: 'The day the money was spent.' },
@@ -427,8 +428,9 @@ export const en: TranslationData = {
       label: 'Reimbursements',
       description: 'What employees paid themselves and get back: approved, still owed and paid back. Finance sees everybody. Anybody else sees their own and the reports that wait or waited for their approval, so for them a department may be incomplete.',
       dimensions: {
-        department: { label: 'Department', description: 'The department the person belongs to today, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.' },
-        person: { label: 'Person', description: 'Who spent the money and submitted the report. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.' },
+        department: { label: 'Department', description: 'The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Only finance sees a whole department. For anybody else the amount beside a department holds only their own and what was sent to them for approval, so it is not the department\'s total; for somebody who approves nothing it is their own amount alone. A department that is missing may be one they cannot see.' },
+        person: { label: 'Person', description: 'Who recorded the expense and submitted the report. For a worker without an account this is the person who files for them, not the worker; split by Filed For to tell them apart. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.' },
+        filed_for: { label: 'Filed For', description: 'The worker without an account whose money it was. Empty when the person recorded their own.' },
         submitted_date: { label: 'Submitted On', description: 'When the report was last submitted.' },
         approved_date: { label: 'Approved On', description: 'When the last approval was given.' },
         payment_date: { label: 'Paid On', description: 'The payment date that finance recorded.' },

@@ -261,7 +261,7 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
       trip_for_worker: { message: 'Expense {{name}} is for {{worker}}. A trip takes only your own expenses.' },
       request_unavailable: { message: 'The travel request chosen is not yours, or no longer exists.' },
       request_cancelled: { message: 'Travel request {{request}} is cancelled, so it takes no new expense report.' },
-      request_not_approved: { message: 'Travel request {{request}} is not approved yet. Only an approved travel request can be reported against.' },
+      request_not_approved: { message: 'Travel request {{request}} is not approved yet. Only an approved or closed travel request can be reported against.' },
       not_yours_one: { message: '1 selected expense is not yours, or no longer exists.' },
       not_yours_many: { message: '{{count}} selected expenses are not yours, or no longer exist.' },
     },

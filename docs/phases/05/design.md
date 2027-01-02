@@ -73,7 +73,7 @@ writes the Japanese and Spanish ones, which say the same.
 - Counts: sum of `amount`, where `status` submitted
 - EN: Expenses on submitted reports that are not decided yet, whoever paid.
 - ZH: 已提交、还没批完的报销单上的费用合计，不论谁付。
-- Words: 审批中金额, 在审金额, pending amount, amount in approval
+- Words: 审批中金额, 在审金额, pending amount, amount in approval, 等审批, 等待审批, 待审批, 审批中, waiting for approval, awaiting approval, pending approval, 承認待ち, pendientes de aprobación, 待处理, 未处理, pending, open
 
 A paid report leaves its expenses Approved, so paid and unpaid are both in.
 
@@ -96,7 +96,7 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 - Counts: sum of `reimbursable_amount`, where `status` approved
 - EN: What the company owes employees now: what they paid themselves on approved reports that are not marked paid. It holds everybody whose reports the reader may see; what is owed to the reader alone is Amount Owed to Me.
 - ZH: 公司现在还欠员工的钱：已批准、还没标记付款的报销单上，员工自己垫付的部分。包含提问者能看到的所有人；只算本人的是「欠我的报销款」。
-- Words: 未付款金额, 没付的报销款, 未付报销款, 应付报销款, 欠员工的报销款, 欠员工, owed to employees, owe employees, unpaid reimbursements, outstanding reimbursements
+- Words: 未付款金额, 没付的报销款, 未付报销款, 应付报销款, 欠员工的报销款, 欠员工, owed to employees, owe employees, unpaid reimbursements, outstanding reimbursements, 待处理, 未处理, pending, open
 
 **`paid_amount` · Amount Paid Back · 已付款金额**
 
@@ -117,28 +117,29 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 - Counts: number of reports, where `status` submitted
 - EN: Submitted reports that are not decided yet.
 - ZH: 已提交、还没批完的报销单张数。
-- Words: 待审批的报销单, 审批中的报销单, 等审批的报销单, pending reports
+- Words: 待审批的报销单, 审批中的报销单, 等审批的报销单, pending reports, 等审批, 等待审批, 待审批, 审批中, waiting for approval, awaiting approval, pending approval, 承認待ち, pendientes de aprobación, 等待审批的报销单, reports awaiting approval
 
 **`my_reimbursement_amount` · My Reimbursements · 我的报销金额**
 
-- Counts: sum of `reimbursable_amount`, where `owner_id` {current_user_id}, `status` approved or paid
+- Counts: sum of `reimbursable_amount`, where `owner_id` {current_user_id}, `filed_for` empty, `status` approved or paid
 - EN: The reimbursement amount of the person who asks, and of nobody else: what they paid themselves on their own approved reports, by the day of approval, paid back or not.
 - ZH: 提问者本人的报销金额，不含别人的：本人已批准的报销单上自己垫付的合计，按批准日期统计，不论是否已付。
 - Words: 我的报销, 我报销的, 我垫付的, my reimbursement amount, my reimbursements
 
 **`my_unpaid_amount` · Amount Owed to Me · 欠我的报销款**
 
-- Counts: sum of `reimbursable_amount`, where `owner_id` {current_user_id}, `status` approved
+- Counts: sum of `reimbursable_amount`, where `owner_id` {current_user_id}, `filed_for` empty, `status` approved
 - EN: What the company owes the person who asks, and nobody else: what they paid themselves on their own approved reports that are not marked paid.
 - ZH: 公司现在还欠提问者本人的钱，不含别人的：本人已批准、还没标记付款的报销单上自己垫付的部分。
-- Words: 没拿到的报销款, 没到账的报销款, 我没拿到的报销款, 我的待付款金额, owed to me, owe me, my unpaid reimbursements
+- Words: 没拿到的报销款, 没到账的报销款, 我没拿到的报销款, 我的待付款金额, owed to me, owe me, my unpaid reimbursements, 欠我, 没到账
 
 ### The splits
 
 | Split | Words | EN and ZH description |
 | --- | --- | --- |
-| `department` Department · 部门 | 各部门, dept, team, business unit | The department the person belongs to today, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.<br>员工当前所在的部门，不含下级部门。调过部门的人，以前的费用也算在现在的部门。财务以外的人看不到某个部门，不代表它没有费用。 |
-| `person` Person · 人员 | 报销人, 员工, 谁, employee, spent by, submitted by | Who spent the money and submitted the report. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.<br>花钱并提交报销单的人。负责审批的人也看得到交给自己审批的人，属于本人的只有自己名字那一行。 |
+| `department` Department · 部门 | 各部门, dept, team, business unit | The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Only finance sees a whole department. For anybody else the amount beside a department holds only their own and what was sent to them for approval, so it is not the department's total; for somebody who approves nothing it is their own amount alone. A department that is missing may be one they cannot see.<br>录入这笔费用的人当前所在的部门，不是被代交员工的部门，不含下级部门。调过部门的人，以前的费用也算在现在的部门。只有财务看到的是整个部门。其他人看到的部门数字只含本人的和交给自己审批的，不是部门合计；不负责审批的人，看到的只是本人自己的金额。没出现的部门可能只是看不到，不代表没有费用。 |
+| `person` Person · 人员 | 报销人, 员工, 谁, employee, submitted by | Who recorded the expense and submitted the report. For a worker without an account this is the person who files for them, not the worker; split by Filed For to tell them apart. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.<br>录入费用并提交报销单的人。员工没有账号时，这里是替他们代交的人，不是员工本人；按「代谁提交」拆分就能分清。负责审批的人也看得到交给自己审批的人，属于本人的只有自己名字那一行。 |
+| `filed_for` Filed For · 代谁提交 | 代报销, 代交, worker, on behalf of | The worker without an account whose money it was. Empty when the person recorded their own.<br>没有账号、实际花钱的员工。为空表示录入的是本人的费用。 |
 | `category` Category · 类别 | 费用类别, 费用类型, expense type | Transport (tickets and local travel), lodging, meals, equipment or other.<br>交通（车票、机票、市内交通）、住宿、餐饮、设备或其他。 |
 | `paid_by` Paid By · 付款方 | 谁付的, who paid | The employee, who is paid back, or the company.<br>员工垫付（要还给员工）或公司直接付。 |
 | `expense_date` Date · 日期 | 费用日期, 发生日期, spent on | The day the money was spent.<br>花钱的日期。 |
@@ -149,6 +150,10 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 The stored values of the category stay as they are. The label for no department is written for each language in the dataset itself, because the translation files
 cannot hold it. Within one dataset no word may belong to two members; the platform refuses it.
 
+**Words that two measures share on purpose.** "Waits for approval" says neither how many nor how much, so its words belong to the count and to the amount (#113). They are
+in two datasets, and the platform then says to ask which is meant. "Not finished" does not say which step is missing,
+so its words belong to what waits for approval and to what waits for payment (#114).
+
 ### The department
 
 A person's department is their primary business unit on the platform (`owner_id` → `primary_business_unit_id`). HotHR keeps no copy.
@@ -156,6 +161,8 @@ A person's department is their primary business unit on the platform (`owner_id`
 - **It is today's department.** Somebody who moves takes their old expenses along. The platform was decided the same way for who a record belongs to
   ([objectstack#45641](https://github.com/objectstack-ai/objectstack/issues/45641)). So a closed month can change when people move.
 - **Each department is counted by itself.** What a department below it spent is not added.
+- **A worker without an account counts where their filer is** (#102). The expense belongs to whoever recorded it, so their department has it, and the split Filed For tells
+  the worker's money apart. Counting it in the worker's own department would need that department stored on the expense: the platform takes no expression as a split.
 - **Somebody in no department** is shown as No department · 未分配部门, and never left out.
 
 ## Who gets what
@@ -302,7 +309,7 @@ only where the table names it. Whether 研发部 0 is mentioned never matters.
 
 1. *Numbers.* The demo company is set up in the test, and every cell of "Expected numbers" is asked through the MCP door as that person, on SQLite.
 2. *Words.* `list_datasets` is asked, without a language and with `zh-CN`, for each further word of each measure, and with each language for its own label. Each finds
-   exactly its own measure. The phrases of the questions give what this design was tried with: 待处理的报销, 被驳回的报销 and 报销预算 find no single measure and
+   exactly its own measure, and a word that two measures share finds exactly those two. The phrases of the questions give what this design was tried with: 待处理的报销, 被驳回的报销 and 报销预算 find no single measure and
    offer some, as 报销款 alone does, because it can be owed, paid or both; 预算 and 工资 find none and offer none.
 3. *The answer says who it is for.* The sums of 郑敏 carry `scope: all_records`, those of 周宁 and 林晓 `visible_to_you`. The split by department is left out of this
    test until [objectstack#47765](https://github.com/objectstack-ai/objectstack/issues/47765).
@@ -351,7 +358,8 @@ cover only the amounts they name.
 - Measures on travel requests, such as trips over their estimate, and on expense standards.
 - The total of a department for its manager, and sums that include the departments below.
 - Comparing with a budget. HotHR has none.
-- Asking in Japanese and Spanish: labels and descriptions are translated, but no further words are listed and no question is tested.
+- Asking in Japanese and Spanish: labels and descriptions are translated, and no question is tested. Of the further words only 承認待ち and pendientes de aprobación are
+  theirs; somebody who reads Japanese or Spanish has not seen them.
 
 ## The cards
 
