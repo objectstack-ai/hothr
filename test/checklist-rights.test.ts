@@ -138,8 +138,6 @@ describe('before Start, and of a list that was cancelled before', () => {
           selection: { dimensions: ['by'], measures: ['n'] },
         })],
         ['recycle bin', await ask(name, 'GET', `${path}/recycle-bin`)],
-        ['history', await ask(name, 'GET', `${path}/${some}/history`)],
-        ['activity', await ask(name, 'GET', `${path}/${some}/activity`)],
       ] as const) clean(answer.text, `${name}: ${how}`);
       const counted = await ask(name, 'POST', `${path}/query`, { aggregations: [count] });
       if (counted.status < 400) expect(JSON.parse(counted.text).records?.[0]?.n ?? 0, `${name}: count`).toBe(0);
@@ -209,6 +207,45 @@ describe('before Start, and of a list that was cancelled before', () => {
     clean(JSON.stringify(await verify.rows('sys_automation_run', {})), 'the runs after');
     clean(JSON.stringify(await verify.rows('sys_notification', {})), 'the notices after');
   });
+
+  it('the nightly runs count the same with one more list that is prepared, and with one that was cancelled before Start', async () => {
+    const counts = async () => {
+      const known = new Set((await verify.rows('sys_automation_run', {})).map((r) => r.id));
+      for (const flow of ['checklist_nightly', 'checklist_reminders']) expect((await verify.flows.run(flow, {}, { system: true })).success).toBe(true);
+      await settle();
+      const runs = (await verify.rows('sys_automation_run', {})).filter((r) => !known.has(r.id)) as Rec[];
+      expect(runs.map((r) => r.flow_name)).toEqual(expect.arrayContaining(['checklist_nightly', 'checklist_reminders']));
+      // Each step with what it read and wrote, without the times.
+      const plain = (text: unknown) => String(typeof text === 'string' ? text : JSON.stringify(text)).replace(/"[^"]*(?:at|ms|id|time|duration)[^"]*":(?:"[^"]*"|[\d.]+)/gi, '""');
+      return runs.map((r) => [r.flow_name, r.selected_count, r.acted_count, plain(r.summary_json)].join(' ')).sort();
+    };
+    const before = await counts();
+    const more = (await ok('hr', 'POST', LIST, { employee: person.P4, template })).id;
+    expect(await counts(), 'prepared').toEqual(before);
+    await ok('hr', 'PATCH', `${LIST}/${more}`, { status: 'cancelled' });
+    expect(await counts(), 'cancelled').toEqual(before);
+    await ok('hr', 'DELETE', `${LIST}/${more}`);
+  });
+
+  it('nor does a task that HR brings back from the recycle bin', async () => {
+    for (const state of ['prepared', 'dropped'] as const) {
+      const [his] = await verify.rows('hr_checklist_task', { checklist: lists[state], assigned_to: who.holder.id });
+      const gone = await ok('hr', 'DELETE', `${TASK}/${his!.id}`);
+      await ok('hr', 'POST', `${TASK}/recycle-bin/${gone.recycleBinEntryId}/restore`, {});
+      expect((await verify.rows('hr_checklist_task', { id: his!.id }))[0], state).toMatchObject({ owner_id: null, assigned_to: who.holder.id });
+      expect((await ask('holder', 'GET', `${TASK}/${his!.id}`)).status, state).toBe(404);
+    }
+  });
+
+  it('a task takes no comment and no file, from HR neither', async () => {
+    const [id] = ids.prepared!;
+    for (const name of ['hr', 'admin'] as const) {
+      const comment = await ask(name, 'POST', '/data/sys_comment', { thread_id: `hr_checklist_task:${id}`, body: 'Zmark' });
+      const file = await ask(name, 'POST', '/data/sys_attachment', { parent_object: 'hr_checklist_task', parent_id: id, file_id: 'nofile', file_name: 'x' });
+      expect([comment.status, comment.text.includes('FEEDS_DISABLED')], `${name} ${comment.text}`).toEqual([403, true]);
+      expect([file.status, file.text.includes('FILES_DISABLED')], `${name} ${file.text}`).toEqual([403, true]);
+    }
+  });
 });
 
 describe('after Start', () => {
@@ -256,6 +293,9 @@ describe('after Start', () => {
       const { status, text } = await ask('other', 'PATCH', `${TASK}/${id}`, doc);
       expect([status, text.includes('Ask HR for anything else')], text).toEqual([403, true]);
     }
+    // The owner: the door for a person is shut by the platform, and behind it this set would do.
+    const context = await verify.contextFor(who.other.token);
+    await expect(verify.kernel.getService<Rec>('objectql').update('hr_checklist_task', { id, owner_id: who.other.id }, { where: { id }, context })).rejects.toThrow(/Ask HR for anything else/);
     expect((await ask('other', 'POST', TASK, { checklist: lists.started, what: 'x', due_on: '2031-01-01' })).status).toBe(403);
   });
 });

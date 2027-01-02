@@ -21,7 +21,7 @@ import type { HookApi } from '../../base/objects/_hook-api';
 const checklistRules: Hook = {
   name: 'checklist_rules',
   object: 'hr_checklist',
-  events: ['beforeInsert', 'beforeUpdate', 'beforeRestore'],
+  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete', 'beforeRestore'],
   priority: 100,
   runAs: 'system',
   refusals: {
@@ -75,10 +75,16 @@ const checklistRules: Hook = {
     }
 
     // The counts of the tasks, and Under Way or Completed, which the hook of a task has judged.
-    if (!fresh && !person && !('follow_by' in input)) return;
+    if (event === 'beforeUpdate' && !person && !('follow_by' in input)) return;
 
     const held = { where: { id: idOf(previous.employee) || idOf(input.employee) }, fields: ['id', 'name', 'user', 'manager', 'hire_date', 'planned_last_day', 'last_day', 'status'], top: 1, lockRows: true };
     const [employee] = await api.object('hr_employee').find(held);
+    if (event === 'beforeDelete') {
+      // Only held, before the tasks go with it: somebody may finish one in this moment.
+      const going = { where: { id: idOf(previous.id) }, fields: ['id'], top: 1, lockRows: true };
+      await L.find(going);
+      return;
+    }
     // The platform says that the field is empty, or that there is no such record.
     if (!employee) return;
     const dayOf = (kind: unknown): string => day(kind === 'joining' ? employee.hire_date : employee.status === 'left' ? employee.last_day : employee.planned_last_day);
@@ -152,13 +158,15 @@ const checklistRules: Hook = {
     const name = String(employee.name);
     const renamed = !String(stored.name).startsWith(`${name} · `);
 
+    // Where the employee's own task waits for the account: with whoever prepared the list, or, when that account was off, with who started it.
+    const waits = [idOf(stored.prepared_by), ...(on.has(idOf(stored.prepared_by)) ? [] : [idOf(stored.started_by)])].filter(Boolean);
     const changes: { where: Record<string, unknown>; data: Record<string, unknown> }[] = [];
     for (const task of open) {
       const data: Record<string, unknown> = {};
       const had = idOf(task.assigned_to);
-      // The employee's own task, which whoever prepared the list holds until there is an account; a task whose
-      // person was deleted; and at the start, one whose person was switched off since.
-      const passes = task.who === 'employee' && account && account !== had && had === idOf(stored.prepared_by) && on.has(account);
+      // The employee's own task, once there is an account; a task whose person was deleted; and at the start,
+      // one whose person was switched off since.
+      const passes = task.who === 'employee' && account && account !== had && waits.includes(had) && on.has(account);
       const holder = passes ? account : !had || (starting && !on.has(had)) ? preparer : had;
       if (holder !== had) data.assigned_to = holder || null;
       if (holder !== had || starting) data.owner_id = started ? holder || null : null;

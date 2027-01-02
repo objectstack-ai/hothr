@@ -115,12 +115,17 @@ describe('a run that failed', () => {
     expect(await told('new task for Later')).toEqual(['later: You have a new task for Later']);
   });
 
-  it('a list that is being prepared is corrected in silence; one that fits is not touched by what was done', async () => {
+  it('a list that is being prepared is left alone, and Start corrects it; one that fits is not touched by what was done', async () => {
     const id = await leaving('Hushed');
+    const [first] = await tasks(id);
+    const before45 = date((await list(id)).day);
     await failing('hr_checklist', 'beforeUpdate', follows, async () => { await change('Hushed', { planned_last_day: plus(45) }); await settle(); });
     await night();
+    expect(date((await list(id)).day)).toBe(before45);
+    await start(id);
     expect(date((await list(id)).day)).toBe(plus(45));
-    expect(await told('Hushed')).toEqual([]);
+    expect(date((await tasks(id))[0]!.due_on)).toBe(plus(5, date(first!.due_on)!));
+    expect(await told('Hushed')).toEqual(['boss: You have tasks for Hushed']);
     const trail = async () => (await verify.rows('sys_activity', { record_id: id })).length + (await verify.rows('sys_audit_log', { record_id: id })).length;
     const before = await trail();
     await night(plus(1));
@@ -129,12 +134,13 @@ describe('a run that failed', () => {
   });
 });
 
-it('the day was emptied and the list does not know it yet: Start says so, and the night cancels it', async () => {
+it('the day was emptied and the list does not know it yet: Start says so, and the night leaves it to HR', async () => {
   const id = await leaving('Emptied');
   await failing('hr_checklist', 'beforeUpdate', follows, async () => { await change('Emptied', { planned_last_day: null }); await settle(); });
   expect(await press('dana', id, 'under_way')).toMatch(/^409 There is no last day yet/);
   await night();
-  expect((await list(id)).status).toBe('cancelled');
+  expect((await list(id)).status).toBe('preparing');
+  expect(await press('dana', id, 'cancelled')).toBe('200');
   expect(await told('Emptied')).toEqual([]);
 });
 

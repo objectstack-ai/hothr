@@ -35,6 +35,7 @@ export const zhCN: TranslationData = {
             born_open: { message: '新任务的状态是「未完成」。' },
             fixed: { message: '任务不能移到别的清单。' },
             another: { message: '此人还有一份同类清单没有结束。请先完成或取消它。' },
+            switched_off: { message: '此人的账号已停用。请另选一人。' },
           },
         },
       },

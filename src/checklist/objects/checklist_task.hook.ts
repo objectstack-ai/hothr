@@ -13,12 +13,14 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *   task no longer. Before, it has none (`./checklist_task.object.ts`).
  * - The employee is held first, then the list, as in `./checklist.hook.ts`: the last two tasks that are done in one
  *   moment, or a task that is added in it, are judged one after the other.
+ * - A task that comes back from the recycle bin is judged like one that is opened again. One that comes back with its list is
+ *   not: the list was judged (`./checklist.hook.ts`).
  * - What the list does with its tasks is written by the platform, and is right already.
  */
 const checklistTaskRules: Hook = {
   name: 'checklist_task_rules',
   object: 'hr_checklist_task',
-  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
+  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete', 'beforeRestore'],
   priority: 100,
   runAs: 'system',
   refusals: {
@@ -32,6 +34,7 @@ const checklistTaskRules: Hook = {
         born_open: { message: 'A new task is open.' },
         fixed: { message: 'A task stays with its checklist.' },
         another: { message: 'This person has another checklist of this kind that is not finished. Finish or cancel it first.' },
+        switched_off: { message: 'The account of this person is switched off. Choose somebody else.' },
       },
     },
   },
@@ -46,21 +49,34 @@ const checklistTaskRules: Hook = {
     const api = ctx.api as HookApi | undefined;
     const me = String(ctx.user?.id ?? '');
     if (!api || !me || ctx.session?.isSystem) return;
-    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const event = String(ctx.event);
+    const given = (ctx.input ?? {}) as Record<string, unknown>;
+    // At a restore the stored row is the input, and it cannot be changed here.
+    const input = event === 'beforeRestore' ? { ...((given.data as object | undefined) ?? {}), ...given } as Record<string, unknown> : given;
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
-    const fresh = String(ctx.event) === 'beforeInsert';
+    const fresh = event === 'beforeInsert';
     const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
     const day = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value ?? '')).trim().slice(0, 10);
     const id = idOf(previous.checklist) || idOf(input.checklist);
     const L = api.object('hr_checklist');
     const known = id ? await L.findOne({ where: { id }, fields: ['id', 'employee'] }) : null;
-    // The platform says that the field is empty, or that there is no such list.
+    // The platform says that the field is empty, or that there is no such list. A list that is restored with its tasks is not there yet.
     if (!known) return;
     const held = { where: { id: idOf(known.employee) }, fields: ['id', 'name', 'organization_id'], top: 1, lockRows: true };
     const [employee] = await api.object('hr_employee').find(held);
     const row = { where: { id }, top: 1, lockRows: true };
     const [list] = await L.find(row);
-    if (!list || !employee || String(ctx.event) === 'beforeDelete') return;
+    if (!list || !employee || event === 'beforeDelete') return;
+    // A list that was completed is under way again, and only one of a kind is.
+    const alone = async (): Promise<void> => {
+      if (list.status !== 'completed') return;
+      const other = await L.findOne({ where: { employee: employee.id, kind: list.kind, status: { $in: ['preparing', 'under_way'] }, id: { $ne: id } }, fields: ['id'] });
+      if (other) throw refuse('This person has another checklist of this kind that is not finished. Finish or cancel it first.', 'another');
+    };
+    if (event === 'beforeRestore') {
+      if (input.status === 'open') await alone();
+      return;
+    }
     const stored = fresh ? {} : (await api.object('hr_checklist_task').findOne({ where: { id: String(previous.id) } })) ?? previous;
 
     const changed = (f: string): boolean => {
@@ -71,14 +87,14 @@ const checklistTaskRules: Hook = {
     const positions = (ctx.session?.positions ?? []) as string[];
     if (!['hr_specialist', 'platform_admin'].some((p) => positions.includes(p)) && (fresh || ['what', 'how', 'assigned_to', 'owner_id', 'checklist', 'due_on'].some(changed))) {
       const at = new Date().toISOString();
-      const given = await api.object('sys_user_permission_set').findOne({
+      const right = await api.object('sys_user_permission_set').findOne({
         where: {
           user_id: me, permission_set: 'hr_specialist',
           $and: [{ $or: [{ valid_until: null }, { valid_until: { $gt: at } }] }, { $or: [{ valid_from: null }, { valid_from: { $lte: at } }] }, { $or: [{ organization_id: null }, { organization_id: employee.organization_id ?? null }] }],
         },
         fields: ['id'],
       });
-      if (!given) throw refuse('You can change the status and the note of a task. Ask HR for anything else.');
+      if (!right) throw refuse('You can change the status and the note of a task. Ask HR for anything else.');
     }
 
     if (!fresh && changed('checklist')) throw refuse('A task stays with its checklist.', 'fixed');
@@ -92,19 +108,19 @@ const checklistTaskRules: Hook = {
       input.done_by = status === 'open' ? null : me;
       input.done_on = status === 'open' ? null : new Date().toISOString();
     }
-    // A list that was completed is under way again, and only one of a kind is.
-    if (list.status === 'completed' && status === 'open' && (fresh || was !== 'open')) {
-      const other = await L.findOne({ where: { employee: employee.id, kind: list.kind, status: { $in: ['preparing', 'under_way'] }, id: { $ne: id } }, fields: ['id'] });
-      if (other) throw refuse('This person has another checklist of this kind that is not finished. Finish or cancel it first.', 'another');
-    }
-    if (fresh || (status === 'open' && was !== 'open')) {
+    if (status === 'open' && (fresh || was !== 'open')) {
+      await alone();
       input.employee_name = employee.name;
       input.day = day(list.day);
     }
 
     if (fresh || 'assigned_to' in input || 'owner_id' in input) {
       const had = idOf(stored.assigned_to);
-      const holder = 'assigned_to' in input || fresh ? idOf(input.assigned_to) || idOf(list.prepared_by) || me : had;
+      const isOff = async (user: string): Promise<boolean> => Boolean((await api.object('sys_user').findOne({ where: { id: user }, fields: ['id', 'banned'] }))?.banned);
+      const wanted = idOf(input.assigned_to);
+      if (wanted && wanted !== had && await isOff(wanted)) throw refuse('The account of this person is switched off. Choose somebody else.', 'switched_off');
+      const preparer = idOf(list.prepared_by);
+      const holder = !('assigned_to' in input || fresh) ? had : wanted || (preparer && !await isOff(preparer) ? preparer : me);
       input.assigned_to = holder;
       input.owner_id = started ? holder : null;
       if (started && (fresh || holder !== had)) {
@@ -118,7 +134,10 @@ const checklistTaskRules: Hook = {
 
 /**
  * When no task is open, the list is Completed, and Under Way again once one is. Counted after the write, in
- * its transaction, while the list is held. A restored task fits the list of today.
+ * its transaction, while the list is held.
+ *
+ * **A restored task fits the list of today**: its days, the name, and whoever has it. One that comes back alone to a list
+ * that is started is told to its person, like one that is given.
  */
 const checklistTaskCompletes: Hook = {
   name: 'checklist_task_completes',
@@ -145,11 +164,28 @@ const checklistTaskCompletes: Hook = {
     const [list] = task?.checklist ? await api.object('hr_checklist').find(row) : [];
     if (!task || !list) return;
     if (event === 'afterRestore') {
-      const closed = list.status === 'cancelled' && task.status === 'open';
-      await T.update(
-        { id: String(task.id), owner_id: list.started_at ? idOf(task.assigned_to) || null : null, ...(closed ? { status: 'not_needed', at_cancel: 'finished' } : {}) },
-        { where: { id: String(task.id) } },
-      );
+      const me = idOf(ctx.user?.id);
+      const data: Record<string, unknown> = {};
+      let holder = idOf(task.assigned_to);
+      if (task.status === 'open' && list.status === 'cancelled') Object.assign(data, { status: 'not_needed', at_cancel: 'finished' });
+      else if (task.status === 'open') {
+        const day = (value: unknown): string => (value instanceof Date ? value.toISOString() : String(value ?? '')).trim().slice(0, 10);
+        const employee = await api.object('hr_employee').findOne({ where: { id: idOf(list.employee) }, fields: ['id', 'name'] });
+        const shift = Date.parse(day(list.day)) - Date.parse(day(task.day));
+        if (shift) Object.assign(data, { day: day(list.day), due_on: new Date(Date.parse(day(task.due_on)) + shift).toISOString().slice(0, 10) });
+        if (employee) data.employee_name = employee.name;
+        // With its list it comes back as it was, and nobody is told.
+        if (list.started_at && ctx.dispatch?.mode === 'record') {
+          const preparer = idOf(list.prepared_by);
+          const users = await api.object('sys_user').find({ where: { id: { $in: ['none', holder, preparer].filter(Boolean) } }, fields: ['id', 'banned'], top: 2 });
+          const on = users.filter((u) => !u.banned).map((u) => String(u.id));
+          holder = [holder, preparer].find((u) => on.includes(u)) ?? me;
+          const key = `${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+          Object.assign(data, { assigned_to: holder || null, given_key: holder && holder !== me ? key : null, given_at: new Date().toISOString(), given_by: me || null });
+        }
+      }
+      // ⛔ Nobody reads a task of a list that was never started.
+      await T.update({ id: String(task.id), ...data, owner_id: list.started_at ? holder || null : null }, { where: { id: String(task.id) } });
     }
     if (!['under_way', 'completed'].includes(String(list.status))) return;
     const open = await T.count({ where: { checklist: list.id, status: 'open' } });

@@ -58,7 +58,7 @@ export const ChecklistFlowStepTranslations: TranslationBundle = {
         label: '每晚检查清单',
         nodes: {
           start: { label: '开始（每晚）' },
-          get_lists: { label: '查找未结束的清单' },
+          get_lists: { label: '查找进行中的清单' },
           follow: { label: '逐份清单' },
           follow_one: { label: '一份清单' },
           compare: { label: '与员工档案比对' },
@@ -157,7 +157,7 @@ export const ChecklistFlowStepTranslations: TranslationBundle = {
         label: '毎晩のチェックリスト確認',
         nodes: {
           start: { label: '開始（毎晩）' },
-          get_lists: { label: '終わっていないチェックリストを取得' },
+          get_lists: { label: '進行中のチェックリストを取得' },
           follow: { label: '各チェックリスト' },
           follow_one: { label: '一つのチェックリスト' },
           compare: { label: '従業員記録と照合' },
@@ -265,7 +265,7 @@ export const ChecklistFlowStepTranslations: TranslationBundle = {
         label: 'Revisión nocturna de las listas',
         nodes: {
           start: { label: 'Inicio (cada noche)' },
-          get_lists: { label: 'Buscar las listas sin terminar' },
+          get_lists: { label: 'Buscar las listas en curso' },
           follow: { label: 'Cada lista' },
           follow_one: { label: 'Una lista' },
           compare: { label: 'Compararla con el empleado' },

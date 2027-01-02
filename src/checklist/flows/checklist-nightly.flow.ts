@@ -9,7 +9,9 @@ const subflow = (id: string, label: string, flowName: string, input: Record<stri
 /**
  * What fails after a change, in a flow or in `../../base/objects/employee_checklists.hook.ts`, is not repeated by the platform. So each night:
  *
- * - every list that is not finished follows its employee again. Who changed the record is not known then, and everybody is told;
+ * - every list under way follows its employee again. Who changed the record is not known then, and everybody is told.
+ *   ⛔ Not one that is prepared: the platform's log of runs counts what each step read and wrote, and so would tell of it.
+ *   *Start* compares that one (`../objects/checklist.hook.ts`);
  * - what was to be told in the last 30 days is told again. The platform remembers what was sent, so only what was lost goes out;
  * - HR is told of everybody who left in the last 60 days and has open tasks, once.
  *
@@ -26,7 +28,7 @@ export const ChecklistNightlyFlow: Automation.Flow = {
   nodes: [
     // An hour after the run that sets people to Left (`../../base/flows/employee-leaving-nightly.flow.ts`), so that HR hears of their tasks in the same night.
     { ...NIGHTLY, config: { schedule: { ...NIGHTLY.config.schedule, expression: '0 21 * * *' } } },
-    { id: 'get_lists', type: 'get_record', label: 'Find the Checklists That Are Not Finished', config: { objectName: 'hr_checklist', filter: { status: { $in: ['preparing', 'under_way'] } }, fields: ['id'], limit: 100_000, outputVariable: 'lists' } },
+    { id: 'get_lists', type: 'get_record', label: 'Find the Checklists Under Way', config: { objectName: 'hr_checklist', filter: { status: 'under_way' }, fields: ['id'], limit: 100_000, outputVariable: 'lists' } },
     eachOne('follow', 'lists', 'Each Checklist', [
       { id: 'compare', type: 'update_record', label: 'Compare It With the Employee', config: { objectName: 'hr_checklist', filter: { id: raw('checklist.id') }, fields: { follow_by: null } } },
     ], chain('compare', 'follow_done'), undefined, { variable: 'checklist', label: 'One Checklist' }),

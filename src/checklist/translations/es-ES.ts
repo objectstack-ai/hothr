@@ -37,6 +37,7 @@ export const esES: TranslationData = {
             born_open: { message: 'Una tarea nueva está pendiente.' },
             fixed: { message: 'Una tarea no cambia de lista.' },
             another: { message: 'Esta persona tiene una lista del mismo tipo sin terminar. Termínela o cancélela antes.' },
+            switched_off: { message: 'La cuenta de esta persona está desactivada. Elija a otra.' },
           },
         },
       },

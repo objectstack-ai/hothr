@@ -133,6 +133,33 @@ describe('before Start', () => {
 });
 
 describe('under way', () => {
+  it('a task is not given to somebody whose account is off', async () => {
+    const id = await startedLeaving('Nobody');
+    const task = await taskOf(id, 'Agree');
+    await ban('peer', true);
+    try {
+      expect(await said('dana', 'PATCH', `/data/hr_checklist_task/${task.id}`, { assigned_to: P.peer!.id })).toMatch(/^4/);
+      expect(await said('dana', 'POST', '/data/hr_checklist_task', { checklist: id, what: 'X', due_on: plus(1), assigned_to: P.peer!.id })).toMatch(/^4/);
+      // The platform has a refusal of its own on the way; this is ours.
+      const dana = await verify.contextFor(P.dana!.token);
+      await expect(engine().update('hr_checklist_task', { id: task.id, assigned_to: P.peer!.id }, { where: { id: task.id }, context: dana })).rejects.toThrow(/switched off/);
+    } finally { await ban('peer', false); }
+    expect((await taskOf(id, 'Agree')).assigned_to).toBe(P.boss!.id);
+  });
+
+  it('whoever prepared the list was switched off at Start: the own task of the employee waits with who started it, and passes', async () => {
+    await person('hr_gone', ['hr_employee', 'hr_specialist']);
+    await joiner('Waiting');
+    const id = await prepare('Waiting', 'joining', 'hr_gone');
+    await ban('hr_gone', true);
+    await start(id);
+    expect((await taskOf(id, 'Fill in')).owner_id).toBe(P.dana!.id);
+    await person('waiting');
+    await change('Waiting', { user: P.waiting!.id });
+    expect(await told('new task for Waiting')).toEqual(['waiting: You have a new task for Waiting']);
+    expect((await taskOf(id, 'Fill in')).owner_id).toBe(P.waiting!.id);
+  });
+
   it('an account that is switched off gets no task', async () => {
     await joiner('Shut');
     const id = await prepare('Shut', 'joining');
@@ -183,9 +210,9 @@ describe('under way', () => {
     const id = await startedLeaving('Locked');
     const task = await taskOf(id, 'Return');
     const path = `/data/hr_checklist_task/${task.id}`;
-    for (const doc of [{ what: 'X' }, { how: 'X' }, { due_on: plus(50) }, { assigned_to: P.peer!.id }, { owner_id: P.peer!.id }, { checklist: id }]) {
+    for (const doc of [{ what: 'X' }, { how: 'X' }, { due_on: plus(50) }, { assigned_to: P.peer!.id }, { owner_id: P.peer!.id }, { checklist: id }, { employee_name: 'X' }, { day: plus(50) }, { who: 'hr' }]) {
       await call('boss', 'PATCH', path, doc);
-      expect(await taskOf(id, 'Return'), JSON.stringify(doc)).toMatchObject({ what: task.what, how: task.how, due_on: task.due_on, assigned_to: P.boss!.id, owner_id: P.boss!.id });
+      expect(await taskOf(id, 'Return'), JSON.stringify(doc)).toMatchObject({ what: task.what, how: task.how, due_on: task.due_on, assigned_to: P.boss!.id, owner_id: P.boss!.id, employee_name: 'Locked', day: task.day, who: task.who });
     }
     for (const doc of [{ what: 'X' }, { how: 'X' }, { due_on: plus(50) }, { assigned_to: P.peer!.id }, { owner_id: P.peer!.id }]) expect(await said('boss', 'PATCH', path, doc)).toMatch(/^403/);
     expect(await said('boss', 'DELETE', path)).toMatch(/^403/);
@@ -369,11 +396,54 @@ describe('the work of a person, and what is deleted', () => {
     expect((await taskOf(later, 'Return')).owner_id).toBe(P.boss!.id);
   });
 
+  it('a task that is brought back to a started list is told to its person, once, with the days and the name of today', async () => {
+    await leaver('Unheard');
+    const id = await prepare('Unheard', 'leaving');
+    const [his, hers] = [await taskOf(id, 'Return'), await taskOf(id, 'Agree')];
+    await ok('dana', 'PATCH', `/data/hr_checklist_task/${his.id}`, { assigned_to: P.peer!.id });
+    const gone = await ok('dana', 'DELETE', `/data/hr_checklist_task/${his.id}`);
+    await start(id);
+    await change('Unheard', { planned_last_day: plus(23), name: 'Heard' });
+    expect((await told('heard')).concat(await told('Heard')).filter((t) => t.startsWith('peer'))).toEqual([]);
+    expect(await restore('hr_checklist_task', gone)).toBe('200');
+    expect(await told('Heard')).toEqual(['peer: You have a new task for Heard']);
+    const back = await taskOf(id, 'Return');
+    expect(back).toMatchObject({ owner_id: P.peer!.id, employee_name: 'Heard', given_by: P.dana!.id });
+    expect([date(back.day), date(back.due_on)]).toEqual([plus(23), plus(3, date(his.due_on)!)]);
+    await run('checklist_nightly');
+    expect(await told('Heard')).toEqual([]);
+    // One's own is told to nobody, and that of somebody whose account is off goes to whoever prepared the list.
+    const again = await ok('dana', 'DELETE', `/data/hr_checklist_task/${hers.id}`);
+    await ban('boss', true);
+    try { expect(await restore('hr_checklist_task', again)).toBe('200'); } finally { await ban('boss', false); }
+    expect(await taskOf(id, 'Agree')).toMatchObject({ owner_id: P.dana!.id, assigned_to: P.dana!.id, given_key: null });
+    expect(await told('Heard')).toEqual([]);
+    // With its list a task comes back as it was: nobody is told.
+    const all = await ok('dana', 'DELETE', `/data/hr_checklist/${id}`);
+    expect(await restore('hr_checklist', all)).toBe('200');
+    expect(await told('Heard')).toEqual([]);
+  });
+
+  it('a task does not open a completed list again beside another that is not finished', async () => {
+    const id = await startedLeaving('Second');
+    const [open, ...others] = await tasks(id);
+    const gone = await ok('dana', 'DELETE', `/data/hr_checklist_task/${open!.id}`);
+    const done = await ok('dana', 'DELETE', `/data/hr_checklist_task/${(await (async () => { for (const t of others) await mark('dana', t.id, 'done'); return others[0]!; })()).id}`);
+    const second = await prepare('Second', 'leaving');
+    expect(await restore('hr_checklist_task', gone)).toMatch(/^409 This person has another checklist/);
+    expect(await list(id)).toMatchObject({ status: 'completed', open_tasks: 0 });
+    expect(await restore('hr_checklist_task', done), 'a finished one opens nothing').toBe('200');
+    expect((await list(id)).status).toBe('completed');
+    expect(await press('dana', second, 'cancelled')).toBe('200');
+    expect(await restore('hr_checklist_task', gone)).toBe('200');
+    expect(await list(id)).toMatchObject({ status: 'under_way', open_tasks: 1 });
+  });
+
   it('an assistant of HR neither starts nor cancels a list', async () => {
     await leaver('Assisted');
     const id = await prepare('Assisted', 'leaving');
     const dana = await verify.contextFor(P.dana!.token);
-    // Signed in through the browser it does not even find the list (objectstack#48389). Here it does, with the set of HR alone.
+    // PLATFORM-GAP objectstack-ai/objectstack#48389: signed in through the browser it does not even find the list. Here it does, with the set of HR alone.
     const context = { ...dana, principalKind: 'agent', permissions: ['hr_specialist'], permissionSetAddresses: undefined };
     for (const status of ['under_way', 'cancelled']) await expect(engine().update('hr_checklist', { id, status }, { where: { id }, context })).rejects.toThrow(/An assistant does not start or cancel a checklist/);
     await expect(engine().update('hr_checklist', { id, status: 'under_way' }, { where: { id }, context: { ...dana, principalKind: 'agent' } })).rejects.toThrow(/not found/);

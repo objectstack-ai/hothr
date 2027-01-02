@@ -35,6 +35,7 @@ export const jaJP: TranslationData = {
             born_open: { message: '新しいタスクは「未完了」から始まります。' },
             fixed: { message: 'タスクを別のチェックリストに移すことはできません。' },
             another: { message: 'この人には、同じ種類の終わっていないチェックリストがあります。先に完了するか取り消してください。' },
+            switched_off: { message: 'この人のアカウントは停止されています。別の人を選んでください。' },
           },
         },
       },

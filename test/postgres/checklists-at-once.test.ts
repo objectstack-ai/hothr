@@ -152,11 +152,40 @@ test('the day is emptied while the list is started: it is cancelled, and no task
   }
 });
 
+const binOf = (gone: Answer): string => JSON.stringify(gone).match(/"recycleBinEntryId":"([^"]+)"/)![1]!;
+
+test('a deleted task comes back to a completed list in the moment in which another list is made: one of them is refused', async () => {
+  for (const first of ['restore', 'make'] as const) {
+    const { of, list, tasks: [one, two] } = await started();
+    const entry = binOf(await hr.user.call('DELETE', `/data/hr_checklist_task/${one}`));
+    await mark(two!, 'done');
+    expect(await stored(list)).toMatchObject({ status: 'completed' });
+    const writes = [() => hr.user.call('POST', `/data/hr_checklist_task/recycle-bin/${entry}/restore`, {}), () => hr2.user.call('POST', '/data/hr_checklist', { employee: of, template })] as const;
+    const answers = await (first === 'restore' ? inOrder(of, ...writes) : inOrder(of, writes[1], writes[0]));
+    expect(answers.map((a) => a.ok), first).toEqual([true, false]);
+    expect(await app.database.query(`select id from hr_checklist where employee = '${of}' and status in ('preparing', 'under_way')`), first).toHaveLength(1);
+  }
+});
+
+test('a list is deleted in the moment in which one of its tasks is done: nobody gets an error of the database', async () => {
+  for (let i = 0; i < 12; i += 1) {
+    const { list, tasks: [one] } = await started();
+    const answers = [mark(one!, 'done')];
+    await new Promise((done) => setTimeout(done, i % 6 * 3));
+    answers.push(hr.user.call('DELETE', `/data/hr_checklist/${list}`));
+    const [marked, deleted] = await Promise.all(answers) as [Answer, Answer];
+    expect(deleted.ok, JSON.stringify(deleted)).toBe(true);
+    // Who comes second finds no task any more.
+    expect(marked.ok || marked.status === 404, JSON.stringify(marked)).toBe(true);
+    expect(await tasks(list)).toEqual([]);
+  }
+});
+
 test('a deleted list comes back in the moment in which another is made: one of them is refused', async () => {
   for (const first of ['restore', 'make'] as const) {
     const { of, list } = await prepared();
     const gone = await hr.user.call('DELETE', `/data/hr_checklist/${list}`);
-    const entry = JSON.stringify(gone).match(/"recycleBinEntryId":"([^"]+)"/)![1]!;
+    const entry = binOf(gone);
     const writes = [() => hr.user.call('POST', `/data/hr_checklist/recycle-bin/${entry}/restore`, {}), () => hr2.user.call('POST', '/data/hr_checklist', { employee: of, template })] as const;
     const answers = await (first === 'restore' ? inOrder(of, ...writes) : inOrder(of, writes[1], writes[0]));
     expect(answers.map((a) => a.ok), first).toEqual([true, false]);

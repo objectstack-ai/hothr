@@ -9,7 +9,7 @@ import type { HookApi } from './_hook-api';
  * (`../../checklist/objects/checklist.hook.ts`).
  *
  * - It runs after the change is saved (`async`), so it neither refuses nor delays what HR does on the record. What it could
- *   not do is made good by `../../checklist/flows/checklist-nightly.flow.ts`.
+ *   not do is made good by `../../checklist/flows/checklist-nightly.flow.ts`, and on a list that is prepared by *Start*.
  * - It is in the base package, because a module has no hooks on an object of another package. With the checklist module switched
  *   off there is nothing to follow.
  * - ⛔ Not a flow: the platform's log of runs counts the records that each step changed, and so would tell of a list before *Start*.

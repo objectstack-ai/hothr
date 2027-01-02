@@ -3,6 +3,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { checklistFlows, checklistStack } from '../src/checklist';
 import { checklistNoticeTemplates } from '../src/checklist/flows';
+import { checklistNavigation } from '../src/checklist/navigation';
+import { ChecklistTaskViews } from '../src/checklist/views';
 import { dateFlows } from '../src/base/flows';
 import { company, change, employee, ok, plus, prepare, run, start, told, call, verify, P, type Rec } from './helpers/checklist';
 
@@ -45,6 +47,14 @@ it('every notice is written in the four languages, and names nobody and nothing 
   // What is sent is the step that names it.
   const sent = JSON.stringify(checklistFlows);
   for (const name of names) expect(sent).toContain(`"${name}"`);
+});
+
+it('the menu offers the lists and the templates to HR, and Late Tasks are those of started lists', () => {
+  const items = checklistNavigation.flatMap((c) => c.items as Rec[]);
+  expect(items.map((i) => [i.objectName, i.visible?.source ?? null])).toEqual([
+    ['hr_checklist_task', null], ['hr_checklist', '"hr_specialist" in current_user.positions'], ['hr_checklist_template', '"hr_specialist" in current_user.positions'],
+  ]);
+  expect((ChecklistTaskViews as Rec).listViews.late_tasks.filter).toContainEqual({ field: 'owner_id', operator: 'is_not_null' });
 });
 
 describe('the app without the module', () => {
