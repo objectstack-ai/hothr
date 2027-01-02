@@ -127,6 +127,18 @@ describe('a trip closes only after its end date', () => {
     expect(await tripStatus(id)).toBe('closed');
   });
 
+  it('a report in Draft holds it open as well; sent, approved and paid, it closes the trip', async () => {
+    const id = await trip('2026-12-03');
+    const draft = await send(30, id);
+    await decide(draft, 'recall', traveler);
+    await sendAndPay(100, id);
+    expect(await row('hr_expense_request', id)).toMatchObject({ status: 'approved', reported_amount: 100 });
+    await run('hr_expense_report', 'submit_expense_report', draft);
+    await decide(draft, 'approve');
+    await pay(draft);
+    expect(await row('hr_expense_request', id)).toMatchObject({ status: 'closed', reported_amount: 130 });
+  });
+
   it('the end date of an approved trip is not changed by anybody; one corrected in the database counts from the next payment on', async () => {
     const id = await trip(inDays(5));
     await sendAndPay(50, id);
@@ -228,6 +240,48 @@ describe('a closed trip takes a late report', () => {
       for (const status of ['approved', 'closed']) expect((await call(token, 'PATCH', `/data/hr_expense_request/${id}`, { status })).status, status).toBeGreaterThanOrEqual(400);
     }
     expect(await tripStatus(id)).toBe('cancelled');
+  });
+});
+
+describe('Cancel Trip, once a report of the trip is paid (#84)', () => {
+  it('is refused, from an administrator too, and names Close Trip: the trip and its reports stay as they are', async () => {
+    const id = await trip('2026-12-03');
+    const waiting = await send(30, id);
+    const paid = await sendAndPay(100, id);
+    const { name } = await row('hr_expense_request', id);
+    const refusal = `Travel request ${name} has an expense report that is already paid, so it can no longer be cancelled. To end the trip, use Close Trip.`;
+    await expect(run('hr_expense_request', 'cancel_expense_request', id)).rejects.toThrow(refusal);
+    for (const token of [traveler.token, admin]) {
+      const { status, body } = await call(token, 'PATCH', `/data/hr_expense_request/${id}`, { status: 'cancelled' });
+      expect([status, body.code, body.userMessage ?? body.error]).toEqual([409, 'RECORD_LOCKED', refusal]);
+    }
+    expect(await row('hr_expense_request', id)).toMatchObject({ status: 'approved', reported_amount: 130 });
+    expect((await row('hr_expense_report', waiting)).status).toBe('submitted');
+    expect((await row('hr_expense_report', paid)).status).toBe('paid');
+    await run('hr_expense_request', 'close_expense_request', id);
+    expect(await tripStatus(id)).toBe('closed');
+  });
+
+  it('goes through while its reports are in Draft, submitted, rejected or approved, or when another trip was paid', async () => {
+    await closedTrip();
+    for (const now of ['draft', 'submitted', 'rejected', 'approved'] as const) {
+      const id = await trip('2026-12-03');
+      const report = await send(30, id);
+      if (now === 'draft') await decide(report, 'recall', traveler);
+      if (now === 'rejected') await decide(report, 'reject');
+      if (now === 'approved') await decide(report, 'approve');
+      await run('hr_expense_request', 'cancel_expense_request', id);
+      expect(await tripStatus(id), now).toBe('cancelled');
+      expect((await row('hr_expense_report', report)).status).toBe(now);
+    }
+  });
+
+  it('names the button as each language does', () => {
+    for (const [locale, { objects, messages, hooks }] of localePacks as unknown as Array<[string, AnyRec]>) {
+      const guard = (hooks ?? messages?.hooks)?.expense_request_decision_guard;
+      if (locale === 'en') continue; // said above
+      expect(guard.refusals.RECORD_LOCKED.reasons.paid.message, locale).toContain(objects.hr_expense_request._actions.close_expense_request.label);
+    }
   });
 });
 

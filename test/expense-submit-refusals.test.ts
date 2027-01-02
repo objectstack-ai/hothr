@@ -128,7 +128,7 @@ describe('a selection with problems: every one listed, nothing submitted (hotcrm
     expect(answer.message).toBe([
       `Expense ${names[0]} is already on an expense report.`,
       `Expense ${names[1]} is already on an expense report.`,
-      `Travel request ${number} is not approved yet. Only an approved travel request can be reported against.`,
+      `Travel request ${number} is not approved yet. Only an approved or closed travel request can be reported against.`,
       'Nothing was submitted.',
     ].join('\n'));
   });
@@ -138,7 +138,7 @@ describe('a selection with problems: every one listed, nothing submitted (hotcrm
     const lines = [
       `费用${names[0]}已经在报销单上。`,
       `费用${names[1]}已经在报销单上。`,
-      `出差申请${number}尚未批准。只有已批准的出差申请才能报销。`,
+      `出差申请${number}尚未批准。只有已批准或已关闭的出差申请才能报销。`,
     ];
     expect(answer.message).toBe([...lines, '一笔也没有提交。'].join('\n'));
     expect(answer.userMessage).toBe(answer.message);
