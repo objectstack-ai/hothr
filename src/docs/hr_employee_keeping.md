@@ -47,8 +47,8 @@ row with your own user as **Account**, a row with both an **Account** and a **Fi
 needs an employee record first, so import the people with an account before the others.
 
 For somebody with an account, the department and manager in the file are replaced by
-those of the user. Private details are created empty for each row; bank accounts are
-entered one by one.
+those of the user. Private details are created empty for each row; bank accounts have an import of
+their own, see *Bank accounts*.
 
 ## Somebody with an account
 
@@ -82,8 +82,21 @@ Entering the expenses follows in a later version.
 
 ## Bank accounts
 
-Only HR creates and changes them. An administrator is offered **New** and **Edit** and is refused
-on saving; they can delete one.
+Only HR creates and changes them, one by one on the page of the employee. An administrator can delete one.
+
+To enter many at once, import them from Excel. The list of all bank accounts is in no menu; HR opens it by its address,
+`/_console/apps/app.objectstack.hothr/hr_employee_bank_account`, and chooses **Import**. (**Import** on the page of an
+employee gives every row to that employee, who can have only one.)
+
+- The file has the columns **Employee**, **Account Holder**, **Bank and Branch** and **Account Number**. Write the
+  employee by name. If two have the same name, enter theirs by hand.
+- Format **Account Number** as text in Excel before you type: as a number it loses zeros at the
+  front and the last digits of a long one.
+- **Validate data** names an employee it does not find and one who has a bank account already. It does not find
+  a row for your own record, which is refused on saving.
+- **One row that is refused on saving takes others with it**, in a short file all of them, and they are reported with a
+  sentence about fields that you may not edit. Take out the row for your own record and those Validate data named, and
+  import again.
 
 Every change, deletion and restore is told to the employee and to all Finance Managers, without the
 number.

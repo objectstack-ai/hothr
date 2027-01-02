@@ -19,7 +19,7 @@ export const EmployeePrivate = ObjectSchema.create({
 
   sharingModel: 'private',
   access: { default: 'private' },
-  userActions: { transfer: false },
+  userActions: { exportCsv: false, transfer: false },
   nameField: 'title',
 
   fieldGroups: [

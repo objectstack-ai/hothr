@@ -37,6 +37,10 @@ const ids = async (who: Person | string, path: string): Promise<string[]> => {
   expect(status, JSON.stringify(body)).toBe(200);
   return (body.records as Rec[]).map((r) => String(r.id));
 };
+/** The status of a refusal and the sentence its reader is shown. */
+const sentence = ({ status, body }: Answer): [number, string] => [status, String(body.error?.message ?? body.error ?? '')];
+/** Somebody in HR who is on no employee record. */
+const keeper = (name: string): Promise<Person> => signUpPerson(verify, `${name}@employee-record.test`, { name, positions: ['hr_employee', 'hr_specialist'] });
 const stored = async (object: string, where: Rec): Promise<Rec | undefined> => (await verify.rows(object, where))[0];
 const employee = async (doc: Rec = {}, as: Person | string = hr): Promise<string> => {
   n += 1;
@@ -323,9 +327,41 @@ describe('Account: who the record is', () => {
 
   it('is not filled with the user who entered the number, whoever changed the bank afterwards', async () => {
     const worker = await employee();
-    const made = await bankAccount(hr, worker);
+    const first = await keeper('first');
+    const second = await keeper('second');
+    const made = await bankAccount(first, worker);
     expect((await call(hr2, 'PATCH', `${BANK}/${made.body.id}`, { bank_name: 'Example Bank, Main Branch' })).status).toBe(200);
-    for (const who of [hr2, admin]) expect((await call(who, 'PATCH', `${EMPLOYEE}/${worker}`, { user: hr.id })).status).toBe(409);
+    // Neither of the two is on a record, so nothing else can refuse them: the sentence says which rule did.
+    const link = async (who: Person | string, user: Person | null): Promise<[number, string]> => sentence(await call(who, 'PATCH', `${EMPLOYEE}/${worker}`, { user: user?.id ?? null }));
+    const ENTERED = [409, 'This user entered the bank account number on this record. Delete the bank account first, and let somebody else enter it afterwards.'];
+    for (const who of [hr2, admin]) expect(await link(who, first)).toEqual(ENTERED);
+    // Somebody else changes the number: from then on it is they who entered it.
+    expect((await call(second, 'PATCH', `${BANK}/${made.body.id}`, { account_number: '5555666677778888' })).status).toBe(200);
+    expect(await link(hr2, second)).toEqual(ENTERED);
+    expect((await link(hr2, first))[0]).toBe(200);
+  });
+
+  it('a bank account and private details stay with their employee', async () => {
+    const [from, to] = [await employee(), await employee()];
+    const bank = String((await bankAccount(hr, from)).body.id);
+    const details = String((await stored('hr_employee_private', { employee: from }))!.id);
+    const others = String((await stored('hr_employee_private', { employee: to }))!.id);
+    // The details of the other one go first: otherwise "one per employee" would refuse the move.
+    expect((await call(hr, 'DELETE', `${PRIVATE}/${others}`)).status).toBe(200);
+    for (const who of [hr, admin]) expect(sentence(await call(who, 'PATCH', `${PRIVATE}/${details}`, { employee: to }))).toEqual([409, 'The employee of this record cannot be changed.']);
+    expect(sentence(await call(hr, 'PATCH', `${BANK}/${bank}`, { employee: to }))).toEqual([409, 'The employee of this record cannot be changed.']);
+    expect([(await stored('hr_employee_bank_account', { id: bank }))!.employee, (await stored('hr_employee_private', { id: details }))!.employee]).toEqual([from, from]);
+  });
+
+  it('nobody deletes or restores their own record, and is told so; an administrator does both', async () => {
+    const person = await keeper('own-record');
+    const id = await employee({ user: person.id });
+    const OWN = [403, 'Nobody deletes or restores their own employee record. Another HR person or an administrator does it.'];
+    expect(sentence(await call(person, 'DELETE', `${EMPLOYEE}/${id}`))).toEqual(OWN);
+    expect((await call(admin, 'DELETE', `${EMPLOYEE}/${id}`)).status).toBe(200);
+    const entry = ((await call(hr, 'GET', `${EMPLOYEE}/recycle-bin`)).body.data.entries as Rec[]).find((e) => e.recordId === id)!;
+    expect(sentence(await call(person, 'POST', `${EMPLOYEE}/recycle-bin/${entry.id}/restore`, {}))).toEqual(OWN);
+    expect((await call(admin, 'POST', `${EMPLOYEE}/recycle-bin/${entry.id}/restore`, {})).status).toBe(200);
   });
 
   it('a deleted user leaves the record, with Account empty', async () => {
@@ -474,6 +510,26 @@ describe('the bank account', () => {
     expect((await bankAccount(hr2, id)).status).toBe(201);
     expect((await call(hr, 'PATCH', `${EMPLOYEE}/${id}`, { user: b.id })).status).toBe(200);
     expect(await notices(title, 5)).toEqual(people(a, a, a, b, finance));
+  });
+});
+
+describe('what the screens offer', () => {
+  const object = (name: string): Rec => verify.metadata.items<Rec>('object').find((o) => o.name === name)!;
+
+  it('New, Import and Edit of a bank account to HR, Export to nobody', () => {
+    const actions = object('hr_employee_bank_account').userActions as Rec;
+    for (const action of ['create', 'import', 'edit']) {
+      const { visibleWhen } = actions[action] as Rec;
+      expect(visibleWhen.source ?? visibleWhen, action).toBe('"hr_specialist" in current_user.positions');
+    }
+    expect(actions.delete ?? true, 'an administrator deletes').toBe(true);
+    for (const name of ['hr_employee_bank_account', 'hr_employee_private']) expect(object(name).userActions.exportCsv, name).toBe(false);
+  });
+
+  it('Status is no stage, and is a column of All Employees only', () => {
+    expect(object('hr_employee').stageField).toBe(false);
+    const columns = (view: string): string[] => (verify.metadata.items<Rec>('view').find((v) => v.name === `hr_employee.${view}`)!.config.columns as Rec[]).map((c) => c.field);
+    expect([columns('all_employees').includes('status'), columns('active_employees').includes('status')]).toEqual([true, false]);
   });
 });
 

@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:postgres": "vitest run --config vitest.postgres.config.ts",
+    "ask": "vitest run --config vitest.ask.config.ts",
     "verify": "pnpm validate && pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm build && pnpm test",
     "changeset": "changeset",
     "changeset:version": "changeset version"

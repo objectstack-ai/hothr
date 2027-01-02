@@ -1,7 +1,10 @@
 // Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
-import { F } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
+
+/** Offered to who may write one; the hook is what refuses everybody else. Nobody may export, so nobody is offered it. */
+const HR_WRITES = { visibleWhen: P`"hr_specialist" in current_user.positions` };
 
 /**
  * Bank Account: one per employee, the account that expenses are paid back to.
@@ -22,7 +25,7 @@ export const EmployeeBankAccount = ObjectSchema.create({
 
   sharingModel: 'private',
   access: { default: 'private' },
-  userActions: { transfer: false },
+  userActions: { create: HR_WRITES, import: HR_WRITES, edit: HR_WRITES, exportCsv: false, transfer: false },
   nameField: 'title',
 
   fieldGroups: [
