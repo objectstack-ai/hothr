@@ -186,7 +186,7 @@ describe('the catalogue and the packs', () => {
     expect(catalogue.VALIDATION_FAILED).toMatchObject({ status: 400, message: 'Nothing was submitted.' });
     expect(catalogue.CONFLICT).toMatchObject({ status: 409, message: 'A report that was not submitted stays in Draft in My Reports, with its expenses on it.' });
     expect(Object.keys(catalogue.VALIDATION_FAILED.reasons)).toEqual([
-      'nothing_selected', 'expense_on_report', 'expense_approved', 'not_filer', 'hr_position', 'trip_for_worker', 'request_unavailable',
+      'nothing_selected', 'expense_on_report', 'expense_approved', 'not_filer', 'hr_position', 'no_record', 'trip_for_worker', 'request_unavailable',
       'request_cancelled', 'request_not_approved', 'not_yours_one', 'not_yours_many',
     ]);
     expect(Object.keys(catalogue.CONFLICT.reasons)).toEqual(['report_refused', 'none_submitted', 'one_other_submitted', 'others_submitted']);

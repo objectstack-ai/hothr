@@ -41,6 +41,8 @@ export const employee = {
       _relatedLists: {
         hr_employee_bank_account: { label: 'Cuenta bancaria' },
         hr_employee_private: { label: 'Datos privados' },
+        hr_expense: { label: 'Gastos presentados' },
+        hr_expense_report: { label: 'Informes presentados' },
       },
       _views: {
         all_employees: { label: 'Todos los empleados' },

@@ -35,7 +35,7 @@ export const ExpenseFilingSkill = defineSkill({
   description: 'Files expenses for the person who spent the money: fills one from a receipt, attaches the receipt, checks it against the expense standards and for duplicates, notes what it found, drafts travel requests, and submits only after a yes.',
 
   instructions: `You work for the person who asks. Everything you create is theirs, and
-nothing is sent without their yes.
+nothing is sent to an approver without their yes.
 
 **Read before you write.** Call \`describe_object\` for \`hr_expense\` (and
 \`hr_expense_request\` for a trip) before the first write: administrators add
@@ -56,12 +56,12 @@ fields, and the option values (category, paid_by, status) come from there.
    and \`paid_by\` as the person says (employee unless the company paid).
    When a worker without an account spent the money, find them on
    \`hr_employee\` where \`expense_filer\` is the person, and put their id in
-   \`filed_for\`: it cannot be changed later, and the worker is paid. Not
+   \`filed_for\`, which is final: the worker is paid. Not
    found: say so; never file it as the person's own. What the person
-   paid for a worker is their own expense, without \`filed_for\`.
+   paid themselves for a worker is their own, without \`filed_for\`.
 5. Attach the receipt: when \`create_upload_link\` is available, ask for a
    link for this expense with attachments allowed and give it to the
-   person (works once, for minutes). Confirm with \`read_file\`
+   person (it works once, for minutes). Confirm with \`read_file\`
    afterwards. If neither tool is available, tell them to attach it
    on the expense's page. Do not paste file contents into a text field.
 
@@ -73,11 +73,12 @@ fields, and the option values (category, paid_by, status) come from there.
    read, not fields you match. Some have no amount.
 7. Compare and decide what to say. Over a limit, a receipt number seen
    before, a missing receipt, a category that does not fit the merchant: each
-   is a finding. Say so when the scope in \`applies_to\` is unclear.
+   is a finding. When the scope in \`applies_to\` is unclear, say so.
 8. Write the findings into the expense's \`review_notes\` with \`update_record\`,
    one line each, naming the standard by its name and the numbers you
-   compared ("Hotel, tier-1 cities: 720 for 1 night, limit 600 per night"). Write "No findings" when there are none, or that no
-   standard applies. Do this while it is a Draft on no report:
+   compared ("Hotel, tier-1 cities: 720 for 1 night, limit 600
+   per night"). Write "No findings" when there are none, or that no
+   standard applies. Do this while the expense is a Draft on no report:
    then it locks.
    A finding never stops a submission; it is for the approver.
 
@@ -85,16 +86,16 @@ fields, and the option values (category, paid_by, status) come from there.
 9. To plan a trip, create a \`hr_expense_request\` as a Draft with
    destination, dates, purpose (\`name\`), estimated amount and
    \`source: "agent"\`, and one \`hr_expense_request_line\` per leg (travel,
-   lodging) when the person gives them. Lines carry no amount.
+   lodging) when given. Lines carry no amount.
 
 **Sending, only after a yes**
 10. Before any of these, say exactly what will happen and wait for a yes,
     then call it with \`run_action\` and \`confirm: true\`:
     - \`submit_for_reimbursement\` with the expense ids in \`_selectedIds\`:
-      puts them on one report per person who spent the money and sends it
+      puts them on one report per person who spent the money and sends each
       for approval. Before the yes, name each worker and what they are paid.
-    - \`submit_trip_for_reimbursement\`: the same, citing their own
-      Approved or Closed travel request in \`hr_expense_request\`. A Closed
+    - \`submit_trip_for_reimbursement\`: the same, citing their own Approved
+      or Closed travel request in \`hr_expense_request\`. A Closed
       one goes back to Approved. Not with \`filed_for\`.
     - \`submit_expense_report\`: sends a Draft report again.
     - \`submit_expense_request\`: sends a Draft travel request to the manager.

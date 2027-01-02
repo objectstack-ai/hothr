@@ -71,7 +71,8 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           }
         }
         // An expense for a worker without an account is sent by the worker's filer
-        // alone, and by nobody who holds the HR position (docs/phases/03/design.md).
+        // alone, with an active record of their own and without the HR position, by
+        // position or by permission set (docs/phases/03/design.md).
         // The report's own rules judge the same again, for a report sent by hand.
         const workers = new Map();
         for (const workerId of [...new Set(taken.map((r) => refOf(r.filed_for)))].filter(Boolean)) {
@@ -85,8 +86,14 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           if (requestId) problems.push({ reason: 'trip_for_worker', params: params });
           else if (!worker || refOf(worker.user) || refOf(worker.expense_filer) !== userId) problems.push({ reason: 'not_filer', params: params });
         }
-        if (workers.size && await ctx.api.object('sys_user_position').findOne({ where: { user_id: userId, position: 'hr_specialist' }, fields: ['id'] })) {
-          problems.push({ reason: 'hr_position' });
+        if (workers.size) {
+          const inForce = { user_id: userId, $or: [{ valid_until: null }, { valid_until: { $gt: new Date().toISOString() } }] };
+          if ((await ctx.api.object('sys_user_position').findOne({ where: { ...inForce, position: 'hr_specialist' }, fields: ['id'] }))
+            || (await ctx.api.object('sys_user_permission_set').findOne({ where: { ...inForce, permission_set: 'hr_specialist' }, fields: ['id'] }))) {
+            problems.push({ reason: 'hr_position' });
+          } else if (!(await ctx.api.object('hr_employee').findOne({ where: { user: userId, status: 'active' }, fields: ['id'] }))) {
+            problems.push({ reason: 'no_record' });
+          }
         }
         // The travel request these expenses were spent on (F3c, hotcrm#2580):
         // only Submit for a Trip sends one. It must be the caller's own, and
@@ -223,6 +230,7 @@ const SUBMIT_REFUSALS: NonNullable<Action['refusals']> = {
       expense_approved: { message: 'Expense {{name}} is already approved.' },
       not_filer: { message: 'Expense {{name}} is for {{worker}}, and you do not file for this person any more. You can only delete it.' },
       hr_position: { message: 'Somebody with the HR position sends no expenses for somebody else.' },
+      no_record: { message: 'To file for somebody else, you need an employee record of your own with the status Active. Ask HR.' },
       trip_for_worker: { message: 'Expense {{name}} is for {{worker}}. A trip takes only your own expenses.' },
       request_unavailable: { message: 'The travel request chosen is not yours, or no longer exists.' },
       request_cancelled: { message: 'Travel request {{request}} is cancelled, so it takes no new expense report.' },

@@ -38,6 +38,8 @@ export const employee = {
       _relatedLists: {
         hr_employee_bank_account: { label: '银行账户' },
         hr_employee_private: { label: '私密资料' },
+        hr_expense: { label: '代交的费用' },
+        hr_expense_report: { label: '代交的报销单' },
       },
       _views: {
         all_employees: { label: '全部员工' },

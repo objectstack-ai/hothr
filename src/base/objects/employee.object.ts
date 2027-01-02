@@ -44,6 +44,9 @@ export const Employee = ObjectSchema.create({
   relatedLists: [
     { list: 'hr_employee_bank_account', label: 'Bank Account', columns: ['account_holder', 'bank_name', 'account_number'] },
     { list: 'hr_employee_private', label: 'Private Details', columns: ['id_type', 'id_number', 'home_address', 'personal_phone'] },
+    // Of the expense module. The page leaves them out where it is switched off.
+    { list: 'hr_expense', label: 'Filed Expenses', columns: ['name', 'expense_date', 'category', 'amount', 'paid_by', 'status', 'hr_expense_report'] },
+    { list: 'hr_expense_report', label: 'Filed Reports', columns: ['report_number', 'name', 'reimbursable_amount', 'status', 'submitted_date', 'payment_date'] },
   ],
 
   fields: {

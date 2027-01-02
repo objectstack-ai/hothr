@@ -17,8 +17,9 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *   - **Only its owner submits it**, administrators included: who submitted it
  *     is who the approval keeps out.
  *   - **A report for a worker is sent by their filer** (docs/phases/03/design.md):
- *     the user named on the employee record now, without the HR position, and only
- *     while the worker has no account. Judged whoever writes.
+ *     the user named on the employee record now, with an active record of their own
+ *     and without the HR position, and only while the worker has no account. Judged
+ *     whoever writes.
  *   - **Pay To is taken once**, when the report is made, or when it next moves for
  *     one that has none: the worker's name, or the name of who submits it.
  *   - **A draft has no approver.** Recalled or reopened, it is the submitter's
@@ -80,6 +81,7 @@ const expenseReportRules: Hook = {
         submit: { message: 'An expense report is submitted by the person who spent the money, and by nobody for them.' },
         not_filer: { message: 'You do not file expenses for {{worker}} any more, so this report cannot be sent. You can delete it.' },
         hr_position: { message: 'Somebody with the HR position sends no expenses for somebody else.' },
+        no_record: { message: 'To file for somebody else, you need an employee record of your own with the status Active. Ask HR.' },
       },
     },
     VALIDATION_FAILED: {
@@ -293,8 +295,14 @@ const expenseReportRules: Hook = {
             403,
           ), { reason: 'not_filer', params: { worker: workerName } });
         }
-        if (await api.object('sys_user_position').findOne({ where: { user_id: ownerId, position: 'hr_specialist' }, fields: ['id'] })) {
+        // HR by position, or by its permission set given to the user directly.
+        const inForce = { user_id: ownerId, $or: [{ valid_until: null }, { valid_until: { $gt: new Date().toISOString() } }] };
+        if ((await api.object('sys_user_position').findOne({ where: { ...inForce, position: 'hr_specialist' }, fields: ['id'] }))
+          || (await api.object('sys_user_permission_set').findOne({ where: { ...inForce, permission_set: 'hr_specialist' }, fields: ['id'] }))) {
           throw Object.assign(refuse('Somebody with the HR position sends no expenses for somebody else.', 'FORBIDDEN', 403), { reason: 'hr_position' });
+        }
+        if (!(await api.object('hr_employee').findOne({ where: { user: ownerId, status: 'active' }, fields: ['id'] }))) {
+          throw Object.assign(refuse('To file for somebody else, you need an employee record of your own with the status Active. Ask HR.', 'FORBIDDEN', 403), { reason: 'no_record' });
         }
       }
       const lines = api && id

@@ -7,8 +7,9 @@ import { hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/v
 /**
  * ═══ Expenses for a worker without an account (docs/phases/03/design.md) ═══
  *
- * Driven through REST as each person: who files, what one submit makes, who
- * decides, and what is left when the filer changes or the worker gets an account.
+ * Driven through REST as each person: what one submit makes, who decides, and what
+ * is left when the filer changes or the worker gets an account. Whom HR may name is
+ * in `employee-filer.test.ts`, the design's own example in `worker-expenses-example.test.ts`.
  */
 type Rec = Record<string, any>;
 interface Answer { status: number; body: Rec }
@@ -97,45 +98,6 @@ beforeAll(async () => {
   for (const p of [mark, nina, li, finance]) expect((await employee({ user: p.id })).status).toBe(201);
 }, 120_000);
 
-describe('who files', () => {
-  it('only for a record without an account, somebody with a record of their own, and nobody in HR', async () => {
-    const refusals = async (doc: Rec, as: Person | string = hr): Promise<[number, string]> => {
-      const { status, body } = await employee(doc, as);
-      return [status, String(body.error ?? body.message ?? '')];
-    };
-    expect(await refusals({ expense_filer: hr.id })).toEqual([403, expect.stringContaining('HR position')]);
-    expect(await refusals({ expense_filer: hr.id }, admin), 'nor by an administrator').toEqual([403, expect.stringContaining('HR position')]);
-    expect(await refusals({ expense_filer: outsider.id })).toEqual([409, expect.stringContaining('employee record of their own')]);
-    expect(await refusals({ user: outsider.id, expense_filer: mark.id })).toEqual([409, expect.stringContaining('has an account')]);
-  });
-
-  it('the filer reads the basic record and nothing private, until another is named', async () => {
-    const id = await worker({ contract_end_date: '2031-05-09' });
-    expect((await call(hr, 'POST', '/data/hr_employee_bank_account', { employee: id, account_holder: 'Holder', bank_name: 'Example Bank', account_number: '0000111122224567' })).status).toBe(201);
-    const read = await call(mark, 'GET', `${EMPLOYEE}/${id}`);
-    expect(read.status).toBe(200);
-    expect(read.body.record.contract_end_date).toContain('2031-05-09');
-    for (const object of ['hr_employee_private', 'hr_employee_bank_account']) {
-      const seen = (await call(mark, 'GET', `/data/${object}?top=200`)).body.records as Rec[];
-      expect(seen.filter((r) => String(r.employee?.id ?? r.employee) === id), object).toEqual([]);
-    }
-    expect((await call(li, 'GET', `${EMPLOYEE}/${id}`)).status).toBe(404);
-    expect((await edit(id, { expense_filer: li.id })).status).toBe(200);
-    await settle();
-    expect((await call(mark, 'GET', `${EMPLOYEE}/${id}`)).status).toBe(404);
-    expect((await call(li, 'GET', `${EMPLOYEE}/${id}`)).status).toBe(200);
-  });
-
-  it('filling Account empties Filer', async () => {
-    const id = await worker();
-    expect((await edit(id, { user: outsider.id })).status).toBe(200);
-    expect((await stored('hr_employee', id)).expense_filer ?? null).toBeNull();
-    await settle();
-    expect((await call(mark, 'GET', `${EMPLOYEE}/${id}`)).status).toBe(404);
-    expect((await edit(id, { user: null })).status).toBe(200);
-  });
-});
-
 describe('entering', () => {
   it('the filer alone; for whom is fixed; an import follows the same rules', async () => {
     const id = await worker();
@@ -172,6 +134,41 @@ describe('entering', () => {
     expect(JSON.stringify(sent.body)).toContain('HR position');
     expect(await reportOf(draft)).toBe('');
   });
+});
+
+/** Somebody with an employee record of their own, the worker they file for, a draft and a recalled report. */
+const filerWithWork = async (name: string): Promise<{ filer: Person; record: string; id: string; draft: string; recalled: string }> => {
+  const filer = await signUpPerson(verify, `${name}@worker-expenses.test`, { name, positions: ['hr_employee'] });
+  const own = await employee({ user: filer.id });
+  expect(own.status).toBe(201);
+  const id = await worker({ expense_filer: filer.id });
+  const draft = await expense(filer, { filed_for: id });
+  const recalled = await filed(id, {}, filer);
+  expect(await decide(filer, recalled, 'recall')).toBe(200);
+  return { filer, record: String(own.body.id), id, draft, recalled };
+};
+
+it.each([
+  ['has left', 'an employee record of your own with the status Active', async ({ record }: Rec) => {
+    expect((await edit(record, { status: 'left', last_day: '2026-12-31' })).status).toBe(200);
+  }],
+  ['holds the permission set of HR without the position', 'HR position', async ({ filer }: Rec) => {
+    await verify.seed('sys_user_permission_set', [{ user_id: filer.id, permission_set: 'hr_specialist' }]);
+  }],
+] as const)('a filer who %s since they were named enters, changes and sends nothing', async (what, why, change) => {
+  const made = await filerWithWork(what.replace(/\W+/g, '-'));
+  await change(made);
+  const { filer, id, draft, recalled } = made;
+  const answers = [
+    await enter(filer, { filed_for: id }),
+    await call(filer, 'PATCH', `${EXPENSE}/${draft}`, { amount: 1 }),
+    await submit(filer, [draft]),
+    await call(filer, 'PATCH', `${REPORT}/${recalled}`, { status: 'submitted' }),
+  ];
+  expect(answers.map((a) => a.status)).toEqual([403, 403, 400, 403]);
+  for (const a of answers) expect(JSON.stringify(a.body)).toContain(why);
+  const own = await submit(filer, [await expense(filer)]);
+  expect(own.status, 'their own goes on').toBe(200);
 });
 
 describe('sending', () => {
@@ -289,7 +286,7 @@ describe('deciding', () => {
       expect(await decide(nina, large)).toBe(200);
       expect((await edit(second, { user: finance2.id })).status).toBe(200);
       expect(await decide(finance2, large)).toBe(200);
-      expect(await waiting(large)).toMatchObject({ step: 'finance_again', asked: ids(finance) });
+      expect(await waiting(large)).toMatchObject({ step: 'finance_review', asked: ids(finance) });
       expect(await decide(finance, large, 'reassign', { to: finance2.id }), 'nor is it handed to them').toBe(400);
       expect(await decide(action === 'recall' ? mark : finance, large, action, action === 'reject' ? { comment: 'Asked again, and no.' } : {})).toBe(200);
       expect((await stored('hr_expense_report', large)).status).toBe(end);
@@ -317,6 +314,84 @@ describe('deciding', () => {
     await approvedOnce(byAdmin);
     expect((await call(admin, 'POST', '/data/sys_user_position', { user_id: finance.id, position: 'hr_finance_manager' })).status).toBe(201);
     expect((await edit(id, { user: null })).status).toBe(200);
+  });
+
+  /** The company without the Finance Managers, for as long as `work` runs. */
+  const withoutFinance = async (people: Person[], work: () => Promise<void>): Promise<void> => {
+    for (const p of people) {
+      const [held] = await verify.rows('sys_user_position', { user_id: p.id, position: 'hr_finance_manager' });
+      expect((await call(admin, 'DELETE', `/data/sys_user_position/${held!.id}`)).status).toBe(200);
+    }
+    try {
+      await work();
+    } finally {
+      for (const p of people) expect((await call(admin, 'POST', '/data/sys_user_position', { user_id: p.id, position: 'hr_finance_manager' })).status).toBe(201);
+    }
+  };
+  const adminId = async (): Promise<string> => String((await verify.contextFor(admin)).userId);
+
+  it('an administrator decides when there is no manager, and no Finance Manager besides the filer and the worker', async () => {
+    const administrator = await adminId();
+    await withoutFinance([finance, finance2], async () => {
+      const small = await filed(await worker({ manager: null }));
+      expect((await waiting(small))!.asked).toEqual([administrator]);
+      expect(await decide(admin, small)).toBe(200);
+      expect((await stored('hr_expense_report', small)).status).toBe('approved');
+    });
+    await withoutFinance([finance2], async () => {
+      const id = await worker({ manager: null, expense_filer: finance.id });
+      const report = await filed(id, {}, finance);
+      expect((await waiting(report))!.asked, 'the filer is the only Finance Manager').toEqual([administrator]);
+      expect(await decide(finance, report)).toBe(403);
+      expect(await decide(admin, report)).toBe(200);
+    });
+  });
+
+  it('with nobody left the report waits, and an administrator who is the worker does not decide', async () => {
+    const administrator = await adminId();
+    const id = await worker();
+    const report = await filed(id, { amount: LARGE });
+    expect((await edit(id, { user: administrator })).status).toBe(200);
+    await withoutFinance([finance, finance2], async () => {
+      expect(await decide(nina, report)).toBe(200);
+      expect(await decide(admin, report)).toBe(403);
+      expect((await stored('hr_expense_report', report)).status).toBe('submitted');
+    });
+    expect(await decide(mark, report, 'recall')).toBe(200);
+    expect((await edit(id, { user: null })).status).toBe(200);
+  });
+
+  it('a filer who is a Finance Manager is left out at either step, also of a report the system sent', async () => {
+    const draft = async (doc: Rec): Promise<string> => {
+      const report = await filed(await worker({ expense_filer: finance.id, ...doc }), { amount: LARGE }, finance);
+      expect(await decide(finance, report, 'recall')).toBe(200);
+      await systemUpdate(verify, 'hr_expense_report', { id: report, status: 'submitted' });
+      await settle();
+      return report;
+    };
+    const first = await draft({ manager: null });
+    expect(await waiting(first)).toMatchObject({ step: 'approver_review', asked: ids(finance2) });
+    const second = await draft({});
+    expect(await decide(nina, second)).toBe(200);
+    expect(await waiting(second)).toMatchObject({ step: 'finance_review', asked: ids(finance2) });
+  });
+
+  it('an approval by the worker does not count however often they come to give it', async () => {
+    const finance3 = await signUpPerson(verify, 'finance3@worker-expenses.test', { name: 'finance3', positions: ['hr_employee', 'hr_finance_manager'] });
+    const id = await worker();
+    const report = await filed(id, { amount: LARGE });
+    expect(await decide(nina, report)).toBe(200);
+    for (const [now, left] of [[finance2, [finance, finance3]], [finance3, [finance, finance2]]] as const) {
+      expect((await edit(id, { user: null })).status).toBe(200);
+      expect((await edit(id, { user: now.id })).status).toBe(200);
+      expect(await decide(now, report), 'asked before they had the account').toBe(200);
+      expect(await waiting(report)).toMatchObject({ step: 'finance_review', asked: ids(...left) });
+    }
+    expect((await edit(id, { user: null })).status).toBe(200);
+    expect(await decide(finance2, report)).toBe(200);
+    expect((await stored('hr_expense_report', report)).status).toBe('approved');
+    const [held] = await verify.rows('sys_user_position', { user_id: finance3.id, position: 'hr_finance_manager' });
+    expect((await call(admin, 'DELETE', `/data/sys_user_position/${held!.id}`)).status).toBe(200);
   });
 
   it('a manager who is switched off is passed over: for a worker, on one\'s own report, on a travel request', async () => {
@@ -364,6 +439,10 @@ describe('a former filer', () => {
     for (const row of await verify.rows('hr_expense', { filed_for: id, status: 'draft' })) {
       expect((await call(mark, 'DELETE', `${EXPENSE}/${row.id}`)).status).toBe(200);
     }
+    const left = await worker();
+    const abandoned = await expense(mark, { filed_for: left });
+    expect((await edit(left, { expense_filer: li.id })).status).toBe(200);
+    expect((await call(admin, 'DELETE', `${EXPENSE}/${abandoned}`)).status, 'or an administrator does').toBe(200);
     expect(await decide(nina, running), 'what was sent goes on').toBe(200);
     expect((await call(mark, 'GET', `${REPORT}/${running}`)).body.record.status).toBe('approved');
   });

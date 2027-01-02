@@ -97,12 +97,10 @@ export const EXPENSE_REPORT_SUBMITTED_NOW = P`has(record.status) && record.statu
 const RECALLED = {
   approver_review: P`has(vars.approver_review) && has(vars.approver_review.decision) && vars.approver_review.decision == "recall"`,
   finance_review: P`has(vars.finance_review) && has(vars.finance_review.decision) && vars.finance_review.decision == "recall"`,
-  finance_again: P`has(vars.finance_again) && has(vars.finance_again.decision) && vars.finance_again.decision == "recall"`,
 };
 const NOT_RECALLED = {
   approver_review: P`!has(vars.approver_review) || !has(vars.approver_review.decision) || vars.approver_review.decision != "recall"`,
   finance_review: P`!has(vars.finance_review) || !has(vars.finance_review.decision) || vars.finance_review.decision != "recall"`,
-  finance_again: P`!has(vars.finance_again) || !has(vars.finance_again.decision) || vars.finance_again.decision != "recall"`,
 };
 
 const rejectEdges = (node: keyof typeof RECALLED, prefix: string): FlowEdge[] => [
@@ -122,7 +120,8 @@ const NO_MANAGER = P`!has(vars.managerRecord) || vars.managerRecord == null || !
 /**
  * What follows an approval of a report for a worker: who the worker's user is now,
  * and whether it was they who approved. `counts` is where the report goes on,
- * `again` the step that asks finance once more.
+ * `again` the finance step: after an approval there, the same step opens once more,
+ * and what follows it is judged again, however often that happens.
  */
 const unlessByTheWorker = (step: 'approver_review' | 'finance_review', prefix: string, after: string, counts: string, again: string): { nodes: FlowNode[]; edges: FlowEdge[] } => {
   const worker = `${prefix}_worker`;
@@ -158,7 +157,7 @@ const unlessByTheWorker = (step: 'approver_review' | 'finance_review', prefix: s
       { id: `e_${prefix}_who`, source: `${prefix}_stamp_account`, target: `${prefix}_get_decision`, type: 'default' },
       { id: `e_${prefix}_judge`, source: `${prefix}_get_decision`, target: `${prefix}_by_worker`, type: 'default' },
       {
-        id: `e_${prefix}_by_worker`, source: `${prefix}_by_worker`, target: again, type: 'conditional', label: 'The worker',
+        id: `e_${prefix}_by_worker`, source: `${prefix}_by_worker`, target: again, type: again === step ? 'back' : 'conditional', label: 'The worker',
         condition: { dialect: 'cel', source: byThem(`vars.${decision}.actor_id == vars.${worker}.user`) },
       },
       {
@@ -169,13 +168,12 @@ const unlessByTheWorker = (step: 'approver_review' | 'finance_review', prefix: s
   };
 };
 const afterFirst = unlessByTheWorker('approver_review', 'first', 'get_report', 'check_amount', 'finance_review');
-const afterFinance = unlessByTheWorker('finance_review', 'finance', 'finance_review', 'mark_approved', 'finance_again');
+const afterFinance = unlessByTheWorker('finance_review', 'finance', 'finance_review', 'mark_approved', 'finance_review');
 
-/** Finance decides; the second time only when the worker gave the first approval. */
-const financeStep = (id: string, label: string): FlowNode => ({
-  id,
+const FINANCE_REVIEW: FlowNode = {
+  id: 'finance_review',
   type: 'approval',
-  label,
+  label: 'Finance Manager Review',
   config: {
     // hotcrm#3040 ruling A: no restore of the prior values on reject or recall.
     // The restore would put Draft back first, and the state machine then
@@ -189,10 +187,10 @@ const financeStep = (id: string, label: string): FlowNode => ({
     behavior: 'first_response',
     lockRecord: true,
   },
-});
+};
 
 /** The step that rejected, and what was written there, for the submitter to read on the report. */
-const REJECTED_STEP = cel`has(vars.finance_again) && has(vars.finance_again.requestId) ? vars.finance_again.requestId : has(vars.finance_review) && has(vars.finance_review.requestId) ? vars.finance_review.requestId : vars.approver_review.requestId`;
+const REJECTED_STEP = cel`has(vars.finance_review) && has(vars.finance_review.requestId) ? vars.finance_review.requestId : vars.approver_review.requestId`;
 const REASON = cel`has(vars.rejection) && vars.rejection != null && has(vars.rejection.comment) ? vars.rejection.comment : null`;
 
 /** Who took the first step, and where. */
@@ -343,9 +341,8 @@ export const ExpenseReportApprovalFlow: Flow = {
       },
     },
     { id: 'check_finance', type: 'decision', label: 'Has Finance Decided?' },
-    financeStep('finance_review', 'Finance Manager Review'),
+    FINANCE_REVIEW,
     ...afterFinance.nodes,
-    financeStep('finance_again', 'Finance Manager Review, Again'),
     {
       id: 'mark_approved', type: 'update_record', label: 'Mark Approved',
       config: { objectName: 'hr_expense_report', filter: { id: cel`record.id` }, fields: { status: 'approved' } },
@@ -406,8 +403,6 @@ export const ExpenseReportApprovalFlow: Flow = {
     { id: 'e_finance_decides', source: 'check_finance', target: 'finance_review', type: 'conditional', label: 'Finance still decides', condition: FINANCE_STILL_DECIDES },
     ...afterFinance.edges,
     ...rejectEdges('finance_review', 'e_finance'),
-    { id: 'e_again_approve', source: 'finance_again', target: 'mark_approved', type: 'default', label: 'approve' },
-    ...rejectEdges('finance_again', 'e_again'),
     { id: 'e_approved_end', source: 'mark_approved', target: 'end', type: 'default' },
     { id: 'e_rejection', source: 'get_rejection', target: 'mark_rejected', type: 'default' },
     { id: 'e_rejected_end', source: 'mark_rejected', target: 'end', type: 'default' },

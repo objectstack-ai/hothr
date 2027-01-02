@@ -173,8 +173,9 @@ const expenseLineLock: Hook = {
  * and changed by the worker's filer alone: the user whom HR names on the employee
  * record now. For is set when the expense is entered and never changed.
  *
- * - Who holds the HR position files for nobody, also when they got it after they
- *   were named: HR enters the worker, their manager and their bank account.
+ * - What HR was held to when they named the filer (`../../base/objects/employee.hook.ts`)
+ *   holds now too: an employee record of their own with the status Active, and not
+ *   the HR position, which enters the worker, their manager and their bank account.
  * - A former filer may still delete what they have. Deleting a report makes the
  *   platform clear the report on each of its expenses as the deleting person, so
  *   a write of nothing else passes.
@@ -197,6 +198,7 @@ const expenseFiledFor: Hook = {
       reasons: {
         not_filer: { message: 'You do not file expenses for this worker. HR names who does, on the employee record.' },
         hr_position: { message: 'Somebody with the HR position files expenses for nobody else.' },
+        no_record: { message: 'To file for somebody else, you need an employee record of your own with the status Active. Ask HR.' },
       },
     },
     CONFLICT: {
@@ -234,8 +236,14 @@ const expenseFiledFor: Hook = {
     if (!employee || idOf(employee.user) || idOf(employee.expense_filer) !== me) {
       throw refuse('You do not file expenses for this worker. HR names who does, on the employee record.', 'FORBIDDEN', 403, 'not_filer');
     }
-    if (await api.object('sys_user_position').findOne({ where: { user_id: me, position: 'hr_specialist' }, fields: ['id'] })) {
+    // HR by position, or by its permission set given to the user directly.
+    const inForce = { user_id: me, $or: [{ valid_until: null }, { valid_until: { $gt: new Date().toISOString() } }] };
+    if ((await api.object('sys_user_position').findOne({ where: { ...inForce, position: 'hr_specialist' }, fields: ['id'] }))
+      || (await api.object('sys_user_permission_set').findOne({ where: { ...inForce, permission_set: 'hr_specialist' }, fields: ['id'] }))) {
       throw refuse('Somebody with the HR position files expenses for nobody else.', 'FORBIDDEN', 403, 'hr_position');
+    }
+    if (!(await api.object('hr_employee').findOne({ where: { user: me, status: 'active' }, fields: ['id'] }))) {
+      throw refuse('To file for somebody else, you need an employee record of your own with the status Active. Ask HR.', 'FORBIDDEN', 403, 'no_record');
     }
   },
 };

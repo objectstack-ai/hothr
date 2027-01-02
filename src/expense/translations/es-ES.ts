@@ -20,6 +20,7 @@ const submitRefusals = {
       expense_approved: { message: 'El gasto {{name}} ya está aprobado.' },
       not_filer: { message: 'El gasto {{name}} es de {{worker}} y ya no presentas sus gastos. Solo puedes eliminarlo.' },
       hr_position: { message: 'Alguien con el puesto de Recursos Humanos no envía gastos de otra persona.' },
+      no_record: { message: 'Para presentar gastos de otra persona necesitas tu propia ficha de empleado con el estado Activo. Pregunta a Recursos Humanos.' },
       trip_for_worker: { message: 'El gasto {{name}} es de {{worker}}. Un viaje solo admite tus propios gastos.' },
       request_unavailable: { message: 'La solicitud de viaje elegida no es tuya o ya no existe.' },
       request_cancelled: { message: 'La solicitud de viaje {{request}} está cancelada, así que no admite nuevos informes de gastos.' },
@@ -68,6 +69,7 @@ export const esES: TranslationData = {
           reasons: {
             not_filer: { message: 'No presentas los gastos de este trabajador. Recursos Humanos indica quién lo hace, en la ficha de empleado.' },
             hr_position: { message: 'Alguien con el puesto de Recursos Humanos no registra gastos de otra persona.' },
+            no_record: { message: 'Para presentar gastos de otra persona necesitas tu propia ficha de empleado con el estado Activo. Pregunta a Recursos Humanos.' },
           },
         },
         CONFLICT: { message: 'Para se define al registrar el gasto y no se puede cambiar. Elimina el gasto y regístralo de nuevo.' },
@@ -83,6 +85,7 @@ export const esES: TranslationData = {
             submit: { message: 'Un informe de gastos lo envía la persona que hizo el gasto, y nadie en su lugar.' },
             not_filer: { message: 'Ya no presentas los gastos de {{worker}}, así que este informe no se puede enviar. Solo puedes eliminarlo.' },
             hr_position: { message: 'Alguien con el puesto de Recursos Humanos no envía gastos de otra persona.' },
+            no_record: { message: 'Para presentar gastos de otra persona necesitas tu propia ficha de empleado con el estado Activo. Pregunta a Recursos Humanos.' },
           },
         },
         VALIDATION_FAILED: {
@@ -489,7 +492,6 @@ export const esES: TranslationData = {
       approvals: {
         approver_review: { label: 'Revisión del responsable' },
         finance_review: { label: 'Revisión del responsable financiero' },
-        finance_again: { label: 'Nueva revisión del responsable financiero' },
       },
     },
     expense_request_approval: {

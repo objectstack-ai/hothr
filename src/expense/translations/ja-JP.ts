@@ -19,7 +19,8 @@ const submitRefusals = {
       expense_on_report: { message: '経費 {{name}} はすでに経費精算書に含まれています。' },
       expense_approved: { message: '経費 {{name}} はすでに承認済みです。' },
       not_filer: { message: '経費 {{name}} は {{worker}} のものです。あなたはこの人の代行者ではなくなったため、削除だけができます。' },
-      hr_position: { message: '人事の役職を持つ人は、ほかの人の経費を提出できません。' },
+      hr_position: { message: '人事の担当者は、ほかの人の経費を提出できません。' },
+      no_record: { message: 'ほかの人の経費を代行するには、ステータスが「在籍」の本人の従業員の記録が必要です。人事に問い合わせてください。' },
       trip_for_worker: { message: '経費 {{name}} は {{worker}} のものです。出張の精算に含められるのは自分の経費だけです。' },
       request_unavailable: { message: '選択した出張申請はあなたのものではないか、すでに存在しません。' },
       request_cancelled: { message: '出張申請 {{request}} は取り消されているため、新しい経費精算書は受け付けません。' },
@@ -64,10 +65,11 @@ export const jaJP: TranslationData = {
     expense_filed_for: {
       refusals: {
         FORBIDDEN: {
-          message: 'あなたはこの従業員の経費の代行者ではありません。代行者は人事が従業員レコードで指定します。',
+          message: 'あなたはこの従業員の経費の代行者ではありません。代行者は人事が従業員の記録で指定します。',
           reasons: {
-            not_filer: { message: 'あなたはこの従業員の経費の代行者ではありません。代行者は人事が従業員レコードで指定します。' },
-            hr_position: { message: '人事の役職を持つ人は、ほかの人の経費を登録できません。' },
+            not_filer: { message: 'あなたはこの従業員の経費の代行者ではありません。代行者は人事が従業員の記録で指定します。' },
+            hr_position: { message: '人事の担当者は、ほかの人の経費を登録できません。' },
+            no_record: { message: 'ほかの人の経費を代行するには、ステータスが「在籍」の本人の従業員の記録が必要です。人事に問い合わせてください。' },
           },
         },
         CONFLICT: { message: '「対象の従業員」は登録時に決まり、変更できません。経費を削除して登録し直してください。' },
@@ -82,7 +84,8 @@ export const jaJP: TranslationData = {
             pay: { message: '経費精算書は承認後、経費担当が「支払済みにする」で支払済みにします。' },
             submit: { message: '経費精算書を提出できるのは支出した本人だけです。代わりに提出することはできません。' },
             not_filer: { message: 'あなたは {{worker}} の経費の代行者ではなくなったため、この精算書は提出できません。削除だけができます。' },
-            hr_position: { message: '人事の役職を持つ人は、ほかの人の経費を提出できません。' },
+            hr_position: { message: '人事の担当者は、ほかの人の経費を提出できません。' },
+            no_record: { message: 'ほかの人の経費を代行するには、ステータスが「在籍」の本人の従業員の記録が必要です。人事に問い合わせてください。' },
           },
         },
         VALIDATION_FAILED: {
@@ -489,7 +492,6 @@ export const jaJP: TranslationData = {
       approvals: {
         approver_review: { label: '上長レビュー' },
         finance_review: { label: '財務管理者レビュー' },
-        finance_again: { label: '財務マネージャーの再審査' },
       },
     },
     expense_request_approval: {
