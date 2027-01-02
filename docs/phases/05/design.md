@@ -137,8 +137,9 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 
 | Split | Words | EN and ZH description |
 | --- | --- | --- |
-| `department` Department · 部门 | 各部门, dept, team, business unit | The department the person belongs to today, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.<br>员工当前所在的部门，不含下级部门。调过部门的人，以前的费用也算在现在的部门。财务以外的人看不到某个部门，不代表它没有费用。 |
-| `person` Person · 人员 | 报销人, 员工, 谁, employee, spent by, submitted by | Who spent the money and submitted the report. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.<br>花钱并提交报销单的人。负责审批的人也看得到交给自己审批的人，属于本人的只有自己名字那一行。 |
+| `department` Department · 部门 | 各部门, dept, team, business unit | The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.<br>录入这笔费用的人当前所在的部门，不是被代交的工人的部门，不含下级部门。调过部门的人，以前的费用也算在现在的部门。财务以外的人看不到某个部门，不代表它没有费用。 |
+| `person` Person · 人员 | 报销人, 员工, 谁, employee, submitted by | Who recorded the expense and submitted the report. For a worker without an account this is the person who files for them, not the worker; split by Filed For to tell them apart. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.<br>录入费用并提交报销单的人。工人没有账号时，这里是替他们代交的人，不是工人本人；按「代谁提交」拆分就能分清。负责审批的人也看得到交给自己审批的人，属于本人的只有自己名字那一行。 |
+| `filed_for` Filed For · 代谁提交 | 代报销, 代交, worker, on behalf of | The worker without an account whose money it was. Empty when the person recorded their own.<br>没有账号、实际花钱的工人。为空表示录入的是本人的费用。 |
 | `category` Category · 类别 | 费用类别, 费用类型, expense type | Transport (tickets and local travel), lodging, meals, equipment or other.<br>交通（车票、机票、市内交通）、住宿、餐饮、设备或其他。 |
 | `paid_by` Paid By · 付款方 | 谁付的, who paid | The employee, who is paid back, or the company.<br>员工垫付（要还给员工）或公司直接付。 |
 | `expense_date` Date · 日期 | 费用日期, 发生日期, spent on | The day the money was spent.<br>花钱的日期。 |
@@ -156,6 +157,8 @@ A person's department is their primary business unit on the platform (`owner_id`
 - **It is today's department.** Somebody who moves takes their old expenses along. The platform was decided the same way for who a record belongs to
   ([objectstack#45641](https://github.com/objectstack-ai/objectstack/issues/45641)). So a closed month can change when people move.
 - **Each department is counted by itself.** What a department below it spent is not added.
+- **A worker without an account counts where their filer is** (#102). The expense belongs to whoever recorded it, so their department has it, and the split Filed For tells
+  the worker's money apart. Counting it in the worker's own department would need that department stored on the expense: the platform takes no expression as a split.
 - **Somebody in no department** is shown as No department · 未分配部门, and never left out.
 
 ## Who gets what

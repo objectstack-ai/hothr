@@ -11,6 +11,9 @@ import { defineDataset } from '@objectstack/spec/ui';
  *
  * PLATFORM-GAP objectstack-ai/objectstack#47749: the average approval time is
  * missing, because a duration is refused in a dataset that includes a person.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#48227: split by Filed For, an approver who may not
+ * open the worker's record reads its id and not the name.
  */
 
 export const ExpenseSpendDataset = defineDataset({
@@ -27,15 +30,24 @@ export const ExpenseSpendDataset = defineDataset({
       type: 'lookup',
       nullLabel: { en: 'No department', 'zh-CN': '未分配部门', 'ja-JP': '部署なし', 'es-ES': 'Sin departamento' },
       synonyms: ['部门', '各部门', 'dept', 'team', 'business unit'],
-      description: 'The department the person belongs to today, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.',
+      description: 'The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.',
     },
     {
       name: 'person',
       label: 'Person',
       field: 'owner_id',
       type: 'lookup',
-      synonyms: ['人员', '报销人', '员工', '谁', 'employee', 'spent by', 'submitted by'],
-      description: 'Who spent the money and submitted the report. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.',
+      synonyms: ['人员', '报销人', '员工', '谁', 'employee', 'submitted by'],
+      description: 'Who recorded the expense and submitted the report. For a worker without an account this is the person who files for them, not the worker; split by Filed For to tell them apart. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.',
+    },
+    {
+      name: 'filed_for',
+      label: 'Filed For',
+      field: 'filed_for',
+      type: 'lookup',
+      nullLabel: { en: 'Own expenses', 'zh-CN': '本人的费用', 'ja-JP': '本人の経費', 'es-ES': 'Gastos propios' },
+      synonyms: ['代谁提交', '代报销', '代交', 'worker', 'on behalf of'],
+      description: 'The worker without an account whose money it was. Empty when the person recorded their own.',
     },
     {
       name: 'category',
@@ -109,15 +121,24 @@ export const ExpensePaymentDataset = defineDataset({
       type: 'lookup',
       nullLabel: { en: 'No department', 'zh-CN': '未分配部门', 'ja-JP': '部署なし', 'es-ES': 'Sin departamento' },
       synonyms: ['部门', '各部门', 'dept', 'team', 'business unit'],
-      description: 'The department the person belongs to today, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.',
+      description: 'The department, today, of the person who recorded it, not of the worker it was filed for, without the departments below it. Somebody who moved takes their earlier expenses along. Except for finance, a department that is missing may be one you cannot see.',
     },
     {
       name: 'person',
       label: 'Person',
       field: 'owner_id',
       type: 'lookup',
-      synonyms: ['人员', '报销人', '员工', '谁', 'employee', 'spent by', 'submitted by'],
-      description: 'Who spent the money and submitted the report. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.',
+      synonyms: ['人员', '报销人', '员工', '谁', 'employee', 'submitted by'],
+      description: 'Who recorded the expense and submitted the report. For a worker without an account this is the person who files for them, not the worker; split by Filed For to tell them apart. Somebody who approves also sees the people whose reports they approve; what is their own is only the row with their name.',
+    },
+    {
+      name: 'filed_for',
+      label: 'Filed For',
+      field: 'filed_for',
+      type: 'lookup',
+      nullLabel: { en: 'Own expenses', 'zh-CN': '本人的费用', 'ja-JP': '本人の経費', 'es-ES': 'Gastos propios' },
+      synonyms: ['代谁提交', '代报销', '代交', 'worker', 'on behalf of'],
+      description: 'The worker without an account whose money it was. Empty when the person recorded their own.',
     },
     {
       name: 'submitted_date',
