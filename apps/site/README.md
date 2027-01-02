@@ -61,8 +61,10 @@ commit that has the right text, and the files or sections of the README to take 
 ## Publishing
 
 Cloudflare serves the files at hothr.ai; `wrangler.jsonc` and `public/_headers` say how. ⛔ Nothing about the website is set in the dashboard of
-Cloudflare: a change there is a pull request here. The workflow *Publish the website* (`.github/workflows/publish-website.yml`) builds `main`, checks it
-and uploads it. It runs only when somebody starts it.
+Cloudflare, with one exception: a change is a pull request here. The exception is *Always Use HTTPS*, which is on for the domain hothr.ai under *SSL/TLS* ›
+*Edge Certificates*, because `wrangler.jsonc` cannot set it and the token that publishes may not (product owner, 2027-01-02).
+
+The workflow *Publish the website* (`.github/workflows/publish-website.yml`) builds `main`, checks it and uploads it. It runs only when somebody starts it.
 
 **Who decides:** the product owner, each time, until they say otherwise. The workflow does not check that.
 
