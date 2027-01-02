@@ -94,8 +94,9 @@ employee gives every row to that employee, who can have only one.)
   front and the last digits of a long one.
 - **Validate data** names an employee it does not find and one who has a bank account already. It does not find
   a row for your own record, which is refused on saving.
-- **When one row is refused on saving, none is saved**, and all are reported with a sentence about fields that you may not edit.
-  Take out the row for your own record and those Validate data named, and import again.
+- **One row that is refused on saving takes others with it**, in a short file all of them, and they are reported with a
+  sentence about fields that you may not edit. Take out the row for your own record and those Validate data named, and
+  import again.
 
 Every change, deletion and restore is told to the employee and to all Finance Managers, without the
 number.
