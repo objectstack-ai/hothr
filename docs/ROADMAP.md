@@ -9,7 +9,7 @@ What is built, in which order. The rules for the work are in [AGENTS.md](../AGEN
 | 3 | **Expenses filed for someone else**, such as a worker with no account: neither the one who files nor the one who spent may approve | [design](phases/03/design.md) agreed on 2027-01-01 |
 | 4 | **Leave**: requests, balances, approval, who is away | [design](phases/04/design.md) agreed on 2027-01-02. Developed after 0.1, which contains 1 to 3 |
 | 5 | **Expense figures and asking an AI for them**: ten measures with one definition each, and 20 questions with known answers. Does not wait for 2 to 4 | [design](phases/05/design.md), agreed |
-| 6 | **Checklists for joining and leaving**, a planned last day, and a notice before a contract ends | needs a design. After leave |
+| 6 | **Joining and leaving**: checklists, a planned last day, notices before a contract or a probation ends and when data is to be deleted | [design](phases/06/design.md) proposed, not agreed yet. After leave |
 
 Not planned: payroll, social insurance and income tax, attendance devices, recruiting, performance reviews.
 
