@@ -28,4 +28,5 @@ approved or paid long ago. So choose it once, before the first expense.
 ## Currencies with three decimals
 
 An amount in HotHR has at most two decimals. Currencies with three, such as the Kuwaiti dinar, are **not
-supported yet**: the form lets you type 10.125, and saving it is refused.
+supported yet** as the company's currency: the form lets you type 10.125, and saving it is refused. A receipt in
+such a currency is no problem: its **Original Amount** keeps three decimals.

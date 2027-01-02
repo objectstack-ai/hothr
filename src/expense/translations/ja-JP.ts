@@ -65,6 +65,9 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    expense_original_currency: {
+      refusals: { VALIDATION_FAILED: { message: '原通貨の金額には通貨が必要です。領収書の原通貨（EUR など）を選んでください。' } },
+    },
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
@@ -161,6 +164,8 @@ export const jaJP: TranslationData = {
           },
         },
         amount: { label: '金額' },
+        original_amount: { label: '原通貨の金額', help: '領収書が別の通貨の場合の、領収書上の金額。それ以外は空欄にします。' },
+        original_currency: { label: '原通貨', help: '領収書の通貨（EUR など）。原通貨の金額がある場合だけ保存されます。' },
         paid_by: {
           label: '支払者',
           help: '立て替えた従業員（精算対象）、または会社。',

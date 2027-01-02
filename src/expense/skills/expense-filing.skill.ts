@@ -53,8 +53,8 @@ fields, and the option values (category, paid_by, status) come from there.
    when that tool is available; otherwise ask them for the values.
    Never invent a value you could not read; ask.
 2. Pick the category from the expense's own list. Amounts are in the
-   organization's currency; if the receipt is in another currency, say so
-   and ask for the converted amount (multi-currency is not supported).
+   organization's currency. For a receipt in another, ask for the converted
+   amount and add \`original_amount\` and \`original_currency\` (EUR).
 3. Look for a duplicate before creating: \`query_records\` on \`hr_expense\`
    for the person's expenses with the same \`receipt_number\`, or the same
    date, amount and merchant. If one exists, show it and ask before going on.

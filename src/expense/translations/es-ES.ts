@@ -65,6 +65,9 @@ export const esES: TranslationData = {
         },
       },
     },
+    expense_original_currency: {
+      refusals: { VALIDATION_FAILED: { message: 'El importe original necesita su moneda. Elija la moneda original del recibo, por ejemplo, EUR.' } },
+    },
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
@@ -161,6 +164,8 @@ export const esES: TranslationData = {
           },
         },
         amount: { label: 'Importe' },
+        original_amount: { label: 'Importe original', help: 'El importe de un recibo en otra moneda. Si no, déjelo vacío.' },
+        original_currency: { label: 'Moneda original', help: 'La moneda del recibo, por ejemplo, EUR. Solo se guarda con un importe original.' },
         paid_by: {
           label: 'Pagado por',
           help: 'El empleado, a quien se le reembolsa, o la empresa.',

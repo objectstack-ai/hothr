@@ -27,8 +27,14 @@ Attach the receipt in the **Attachments** tab.
 
 - **Amount** has at most two decimals. The form and the list round what you type:
   10.999 becomes 11.00. An import, or another program, that sends 10.999 is refused.
-  The amount is in your organization's currency. Convert a receipt in another
-  currency before you enter it.
+  The amount is in your organization's currency, and it is what is paid back.
+- **Original Amount** and **Original Currency** are for a receipt in another currency:
+  12.50 and EUR, beside an **Amount** of 13.60. You work out the **Amount** yourself;
+  HotHR has no exchange rates. The form starts with your organization's currency, so
+  **change it to the one on the receipt**. An original amount without a currency is
+  refused, and a currency without an amount is not kept. Your approver and finance see
+  both beside the amount, and no total counts them. A currency with three decimals
+  keeps them here: 10.125 KWD.
 - **Paid By** is always filled: the employee, which is you and the default, or
   the company. It can't be cleared, because **To Pay Back** counts only what
   an employee paid.

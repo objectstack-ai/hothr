@@ -35,6 +35,8 @@ export const en: TranslationData = {
           },
         },
         amount: { label: 'Amount' },
+        original_amount: { label: 'Original Amount', help: 'The amount on a receipt in another currency. Leave empty otherwise.' },
+        original_currency: { label: 'Original Currency', help: 'The currency on the receipt, such as EUR. Kept only with an original amount.' },
         paid_by: {
           label: 'Paid By',
           help: 'The employee, who is paid back, or the company.',
