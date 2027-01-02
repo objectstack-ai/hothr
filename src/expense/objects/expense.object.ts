@@ -42,13 +42,15 @@ export const Expense = ObjectSchema.create({
   // report field is read-only, so the platform drops a report a person names
   // and the new expense would land on no report at all. A related list's
   // create toolbar evaluates this against the HOST record, and only a report
-  // carries a report number, so the project page's Expenses list keeps it.
+  // carries a report number, so the project page's Expenses list keeps it. On an
+  // employee's page (the host with an employee number) their filer alone has it.
   //
   // No Change Owner (hotcrm#2697): the owner is who Spent the money, by rule, not a
   // holder of work to hand on.
   userActions: {
     create: {
-      visibleWhen: P`!has(record.report_number)`,
+      visibleWhen: P`!has(record.report_number)
+        && (!has(record.employee_number) || (has(record.expense_filer) && record.expense_filer == current_user.id))`,
     },
     transfer: false,
   },
@@ -63,7 +65,7 @@ export const Expense = ObjectSchema.create({
 
   fields: {
     owner_id: Field.lookup('sys_user', {
-      label: 'Spent By',
+      label: 'Recorded By',
       group: 'basic',
       system: true,
       readonly: false,
@@ -75,6 +77,21 @@ export const Expense = ObjectSchema.create({
       group: 'basic',
       required: true,
       maxLength: 200,
+    }),
+
+    // The worker without an account who spent the money (docs/phases/03/design.md);
+    // empty when the person who recorded it did. Set on create alone, by the
+    // worker's filer (`./expense.hook.ts`), from the worker's page or an import.
+    // The approver need not be able to open the employee, so the name is served.
+    filed_for: Field.lookup('hr_employee', {
+      label: 'For',
+      group: 'basic',
+      deleteBehavior: 'restrict',
+      referenceNameVisible: true,
+      allowCreate: false,
+      lookupFilters: [{ field: 'expense_filer', operator: 'eq', value: '{current_user_id}' }],
+      visibleWhen: P`has(record.filed_for) && record.filed_for != null`,
+      description: 'The worker who spent the money, when somebody else files it.',
     }),
 
     expense_date: Field.date({ label: 'Date', group: 'basic', required: true }),
@@ -265,6 +282,7 @@ export const Expense = ObjectSchema.create({
     { fields: ['status'] },
     { fields: ['expense_date'] },
     { fields: ['hr_expense_report'] },
+    { fields: ['filed_for'] },
     // A duplicate check by receipt number is one indexed query (hotcrm#2616).
     { fields: ['receipt_number'] },
     { fields: ['receipt_key'] },

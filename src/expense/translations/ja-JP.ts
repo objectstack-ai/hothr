@@ -18,6 +18,10 @@ const submitRefusals = {
       nothing_selected: { message: '精算を申請する経費を選択してください。' },
       expense_on_report: { message: '経費 {{name}} はすでに経費精算書に含まれています。' },
       expense_approved: { message: '経費 {{name}} はすでに承認済みです。' },
+      not_filer: { message: '経費 {{name}} は {{worker}} のものです。あなたはこの人の代行者ではなくなったため、削除だけができます。' },
+      hr_position: { message: '人事の担当者は、ほかの人の経費を提出できません。' },
+      no_record: { message: 'ほかの人の経費を代行するには、ステータスが「在籍」の本人の従業員の記録が必要です。人事に問い合わせてください。' },
+      trip_for_worker: { message: '経費 {{name}} は {{worker}} のものです。出張の精算に含められるのは自分の経費だけです。' },
       request_unavailable: { message: '選択した出張申請はあなたのものではないか、すでに存在しません。' },
       request_cancelled: { message: '出張申請 {{request}} は取り消されているため、新しい経費精算書は受け付けません。' },
       request_not_approved: { message: '出張申請 {{request}} はまだ承認されていません。精算できるのは承認済みの出張申請のみです。' },
@@ -65,6 +69,19 @@ export const jaJP: TranslationData = {
         },
       },
     },
+    expense_filed_for: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'あなたはこの従業員の経費の代行者ではありません。代行者は人事が従業員の記録で指定します。',
+          reasons: {
+            not_filer: { message: 'あなたはこの従業員の経費の代行者ではありません。代行者は人事が従業員の記録で指定します。' },
+            hr_position: { message: '人事の担当者は、ほかの人の経費を登録できません。' },
+            no_record: { message: 'ほかの人の経費を代行するには、ステータスが「在籍」の本人の従業員の記録が必要です。人事に問い合わせてください。' },
+          },
+        },
+        CONFLICT: { message: '「対象の従業員」は登録時に決まり、変更できません。経費を削除して登録し直してください。' },
+      },
+    },
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
@@ -74,6 +91,9 @@ export const jaJP: TranslationData = {
             pay: { message: '経費精算書は承認後、経費担当が「支払済みにする」で支払済みにします。' },
             undo: { message: '支払済みの経費精算書が承認済みに戻るのは、管理者が「支払済みを取り消す」を選んだときだけです。' },
             submit: { message: '経費精算書を提出できるのは支出した本人だけです。代わりに提出することはできません。' },
+            not_filer: { message: 'あなたは {{worker}} の経費の代行者ではなくなったため、この精算書は提出できません。削除だけができます。' },
+            hr_position: { message: '人事の担当者は、ほかの人の経費を提出できません。' },
+            no_record: { message: 'ほかの人の経費を代行するには、ステータスが「在籍」の本人の従業員の記録が必要です。人事に問い合わせてください。' },
           },
         },
         VALIDATION_FAILED: {
@@ -147,8 +167,9 @@ export const jaJP: TranslationData = {
       pluralLabel: '経費',
       description: '従業員が会社のために支払った費用（領収書付き）',
       fields: {
-        owner_id: { label: '支出者' },
+        owner_id: { label: '登録者' },
         name: { label: '説明' },
+        filed_for: { label: '対象の従業員', help: 'ほかの人が代行する場合に、実際に支出した従業員。' },
         expense_date: { label: '日付' },
         category: {
           label: 'カテゴリ',
@@ -247,6 +268,11 @@ export const jaJP: TranslationData = {
       description: 'まとめて承認され、従業員に払い戻される経費',
       fields: {
         owner_id: { label: '提出者' },
+        filed_for: { label: '対象の従業員', help: 'ほかの人が代行する場合に、実際に支出した従業員。' },
+        pay_to: { label: '支払先' },
+        payee_id: { label: '支払先 ID' },
+        payee_name: { label: '受取人' },
+        filed_for_user: { label: '従業員のアカウント' },
         report_number: { label: '精算書番号' },
         name: { label: 'タイトル' },
         customer: { label: '顧客', help: '支出の対象となった顧客（ある場合）。' },

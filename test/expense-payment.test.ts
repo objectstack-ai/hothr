@@ -85,7 +85,7 @@ const told = async (who: Person, id: string, count: number): Promise<string[]> =
 const action = (name: string): AnyRec => ((stack as AnyRec).actions as AnyRec[]).find((a) => a.name === name)!;
 /** What the dialog of Mark as Paid reads before it opens, for the person who opens it. */
 const accountsShown = (payee: Person, as: Person): Promise<Answer> =>
-  call(as.token, 'GET', encodeURI(String(action(ONE).preflight.read.url).replace('/api/v1', '').replace('${param.payee}', payee.id)));
+  call(as.token, 'GET', encodeURI(String(action(ONE).preflight.read.url).replace('/api/v1', '').replaceAll('${ctx.record.payee_id}', payee.id)));
 
 beforeAll(async () => {
   verify = await hothrStack();
@@ -115,14 +115,16 @@ beforeAll(async () => {
 describe('Mark as Paid shows whom, how much, which account and today', () => {
   it('the payee and the amount to pay back of the report, which nobody can change there, and today as Paid On', async () => {
     const byName = Object.fromEntries((action(ONE).params as AnyRec[]).map((p) => [p.name ?? p.field, p]));
-    expect(byName.payee).toMatchObject({ field: 'owner_id', defaultFromRow: true, carryOver: true });
+    expect(byName.payee).toMatchObject({ field: 'payee_name', defaultFromRow: true, carryOver: true });
+    // A list loads only the fields that a parameter names, and the bank account is found by this one.
+    expect(byName.payee_id).toMatchObject({ defaultFromRow: true, visible: expect.objectContaining({ source: 'false' }) });
     expect(byName.reimbursable_amount).toMatchObject({ defaultFromRow: true, carryOver: true });
     expect(byName.payment_date).toMatchObject({ field: 'pay_today', type: 'date', required: true, defaultFromRow: true });
     const id = await approved(ann, 1123.45);
     const { body } = await call(accountant.token, 'GET', `/data/${REPORT}/${id}`);
     // A day, and not an instant: a date parameter refuses an instant.
-    const { owner_id, reimbursable_amount, pay_today } = body.record ?? body;
-    expect([owner_id?.id ?? owner_id, reimbursable_amount, pay_today]).toEqual([ann.id, 1123.45, new Date().toISOString().slice(0, 10)]);
+    const { payee_name, payee_id, reimbursable_amount, pay_today } = body.record ?? body;
+    expect([payee_name, payee_id, reimbursable_amount, pay_today]).toEqual(['Pay Ann', ann.id, 1123.45, new Date().toISOString().slice(0, 10)]);
     expect((await payOne(id, { payment_date: pay_today })).status).toBe(200);
   });
 
