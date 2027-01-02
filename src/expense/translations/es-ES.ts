@@ -191,7 +191,7 @@ export const esES: TranslationData = {
         owner_id: { label: 'Registrado por' },
         name: { label: 'Descripción' },
         filed_for: { label: 'Para', help: 'El trabajador que hizo el gasto, cuando lo presenta otra persona.' },
-        expense_date: { label: 'Fecha' },
+        expense_date: { label: 'Fecha', help: 'El día en que se gastó el dinero, no una fecha futura. Si pagó un hotel por adelantado, el día del pago.' },
         category: {
           label: 'Categoría',
           options: {
@@ -265,6 +265,8 @@ export const esES: TranslationData = {
       _validations: {
         expense_status_progression: { message: 'Este cambio de estado no está permitido. Un gasto sigue a su informe: Borrador → Enviado → Aprobado o Rechazado, y vuelve a Borrador cuando el informe se recupera o se corrige.' },
         expense_amount_decimals: { message: 'El importe admite como máximo dos decimales.' },
+        expense_amount_zero: { message: 'El importe no puede ser 0. Indique lo que se pagó.' },
+        expense_date_future: { message: 'La fecha no puede ser futura. Indique el día en que se gastó el dinero, también si se pagó por adelantado.' },
       },
       _actions: {
         submit_for_reimbursement: { label: 'Enviar para reembolso', successMessage: 'Enviado para reembolso. Síguelo en Mis informes.', outcomeMessages: submitOutcomes, refusals: submitRefusals },

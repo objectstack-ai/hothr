@@ -28,7 +28,7 @@ export const en: TranslationData = {
         owner_id: { label: 'Recorded By' },
         name: { label: 'Description' },
         filed_for: { label: 'For', help: 'The worker who spent the money, when somebody else files it.' },
-        expense_date: { label: 'Date' },
+        expense_date: { label: 'Date', help: 'The day the money was spent, such as the day a hotel was paid in advance. Not in the future.' },
         category: {
           label: 'Category',
           options: {
@@ -102,6 +102,8 @@ export const en: TranslationData = {
       _validations: {
         expense_status_progression: { message: 'This status change is not allowed. An expense follows its report: Draft → Submitted → Approved or Rejected, and back to Draft when the report is recalled or corrected.' },
         expense_amount_decimals: { message: 'Amount can have at most two decimals.' },
+        expense_amount_zero: { message: 'Amount cannot be 0. Enter what was paid.' },
+        expense_date_future: { message: 'Date cannot be in the future. Enter the day the money was spent, also when it was paid in advance.' },
       },
       _actions: {
         submit_for_reimbursement: { label: 'Submit for Reimbursement', successMessage: 'Submitted for reimbursement. Follow it in My Reports.', outcomeMessages: submitOutcomes },
