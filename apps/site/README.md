@@ -30,6 +30,7 @@ a link leads nowhere or a file no longer has the shape it reads.
 | Installing and running HotHR | `content/run/install.md`, `people.md`, `address.md`, `mail.md`, `backup.md`, `update.md`, `trouble.md` | `<page>.zh.md` beside it |
 | The first change; connecting another system | `content/make/first-change.md`, `api.md` | `first-change.zh.md`, `api.zh.md` |
 | The home page | `lib/home/en.tsx` | `lib/home/zh.tsx` |
+| The pictures of the home page | `docs/images/` | `docs/images/zh/`, the same names |
 
 - **Every page is there in both languages**, and whoever changes one changes both. A page without its Chinese one stops the build, and
   `scripts/check-chinese-pages.sh` fails in *Verify* when a pull request changes the English alone. When the Chinese needs no change, a commit message
@@ -65,7 +66,7 @@ and uploads it. It runs only when somebody starts it.
 1. **Look at what goes live.** These commands work in every directory of the repository:
 
    ```bash
-   shows=(:/apps/site :/README.md :/docs/ROADMAP.md :/package.json ':/src/*/docs' ':/src/*/books' ':/src/*/translations/zh-CN.ts')
+   shows=(:/apps/site :/README.md :/docs/ROADMAP.md :/docs/images :/package.json ':/src/*/docs' ':/src/*/books' ':/src/*/translations/zh-CN.ts')
    repo=repos/objectstack-ai/hothr
    git fetch origin main && looked=$(git rev-parse origin/main)
    live=$(gh api "$repo/actions/workflows/publish-website.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha')
