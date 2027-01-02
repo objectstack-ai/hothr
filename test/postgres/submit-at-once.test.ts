@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { expectOk, startApp, type Answer, type RunningApp } from '../kit/app';

@@ -58,8 +58,8 @@ The expense module comes from [HotCRM](https://github.com/objectstack-ai/hotcrm)
 
 ## License
 
-HotHR is licensed under [AGPL-3.0 only](LICENSE), with the [HotHR Exception](LICENSE-EXCEPTION.md): you may run and change it for your own company
-without offering its source to those who use it. Copyright (C) 2027 ObjectStack AI LLC, which also offers commercial terms. The two texts decide.
+HotHR is licensed under [AGPL-3.0 only](LICENSE). Copyright (C) 2027 ObjectStack AI LLC, which also offers commercial terms. The text of
+the licence decides.
 
 Parts of it were adapted from HotCRM, which is under Apache-2.0. So are the skills in `.claude/skills/`, which come from
 [ObjectStack](https://github.com/objectstack-ai/objectstack); [their licence](.claude/skills/LICENSE) is the text of both.

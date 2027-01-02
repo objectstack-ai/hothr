@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 // Started by cleanup.ts as a process of its own, so that it outlives a test run that is interrupted or killed. Reads what has to
 // go, one JSON line each, and removes it, latest first, when the test run closes the pipe or dies.
