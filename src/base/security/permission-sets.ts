@@ -27,7 +27,12 @@ const OWN_PRIVATE_FIELDS = {
   'hr_employee_private.leave_reason': { readable: false, editable: true },
 };
 
-/** What the rules keep on a bank account for themselves. Nobody is sent it but the administrator, who reads every field. */
+/**
+ * What the rules keep on a bank account for themselves. Nobody is sent it but the administrator, who reads every field.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#48146: for the lock on `owner_id`, one row that is refused
+ * while an import is saved makes all of them fail. Nothing wrong is saved; the manual says what to do.
+ */
 const BOOKKEEPING = Object.fromEntries(['owner_id', 'number_entered_by', 'restored_at'].map((f) => [`hr_employee_bank_account.${f}`, { readable: false, editable: false }]));
 
 /** Everybody reads the record that the company keeps on them. */

@@ -33,7 +33,7 @@ const employeeRules: Hook = {
   priority: 100,
   runAs: 'system',
   refusals: {
-    FORBIDDEN: { message: 'Nobody fills or empties Account with their own user. Another HR person or an administrator does it.', status: 403, reasons: { self: { message: 'Nobody fills or empties Account with their own user. Another HR person or an administrator does it.' }, filer_hr: { message: 'Somebody with the HR position cannot be the filer. Choose somebody else.' } } },
+    FORBIDDEN: { message: 'Nobody fills or empties Account with their own user. Another HR person or an administrator does it.', status: 403, reasons: { self: { message: 'Nobody fills or empties Account with their own user. Another HR person or an administrator does it.' }, own_record: { message: 'Nobody deletes or restores their own employee record. Another HR person or an administrator does it.' }, filer_hr: { message: 'Somebody with the HR position cannot be the filer. Choose somebody else.' } } },
     CONFLICT: {
       message: 'Empty Account and save first. Then fill it with the other user.',
       status: 409,
@@ -66,7 +66,7 @@ const employeeRules: Hook = {
     if (String(ctx.event) === 'beforeRestore') {
       // The stored row is the input, and it cannot be changed here.
       const back = { ...((input.data as object | undefined) ?? {}), ...input } as Record<string, unknown>;
-      if (person && idOf(back.user) === me) throw refuse('Nobody fills or empties Account with their own user. Another HR person or an administrator does it.', 'FORBIDDEN', 403, 'self');
+      if (person && idOf(back.user) === me) throw refuse('Nobody deletes or restores their own employee record. Another HR person or an administrator does it.', 'FORBIDDEN', 403, 'own_record');
       return;
     }
     const held = { where: { id: String(previous.id ?? '') }, fields: ['id', 'user', 'expense_filer'], lockRows: true };
@@ -76,6 +76,7 @@ const employeeRules: Hook = {
     const gone = String(ctx.event) === 'beforeDelete';
     const user = gone ? null : 'user' in input ? idOf(input.user) : was;
 
+    if (gone && person && was === me) throw refuse('Nobody deletes or restores their own employee record. Another HR person or an administrator does it.', 'FORBIDDEN', 403, 'own_record');
     if (user !== was) {
       if (was && user) throw refuse('Empty Account and save first. Then fill it with the other user.', 'CONFLICT', 409, 'replace');
       if (person && (was === me || user === me)) throw refuse('Nobody fills or empties Account with their own user. Another HR person or an administrator does it.', 'FORBIDDEN', 403, 'self');
