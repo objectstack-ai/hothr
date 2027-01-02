@@ -212,9 +212,11 @@ describe('the words in the rows', () => {
 describe('the words of a question', () => {
   /** The words that two measures share on purpose: they name both, and the platform says to ask. */
   const APPROVAL = ['pending_amount', 'pending_report_count'];
+  const UNFINISHED = ['pending_amount', 'unpaid_amount'];
   const SHARED: Record<string, string[]> = {
     等审批: APPROVAL, 等待审批: APPROVAL, 待审批: APPROVAL, 审批中: APPROVAL, 'waiting for approval': APPROVAL, 'awaiting approval': APPROVAL,
     'pending approval': APPROVAL, 承認待ち: APPROVAL, 'pendientes de aprobación': APPROVAL,
+    待处理: UNFINISHED, 未处理: UNFINISHED, pending: UNFINISHED, open: UNFINISHED,
   };
   const found = (answer: Rec) => (answer.datasets as Rec[]).flatMap((d) => (d.matches ?? []).map((m: Rec) => String(m.member).replace(/^measures\./, '')));
   const catalogue = async (headers: Record<string, string>) =>
@@ -239,6 +241,13 @@ describe('the words of a question', () => {
       const answer = await ask('zheng', 'list_datasets', { terms: [term] }, headers);
       expect([answer.nextStep?.decision, found(answer).sort()]).toEqual(['several_measures', expected]);
     }
+  });
+
+  it.each(['待处理的报销', '未处理的报销', 'pending reimbursements', 'open expenses'])('%s, which says no step, offers what waits for approval and for payment', async (term) => {
+    const { decision, note } = (await ask('zheng', 'list_datasets', { terms: [term] })).nextStep;
+    expect(decision).toBe('candidates_only');
+    expect(note).toContain('Expenses Waiting for Approval');
+    expect(note).toContain('Amount Owed to Employees');
   });
 
   it.each(['ja-JP', 'es-ES'])('each label in %s finds exactly its own measure', async (language) => {

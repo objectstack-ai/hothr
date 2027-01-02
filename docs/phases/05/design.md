@@ -73,7 +73,7 @@ writes the Japanese and Spanish ones, which say the same.
 - Counts: sum of `amount`, where `status` submitted
 - EN: Expenses on submitted reports that are not decided yet, whoever paid.
 - ZH: 已提交、还没批完的报销单上的费用合计，不论谁付。
-- Words: 审批中金额, 在审金额, pending amount, amount in approval, 等审批, 等待审批, 待审批, 审批中, waiting for approval, awaiting approval, pending approval, 承認待ち, pendientes de aprobación
+- Words: 审批中金额, 在审金额, pending amount, amount in approval, 等审批, 等待审批, 待审批, 审批中, waiting for approval, awaiting approval, pending approval, 承認待ち, pendientes de aprobación, 待处理, 未处理, pending, open
 
 A paid report leaves its expenses Approved, so paid and unpaid are both in.
 
@@ -96,7 +96,7 @@ A paid report leaves its expenses Approved, so paid and unpaid are both in.
 - Counts: sum of `reimbursable_amount`, where `status` approved
 - EN: What the company owes employees now: what they paid themselves on approved reports that are not marked paid. It holds everybody whose reports the reader may see; what is owed to the reader alone is Amount Owed to Me.
 - ZH: 公司现在还欠员工的钱：已批准、还没标记付款的报销单上，员工自己垫付的部分。包含提问者能看到的所有人；只算本人的是「欠我的报销款」。
-- Words: 未付款金额, 没付的报销款, 未付报销款, 应付报销款, 欠员工的报销款, 欠员工, owed to employees, owe employees, unpaid reimbursements, outstanding reimbursements
+- Words: 未付款金额, 没付的报销款, 未付报销款, 应付报销款, 欠员工的报销款, 欠员工, owed to employees, owe employees, unpaid reimbursements, outstanding reimbursements, 待处理, 未处理, pending, open
 
 **`paid_amount` · Amount Paid Back · 已付款金额**
 
@@ -151,7 +151,8 @@ The stored values of the category stay as they are. The label for no department 
 cannot hold it. Within one dataset no word may belong to two members; the platform refuses it.
 
 **Words that two measures share on purpose.** "Waits for approval" says neither how many nor how much, so its words belong to the count and to the amount (#113). They are
-in two datasets, and the platform then says to ask which is meant.
+in two datasets, and the platform then says to ask which is meant. "Not finished" does not say which step is missing,
+so its words belong to what waits for approval and to what waits for payment (#114).
 
 ### The department
 

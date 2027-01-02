@@ -101,7 +101,7 @@ export const ExpenseSpendDataset = defineDataset({
       field: 'amount',
       format: '0,0.00',
       filter: { status: 'submitted' },
-      synonyms: ['Expenses Waiting for Approval', '待审批金额', '审批中金额', '在审金额', 'pending amount', 'amount in approval', '等审批', '等待审批', '待审批', '审批中', 'waiting for approval', 'awaiting approval', 'pending approval', '承認待ち', 'pendientes de aprobación'],
+      synonyms: ['Expenses Waiting for Approval', '待审批金额', '审批中金额', '在审金额', 'pending amount', 'amount in approval', '等审批', '等待审批', '待审批', '审批中', 'waiting for approval', 'awaiting approval', 'pending approval', '承認待ち', 'pendientes de aprobación', '待处理', '未处理', 'pending', 'open'],
       description: 'Expenses on submitted reports that are not decided yet, whoever paid.',
     },
   ],
@@ -186,7 +186,7 @@ export const ExpensePaymentDataset = defineDataset({
       field: 'reimbursable_amount',
       format: '0,0.00',
       filter: { status: 'approved' },
-      synonyms: ['Amount Owed to Employees', '待付款金额', '未付款金额', '没付的报销款', '未付报销款', '应付报销款', '欠员工的报销款', '欠员工', 'owed to employees', 'owe employees', 'unpaid reimbursements', 'outstanding reimbursements'],
+      synonyms: ['Amount Owed to Employees', '待付款金额', '未付款金额', '没付的报销款', '未付报销款', '应付报销款', '欠员工的报销款', '欠员工', 'owed to employees', 'owe employees', 'unpaid reimbursements', 'outstanding reimbursements', '待处理', '未处理', 'pending', 'open'],
       description: 'What the company owes employees now: what they paid themselves on approved reports that are not marked paid. It holds everybody whose reports the reader may see; what is owed to the reader alone is Amount Owed to Me.',
     },
     {
