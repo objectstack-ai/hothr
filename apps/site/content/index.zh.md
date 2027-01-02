@@ -13,5 +13,6 @@ description: 你是谁，从哪里开始。
 | 报销会计 | [报销付款](/zh-Hans/docs/expense/recording#报销付款)、[每个数字统计什么](/zh-Hans/docs/expense/figures) |
 | 人事 | [维护员工档案](/zh-Hans/docs/employee/keeping) |
 | 管理员 | [在你的电脑上试用](/zh-Hans/docs/try)、[安装](/zh-Hans/docs/install)、[员工档案：账号、上级和第一份名单](/zh-Hans/docs/employee/keeping)、[修改 HotHR](/zh-Hans/docs/change) |
+| 开发者 | [第一处改动](/zh-Hans/docs/make/first-change)、[连接其他系统](/zh-Hans/docs/make/api) |
 
 用户手册与应用内的手册相同。
