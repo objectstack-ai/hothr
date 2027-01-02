@@ -12,7 +12,7 @@ import { ExpensePaymentDataset, ExpenseSpendDataset } from './datasets';
 import { expenseStandards, expenseStandardsZhCN } from './data';
 import {
   ExpenseReportApprovalFlow, ExpenseRequestApprovalFlow, ExpenseApproverReassignFlow,
-  ExpenseReportPaidNoticeFlow, ExpenseReportUnpaidNoticeFlow, expenseNoticeTemplates,
+  ExpenseReportPaidNoticeFlow, ExpenseReportUnpaidNoticeFlow, ExpenseReportNotAskedFlow, ExpenseRequestNotAskedFlow, expenseNoticeTemplates,
 } from './flows';
 import { Expense, ExpenseReport, ExpenseRequest, ExpenseRequestLine, ExpenseStandard } from './objects';
 import { expenseNavigation } from './navigation';
@@ -28,6 +28,7 @@ import { ExpenseReportViews, ExpenseRequestLineViews, ExpenseRequestViews, Expen
 
 export const expenseFlows = [
   ExpenseReportApprovalFlow, ExpenseRequestApprovalFlow, ExpenseApproverReassignFlow, ExpenseReportPaidNoticeFlow, ExpenseReportUnpaidNoticeFlow,
+  ExpenseReportNotAskedFlow, ExpenseRequestNotAskedFlow,
 ];
 
 /**
