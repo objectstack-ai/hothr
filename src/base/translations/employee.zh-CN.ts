@@ -106,7 +106,10 @@ export const employee = {
         title: { label: '标题' },
         employee: { label: '员工' },
         account_holder: { label: '户名' },
-        bank_name: { label: '开户行及支行' },
+        bank_name: {
+          label: '开户行及支行',
+          help: '开户行所在国家使用银行代码的，请一并写在这里，例如美国的 routing number、英国的 sort code、印度的 IFSC。IBAN 填在“账号”里。',
+        },
         account_number: { label: '账号' },
         number_entered_by: { label: '账号录入人' },
         restored_at: { label: '恢复时间' },
