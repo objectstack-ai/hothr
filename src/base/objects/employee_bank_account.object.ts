@@ -38,7 +38,13 @@ export const EmployeeBankAccount = ObjectSchema.create({
     employee: Field.lookup('hr_employee', { label: 'Employee', group: 'account', required: true, deleteBehavior: 'restrict' }),
 
     account_holder: Field.text({ label: 'Account Holder', group: 'account', required: true, maxLength: 200 }),
-    bank_name: Field.text({ label: 'Bank and Branch', group: 'account', required: true, maxLength: 200 }),
+    bank_name: Field.text({
+      label: 'Bank and Branch',
+      group: 'account',
+      required: true,
+      maxLength: 200,
+      description: 'Where the bank\'s country uses a code for the bank, add it here: a routing number in the US, a sort code in the UK, an IFSC in India. An IBAN goes into Account Number.',
+    }),
     account_number: Field.text({
       label: 'Account Number',
       group: 'account',
