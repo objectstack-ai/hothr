@@ -28,7 +28,7 @@ a link leads nowhere or a file no longer has the shape it reads.
 | The notice, and the banner on every page | the quotation at the top of the README. Both go when it goes | `content/notice.zh.json`; the banner is in `components/document.tsx` |
 | The first page of the documentation | `content/index.md` | `content/index.zh.md` |
 | Installing and running HotHR | `content/run/install.md`, `people.md`, `address.md`, `mail.md`, `backup.md`, `update.md`, `trouble.md` | `<page>.zh.md` beside it |
-| The first change; connecting another system | `content/make/first-change.md`, `api.md` | `first-change.zh.md`, `api.zh.md` |
+| The first change; updating after it; connecting another system | `content/make/first-change.md`, `update-changed.md`, `api.md` | `<page>.zh.md` beside it |
 | The home page | `lib/home/en.tsx` | `lib/home/zh.tsx` |
 | The pictures of the home page | `docs/images/` | `docs/images/zh/`, the same names |
 
@@ -43,7 +43,7 @@ a link leads nowhere or a file no longer has the shape it reads.
 - Pages for whoever runs the server go to `content/run/`, those for whoever changes HotHR to `content/make/`. `areas` in `scripts/collect.mjs` says where
   each stands in the menu. An area without a page is not shown.
 - `content/run/install.md` clones `main`, because no version is released yet. The first release changes the line, and the sentence above it, to its tag,
-  and `content/run/update.md` from `main` to tags.
+  and `content/run/update.md` and `content/make/update-changed.md` from `main` to tags.
 - A block of ` ```metadata ` in the manual is drawn by the app and left out here.
 - The mark is that of `src/base/icon.ts`, also in `app/icon.svg`, `components/logo.tsx` and the two pictures for shared links, `public/og.png` and
   `public/og-zh.png`.

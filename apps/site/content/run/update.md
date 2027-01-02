@@ -6,6 +6,9 @@ description: Move HotHR to a newer state, with a backup first.
 ⚠️ HotHR is a preview version, and nobody promises that your data survives an update. No version is released yet, so an update takes the newest state of
 the development, the branch `main`, as the [installation](/docs/install) did.
 
+⚠️ **Did you change HotHR yourself**, in its code? Then first read [Update a HotHR That You Changed](/docs/make/update-changed). The commands below bring our state without your
+changes, or stop.
+
 Do it when nobody works in HotHR: it is away for some minutes.
 
 1. Look at what is new. This lists the changes since your last update:
@@ -39,6 +42,9 @@ Do it when nobody works in HotHR: it is away for some minutes.
    pnpm install --frozen-lockfile
    pnpm build
    ```
+
+   Does `git pull` stop, with *Not possible to fast-forward* or *would be overwritten by merge*? Then there are changes of your own on this server. HotHR is still in its old state: start it
+   again with step 5, and go on with [Update a HotHR That You Changed](/docs/make/update-changed).
 
    Near the end stands *Build complete*. If it does not, do not start HotHR: go back to the old state, as below.
 

@@ -71,6 +71,7 @@ git commit -m "Cost center on an expense"
 ## 接下来
 
 - **要设为必填，或者从选项里选？** 照着旁边的字段写：`amount` 有 `required: true`，`category` 有 `options`。
+- **HotHR 有了新内容，怎样保留你的改动？** 见[改过之后怎么升级](/zh-Hans/docs/make/update-changed)。
 - **在屏幕上用 Studio 做的改动**只留在那一套系统的数据库里。写在 `src/` 里的改动会经过检查，并随你的 HotHR 一起走。
 - **别人会通过网络使用你改过的 HotHR？** 请先看[许可证有什么要求](/zh-Hans/docs/change)。
 - AI 编程助手可以在 [AGENTS.md](https://github.com/objectstack-ai/hothr/blob/main/AGENTS.md)（英文）里找到这个仓库的规则。
