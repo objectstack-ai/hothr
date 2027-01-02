@@ -51,6 +51,8 @@ expenses: otherwise one person could change a bank account and then pay to it.
    the Finance Managers decide.
 5. **Replace the sample standards**: **HR** → **Expense Standards**. Open each one and choose **Edit**, or untick **Active**.
 6. **Create the employee records**, by hand or from Excel: **HR** → **Employee Records**. This is work for the position HR.
+   A colleague who files for workers without an account needs a record too, with their account on it.
+7. **Send one trial report** and see that the approver gets it under **Approvals**. If nobody is asked, read *A server of your own* under *Known limits*.
 
 **To try it you need a second person**, because nobody approves their own. Create a second user, set them as your manager, and sign in as them
 in another browser.
@@ -76,6 +78,8 @@ None. HotHR connects to no other service, and asks for no key or password when i
 - **HotHR records a payment and moves no money.** It posts nothing to your accounting either.
 - **One currency.** All amounts are paid back in the currency of the company, with at most two decimals. HotHR converts nothing: the employee enters the amount
   in the company's currency. Currencies with three decimals, such as the Kuwaiti dinar, are not supported yet.
+- **A server of your own.** An installed app does not start the services it needs. Before you install HotHR, the app that your ObjectStack server runs has to name them
+  itself: `requires: ['automation', 'triggers', 'auth', 'ui', 'approvals', 'sharing']`. Without them a report is submitted, and nobody is asked to approve it.
 - **Several payments at once.** Before you mark several reports as paid, the window shows how many there are, and not their total.
 - **Long lists.** Somebody who sends about a hundred expenses at once can hold up everybody else for some seconds.
 - **Leave** and **checklists for joining and leaving** are not there yet.
