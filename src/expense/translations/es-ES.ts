@@ -45,6 +45,10 @@ const submitOutcomes = {
   no_receipt: 'Enviado. Gastos sin recibo: {{ result.no_receipt }}. Todavía puedes adjuntarlo en el gasto.',
   number_repeated: 'Enviado. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Si es un error, retira el informe en Mis informes.',
   both_signs: 'Enviado. Gastos sin recibo: {{ result.no_receipt }}. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Para corregirlo, retira el informe en Mis informes.',
+  several: 'Enviados {{ result.count }} informes, uno por persona. Síguelos en Mis informes.',
+  several_no_receipt: 'Enviados {{ result.count }} informes, uno por persona. Gastos sin recibo: {{ result.no_receipt }}. Todavía puedes adjuntarlo en el gasto.',
+  several_number_repeated: 'Enviados {{ result.count }} informes, uno por persona. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Si es un error, retira el informe en Mis informes.',
+  several_both_signs: 'Enviados {{ result.count }} informes, uno por persona. Gastos sin recibo: {{ result.no_receipt }}. Gastos cuyo número de recibo figura también en otro gasto: {{ result.repeated }}. Para corregirlo, retira el informe en Mis informes.',
 };
 
 export const esES: TranslationData = {
@@ -358,8 +362,8 @@ export const esES: TranslationData = {
           description: 'Comprueba a quién se reembolsa, cuánto y en qué cuenta bancaria. Si no aparece ninguna cuenta bancaria, HotHR no tiene ninguna de esta persona.',
           submitText: 'Marcar como pagado',
           preflight: {
-            fields: { '': 'Cuenta bancaria' },
-            columns: { '': { account_holder: 'Titular', bank_name: 'Banco y sucursal', account_number: 'Número de cuenta' } },
+            fields: { '': 'Cuenta bancaria', '0.bank_name': 'Banco y sucursal' },
+            columns: { '': { account_holder: 'Titular', account_number: 'Número de cuenta' } },
           },
           params: {
             payee: { label: 'Pagar a' },
