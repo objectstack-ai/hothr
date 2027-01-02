@@ -97,7 +97,7 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           doc.hr_expense_request = String(request.id);
           // A late report opens a Closed trip again, and its payment closes it (#56).
           // No person may make this move by hand (\`expense_request_decision_guard\`).
-          if (request.status === 'closed') await T.update({ id: String(request.id), status: 'approved' }, { where: { id: String(request.id) } });
+          if (request.status === 'closed') await T.update({ id: String(request.id), status: 'approved', closed_by_payment: false }, { where: { id: String(request.id) } });
         }
         const made = await R.insert(doc);
         for (const row of taken) {
@@ -488,8 +488,29 @@ export const MarkExpenseReportPaidAction: Action = {
       params: ['name'],
     },
   },
+  description: 'Check who is paid back, how much and to which bank account. If no bank account is listed, HotHR has none for this person.',
+  submitText: 'Mark as Paid',
+  // Read as the caller when the dialog opens, so it shows what they may see on the
+  // employee record and nothing else. Nothing of it is sent with the action or stored.
+  preflight: {
+    read: { url: '/api/v1/data/hr_employee_bank_account?filter={"employee":{"user":"${param.payee}"}}&select=account_holder,bank_name,account_number' },
+    path: 'records',
+    fields: [{
+      path: '',
+      label: 'Bank Account',
+      format: 'table',
+      columns: [
+        { path: 'account_holder', label: 'Account Holder' },
+        { path: 'bank_name', label: 'Bank and Branch' },
+        { path: 'account_number', label: 'Account Number' },
+      ],
+    }],
+  },
   params: [
-    { name: 'payment_date', label: 'Paid On', type: 'date', required: true },
+    // For the eye: the report itself says who and how much, and the body reads neither.
+    { name: 'payee', field: 'owner_id', label: 'Pay To', defaultFromRow: true, carryOver: true },
+    { field: 'reimbursable_amount', defaultFromRow: true, carryOver: true },
+    { name: 'payment_date', field: 'pay_today', label: 'Paid On', type: 'date', required: true, defaultFromRow: true },
     { name: 'payment_reference', label: 'Payment Reference', type: 'text', required: false },
   ],
   locations: ['record'],

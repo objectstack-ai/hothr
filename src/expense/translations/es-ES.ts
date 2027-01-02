@@ -65,6 +65,7 @@ export const esES: TranslationData = {
           reasons: {
             decide: { message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, en Aprobaciones de la página de inicio, una vez enviado.' },
             pay: { message: 'Un contable de gastos marca un informe de gastos como pagado, con Marcar como pagado, una vez aprobado.' },
+            undo: { message: 'Un informe de gastos pagado vuelve a Aprobado cuando un administrador elige Deshacer el pago marcado, y de ninguna otra forma.' },
             submit: { message: 'Un informe de gastos lo envía la persona que hizo el gasto, y nadie en su lugar.' },
           },
         },
@@ -94,7 +95,7 @@ export const esES: TranslationData = {
           message: 'Una solicitud de viaje la aprueba o rechaza su aprobador, en Aprobaciones de la página de inicio, una vez enviada.',
           reasons: {
             submit: { message: 'Una solicitud de viaje la envía su viajero, y nadie en su lugar.' },
-            reopen: { message: 'Una solicitud de viaje cerrada vuelve a Aprobada cuando su viajero envía un gasto posterior con Enviar para un viaje, y de ninguna otra forma.' },
+            reopen: { message: 'Una solicitud de viaje cerrada vuelve a Aprobada cuando su viajero envía un gasto posterior con Enviar para un viaje, o cuando un administrador deshace el pago que la cerró, y de ninguna otra forma.' },
           },
         },
         RECORD_LOCKED: {
@@ -257,6 +258,7 @@ export const esES: TranslationData = {
         request_over_estimate: { label: 'Supera la estimación del viaje' },
         payment_date: { label: 'Pagado el' },
         payment_reference: { label: 'Referencia del pago' },
+        pay_today: { label: 'Hoy' },
       },
       _views: {
         all_expense_reports: { label: 'Todos los informes de gastos' },
@@ -274,7 +276,12 @@ export const esES: TranslationData = {
             message: 'Algunas aprobaciones solo aparecen en Aprobaciones, en la página de inicio. Consúltela también.',
           },
         },
-        expense_reports_to_pay: { label: 'Informes por pagar' },
+        expense_reports_to_pay: {
+          label: 'Informes por pagar',
+          bulkActions: {
+            mark_expense_reports_paid: { confirmText: '¿Marcar {{count}} informes de gastos como pagados, todos con la misma fecha y la misma referencia? Si uno no se puede marcar, no se marca ninguno.' },
+          },
+        },
       },
       _sections: {
         basic: { label: 'Informe de gastos' },
@@ -290,7 +297,14 @@ export const esES: TranslationData = {
         mark_expense_report_paid: {
           label: 'Marcar como pagado',
           successMessage: 'Informe de gastos {{ record.name }} marcado como pagado.',
+          description: 'Comprueba a quién se reembolsa, cuánto y en qué cuenta bancaria. Si no aparece ninguna cuenta bancaria, HotHR no tiene ninguna de esta persona.',
+          submitText: 'Marcar como pagado',
+          preflight: {
+            fields: { '': 'Cuenta bancaria' },
+            columns: { '': { account_holder: 'Titular', bank_name: 'Banco y sucursal', account_number: 'Número de cuenta' } },
+          },
           params: {
+            payee: { label: 'Pagar a' },
             payment_date: { label: 'Pagado el' },
             payment_reference: { label: 'Referencia del pago' },
           },
@@ -304,6 +318,43 @@ export const esES: TranslationData = {
             },
             RECORD_NOT_FOUND: { message: 'Este informe de gastos ya no existe.' },
             CONFLICT: { message: 'Solo un informe de gastos aprobado se marca como pagado. El informe de gastos {{name}} no está aprobado.' },
+          },
+        },
+        mark_expense_reports_paid: {
+          label: 'Marcar como pagado',
+          successMessage: 'Informes marcados como pagados: {{ result.count }}. Total a reembolsar: {{ result.total | number:2 }}.',
+          params: {
+            payment_date: { label: 'Pagado el', helpText: 'Déjalo vacío para hoy.' },
+            payment_reference: { label: 'Referencia del pago' },
+          },
+          refusals: {
+            FORBIDDEN: { message: 'Solo un contable de gastos marca un informe de gastos como pagado, una vez aprobado.' },
+            VALIDATION_FAILED: {
+              message: 'No se marcó nada como pagado.',
+              reasons: {
+                nothing_selected: { message: 'Selecciona los informes de gastos que quieres marcar como pagados.' },
+                future_date: { message: 'La fecha de «Pagado el» no puede ser futura. Indica el día en que se hizo el pago.' },
+              },
+            },
+            CONFLICT: {
+              message: 'No se marcó nada como pagado.',
+              reasons: {
+                already_paid: { message: 'El informe de gastos {{number}} ({{name}}) ya está pagado.' },
+                not_approved: { message: 'El informe de gastos {{number}} ({{name}}) no está aprobado.' },
+                gone: { message: 'Informes seleccionados que ya no existen: {{count}}.' },
+              },
+            },
+          },
+        },
+        undo_expense_report_paid: {
+          label: 'Deshacer el pago marcado',
+          confirmText: '¿Devolver este informe de gastos a Aprobado? «Pagado el» y la referencia del pago se vacían y quedan en el historial, y el empleado recibe un aviso. Un viaje que cerró un pago vuelve a Aprobada.',
+          successMessage: 'El informe de gastos {{ record.name }} vuelve a estar aprobado.',
+          refusals: {
+            FORBIDDEN: { message: 'Solo un administrador deshace un pago marcado.' },
+            VALIDATION_FAILED: { message: 'Abre el informe de gastos para deshacer el pago marcado.' },
+            RECORD_NOT_FOUND: { message: 'Este informe de gastos ya no existe.' },
+            CONFLICT: { message: 'El informe de gastos {{name}} no está marcado como pagado, así que no hay nada que deshacer.' },
           },
         },
       },
@@ -350,6 +401,7 @@ export const esES: TranslationData = {
         },
         approver: { label: 'Aprobador' },
         rejection_reason: { label: 'Motivo del rechazo', help: 'Lo que escribió la persona que la rechazó.' },
+        closed_by_payment: { label: 'Cerrada por un pago' },
         review_notes: { label: 'Notas de revisión', help: 'Lo que un asistente o una regla encontró, para que lo lea el aprobador.' },
       },
       _views: {

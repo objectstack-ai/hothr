@@ -17,6 +17,14 @@ import type { TranslationBundle } from '@objectstack/spec/system';
 export const ExpenseFlowStepTranslations: TranslationBundle = {
   'zh-CN': {
     flows: {
+      expense_report_paid_notice: {
+        label: '通知：报销单已付款',
+        nodes: { start: { label: '开始（报销单已付款）' }, tell: { label: '通知员工' }, end: { label: '结束' } },
+      },
+      expense_report_unpaid_notice: {
+        label: '通知：付款标记已撤销',
+        nodes: { start: { label: '开始（付款标记已撤销）' }, tell: { label: '通知员工' }, end: { label: '结束' } },
+      },
       expense_report_approval: {
         nodes: {
           start: { label: '开始（提交了报销单）' },
@@ -58,6 +66,14 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
   },
   'ja-JP': {
     flows: {
+      expense_report_paid_notice: {
+        label: '通知：経費精算書の支払い',
+        nodes: { start: { label: '開始（経費精算書の支払い）' }, tell: { label: '従業員に通知' }, end: { label: '終了' } },
+      },
+      expense_report_unpaid_notice: {
+        label: '通知：支払済みの取り消し',
+        nodes: { start: { label: '開始（支払済みの取り消し）' }, tell: { label: '従業員に通知' }, end: { label: '終了' } },
+      },
       expense_report_approval: {
         nodes: {
           start: { label: '開始（精算書の申請時）' },
@@ -99,6 +115,14 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
   },
   'es-ES': {
     flows: {
+      expense_report_paid_notice: {
+        label: 'Aviso: informe de gastos pagado',
+        nodes: { start: { label: 'Inicio (informe de gastos pagado)' }, tell: { label: 'Avisar al empleado' }, end: { label: 'Fin' } },
+      },
+      expense_report_unpaid_notice: {
+        label: 'Aviso: pago marcado deshecho',
+        nodes: { start: { label: 'Inicio (pago marcado deshecho)' }, tell: { label: 'Avisar al empleado' }, end: { label: 'Fin' } },
+      },
       expense_report_approval: {
         nodes: {
           start: { label: 'Inicio (informe enviado)' },

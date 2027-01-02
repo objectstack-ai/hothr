@@ -4,4 +4,5 @@
 export {
   SubmitForReimbursementAction, SubmitTripForReimbursementAction, SubmitExpenseReportAction, ReopenExpenseReportAction, MarkExpenseReportPaidAction,
 } from './expense.actions';
+export { MarkExpenseReportsPaidAction, UndoExpenseReportPaidAction } from './expense-payment.actions';
 export { SubmitExpenseRequestAction, ReopenExpenseRequestAction, CancelExpenseRequestAction, CloseExpenseRequestAction } from './expense-request.actions';

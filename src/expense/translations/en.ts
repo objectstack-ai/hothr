@@ -131,6 +131,7 @@ export const en: TranslationData = {
         request_over_estimate: { label: 'Over the Trip Estimate' },
         payment_date: { label: 'Paid On' },
         payment_reference: { label: 'Payment Reference' },
+        pay_today: { label: 'Today' },
       },
       _views: {
         all_expense_reports: { label: 'All Expense Reports' },
@@ -148,7 +149,12 @@ export const en: TranslationData = {
             message: 'Some approvals appear only under Approvals on the home page. Look there too.',
           },
         },
-        expense_reports_to_pay: { label: 'Reports to Pay' },
+        expense_reports_to_pay: {
+          label: 'Reports to Pay',
+          bulkActions: {
+            mark_expense_reports_paid: { confirmText: 'Mark {{count}} expense reports as paid, all with one date and one reference? If one of them cannot be marked, none is.' },
+          },
+        },
       },
       _sections: {
         basic: { label: 'Expense Report' },
@@ -164,10 +170,30 @@ export const en: TranslationData = {
         mark_expense_report_paid: {
           label: 'Mark as Paid',
           successMessage: 'Expense report {{ record.name }} marked as paid.',
+          description: 'Check who is paid back, how much and to which bank account. If no bank account is listed, HotHR has none for this person.',
+          submitText: 'Mark as Paid',
+          preflight: {
+            fields: { '': 'Bank Account' },
+            columns: { '': { account_holder: 'Account Holder', bank_name: 'Bank and Branch', account_number: 'Account Number' } },
+          },
           params: {
+            payee: { label: 'Pay To' },
             payment_date: { label: 'Paid On' },
             payment_reference: { label: 'Payment Reference' },
           },
+        },
+        mark_expense_reports_paid: {
+          label: 'Mark as Paid',
+          successMessage: 'Reports marked as paid: {{ result.count }}. Total to pay back: {{ result.total | number:2 }}.',
+          params: {
+            payment_date: { label: 'Paid On', helpText: 'Leave it empty for today.' },
+            payment_reference: { label: 'Payment Reference' },
+          },
+        },
+        undo_expense_report_paid: {
+          label: 'Undo Mark as Paid',
+          confirmText: 'Set this expense report back to Approved? Paid On and Payment Reference are emptied and stay in the history, and the employee gets a notice. A trip that a payment closed is Approved again.',
+          successMessage: 'Expense report {{ record.name }} is Approved again.',
         },
       },
     },
@@ -213,6 +239,7 @@ export const en: TranslationData = {
         },
         approver: { label: 'Approver' },
         rejection_reason: { label: 'Reason for Rejection', help: 'What the person who rejected it wrote.' },
+        closed_by_payment: { label: 'Closed by a Payment' },
         review_notes: { label: 'Review Notes', help: 'What an assistant or a rule found, for the approver to read.' },
       },
       _views: {
