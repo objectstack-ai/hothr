@@ -12,8 +12,7 @@ import type { HookApi } from './_hook-api';
  *   not do is made good by `../../checklist/flows/checklist-nightly.flow.ts`.
  * - It is in the base package, because a module has no hooks on an object of another package. With the checklist module switched
  *   off there is nothing to follow.
- * - ⛔ Not a flow: administrators of the organization, and whoever reads everything by a set of the platform, read the platform's log of
- *   runs, which counts the records that each step changed. It would show them that somebody has a list, and of which kind, before *Start*.
+ * - ⛔ Not a flow: the platform's log of runs counts the records that each step changed, and so would tell of a list before *Start*.
  */
 const checklistFollowsEmployee: Hook = {
   name: 'checklist_follows_employee',

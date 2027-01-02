@@ -14,7 +14,7 @@ import { Checklist, ChecklistTask, ChecklistTemplate, ChecklistTemplateTask } fr
 import { checklistHook, checklistTaskHook } from './objects/hooks';
 import { ChecklistTranslations } from './translations';
 import { ChecklistFlowStepTranslations } from './translations/flow-steps';
-import { ChecklistTaskViews, ChecklistTemplateViews, ChecklistViews } from './views';
+import { ChecklistTaskViews, ChecklistTemplateTaskViews, ChecklistTemplateViews, ChecklistViews } from './views';
 
 export const checklistFlows = [
   ChecklistTellsFlow, ChecklistNoticeFlow, TaskGivenTellsFlow, TaskGivenNoticeFlow, ChecklistLeaverFlow, LeaverTasksNoticeFlow,
@@ -41,7 +41,7 @@ export const checklistStack: ObjectStackDefinition = defineStack({
   requires: ['automation', 'triggers'],
   objects: [ChecklistTemplate, ChecklistTemplateTask, Checklist, ChecklistTask],
   hooks: [checklistHook, checklistTaskHook].flat(),
-  views: [ChecklistTaskViews, ChecklistViews, ChecklistTemplateViews],
+  views: [ChecklistTaskViews, ChecklistViews, ChecklistTemplateViews, ChecklistTemplateTaskViews],
   actions: [StartChecklistAction, CancelChecklistAction, TaskDoneAction, TaskNotNeededAction, TaskOpenAgainAction],
   flows: checklistFlows,
   emailTemplates: checklistNoticeTemplates,

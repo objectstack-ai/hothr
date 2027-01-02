@@ -37,6 +37,7 @@ export const en: TranslationData = {
         person: { label: 'Person', help: 'Their account must be switched on. Without a person, whoever prepares the list gets the task.' },
         days: { label: 'Days', help: 'From the first or last day, in calendar days: -3 is three days before, 0 the day itself, 30 is thirty days after.' },
       },
+      _views: { all_checklist_template_tasks: { label: 'All' } },
     },
     hr_checklist: {
       label: 'Checklist',

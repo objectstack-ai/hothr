@@ -29,3 +29,6 @@ export const ChecklistViews = defineView({
 });
 
 export const ChecklistTemplateViews = defineView({ list: { type: 'grid', name: 'all_checklist_templates', label: 'All', data: of('hr_checklist_template'), columns: ['name', 'kind', 'note', 'active'], sort: [{ field: 'name', order: 'asc' }] } });
+
+/** The tab on a template lists its tasks by this view: in the order of their days. */
+export const ChecklistTemplateTaskViews = defineView({ list: { type: 'grid', name: 'all_checklist_template_tasks', label: 'All', data: of('hr_checklist_template_task'), columns: ['what', 'template', 'who', 'person', 'days'], sort: [{ field: 'days', order: 'asc' }] } });

@@ -67,6 +67,7 @@ export const zhCN: TranslationData = {
         person: { label: '指定的人', help: '此人的账号必须已启用。不填时，任务归准备清单的人。' },
         days: { label: '天数', help: '从首日或最后工作日算起的自然日：-3 是提前三天，0 是当天，30 是三十天之后。' },
       },
+      _views: { all_checklist_template_tasks: { label: '全部' } },
     },
     hr_checklist: {
       label: '清单',

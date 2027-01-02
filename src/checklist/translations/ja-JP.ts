@@ -67,6 +67,7 @@ export const jaJP: TranslationData = {
         person: { label: '指定した人', help: 'アカウントが有効な人に限ります。空欄のときは、リストを準備する人の担当になります。' },
         days: { label: '日数', help: '入社日または最終勤務日から数えた暦日。-3 は三日前、0 は当日、30 は三十日後です。' },
       },
+      _views: { all_checklist_template_tasks: { label: 'すべて' } },
     },
     hr_checklist: {
       label: 'チェックリスト',

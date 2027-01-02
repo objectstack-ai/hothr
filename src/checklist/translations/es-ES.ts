@@ -69,6 +69,7 @@ export const esES: TranslationData = {
         person: { label: 'Persona', help: 'Su cuenta debe estar activa. Sin persona, la tarea es de quien prepara la lista.' },
         days: { label: 'Días', help: 'Desde el primer o el último día, en días naturales: -3 es tres días antes, 0 el mismo día y 30 treinta días después.' },
       },
+      _views: { all_checklist_template_tasks: { label: 'Todas' } },
     },
     hr_checklist: {
       label: 'Lista',
