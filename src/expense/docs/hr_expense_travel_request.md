@@ -102,9 +102,12 @@ waits for approval: then every leg is held, its booking reference included,
 until the approval is decided. To change the plan, choose **Cancel Trip** and
 file a new request.
 
-- **Cancel Trip**: the trip is not happening, or not as planned.
-- **Close Trip**: the trip is over. You rarely need it, see *Reporting the trip's
-  expenses*.
+- **Cancel Trip**: the trip is not happening, or not as planned. The request becomes
+  **Cancelled**. Once one of its expense reports is paid, it can no longer be cancelled: choose
+  **Close Trip**, also when you broke the trip off. A report you sent before you cancelled
+  can still be approved and paid, such as a ticket that is not refunded.
+- **Close Trip**: the trip is over, and the request becomes **Closed**. You rarely need it, see
+  *Reporting the trip's expenses*.
 
 Both are under the three dots on the request's page, and ask first. **Cancelled** is
 final. A **Closed** request still takes a late expense, which sets it back to

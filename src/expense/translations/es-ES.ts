@@ -24,7 +24,7 @@ const submitRefusals = {
       trip_for_worker: { message: 'El gasto {{name}} es de {{worker}}. Un viaje solo admite tus propios gastos.' },
       request_unavailable: { message: 'La solicitud de viaje elegida no es tuya o ya no existe.' },
       request_cancelled: { message: 'La solicitud de viaje {{request}} está cancelada, así que no admite nuevos informes de gastos.' },
-      request_not_approved: { message: 'La solicitud de viaje {{request}} aún no está aprobada. Solo se puede rendir gastos contra una solicitud de viaje aprobada.' },
+      request_not_approved: { message: 'La solicitud de viaje {{request}} aún no está aprobada. Solo se puede rendir gastos contra una solicitud de viaje aprobada o cerrada.' },
       not_yours_one: { message: '1 gasto seleccionado no es tuyo o ya no existe.' },
       not_yours_many: { message: '{{count}} gastos seleccionados no son tuyos o ya no existen.' },
     },
@@ -133,6 +133,7 @@ export const esES: TranslationData = {
           reasons: {
             in_review: { message: 'La solicitud de viaje {{name}} ya se envió y espera aprobación. Recupérala para cambiarla.' },
             moved: { message: 'La solicitud de viaje {{name}} cambió entretanto, así que no se guardó nada. Ábrela de nuevo para ver su estado.' },
+            paid: { message: 'La solicitud de viaje {{name}} tiene un informe de gastos ya pagado, así que no se puede cancelar. Para terminar el viaje, usa Cerrar viaje.' },
           },
         },
       },
