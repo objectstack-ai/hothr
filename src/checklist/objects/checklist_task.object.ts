@@ -10,7 +10,7 @@ import { WHO } from './_kinds';
  *   is the whole right to read for everybody but HR and administrators (`../../base/security/permission-sets.ts`), so
  *   a task of a list that is prepared, or was cancelled before it began, is found by nobody else, and a task given to another
  *   is read by that person alone.
- * - Its person changes the status and the note, and the rest is locked for them there as well.
+ * - Its person changes the status and the note (`./checklist_task.hook.ts`).
  * - It shows the name and the day of the employee, also to somebody who may not open the record.
  * - `at_cancel` is filled when the list is cancelled: `open` for what the cancelling closed, whose people are told.
  * - `given_key`, `given_at` and `given_by` are of a task that was added to a list under way, or given to somebody else there:
@@ -34,7 +34,6 @@ export const ChecklistTask = ObjectSchema.create({
   fields: {
     owner_id: Field.lookup('sys_user', { label: 'Owner', system: true, readonly: false, required: false, hidden: true }),
     checklist: Field.lookup('hr_checklist', { label: 'Checklist', required: true, deleteBehavior: 'cascade' }),
-    sort: Field.number({ label: 'Position', scale: 0, system: true, readonly: true, hidden: true }),
     what: Field.text({ label: 'Task', required: true, maxLength: 200 }),
     how: Field.textarea({ label: 'How' }),
     employee_name: Field.text({ label: 'Employee', readonly: true, maxLength: 200 }),

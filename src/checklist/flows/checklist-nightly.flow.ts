@@ -7,11 +7,11 @@ import { MY_TASKS, eventOf } from './checklist-notice.flow';
 const subflow = (id: string, label: string, flowName: string, input: Record<string, unknown>) => ({ id, type: 'subflow', label, config: { flowName, input } });
 
 /**
- * A run that fails is not repeated by the platform. So each night:
+ * What fails after a change, in a flow or in `../../base/objects/employee_checklists.hook.ts`, is not repeated by the platform. So each night:
  *
  * - every list that is not finished follows its employee again. Who changed the record is not known then, and everybody is told;
  * - what was to be told in the last 30 days is told again. The platform remembers what was sent, so only what was lost goes out;
- * - HR is told of everybody who left and has open tasks, once.
+ * - HR is told of everybody who left in the last 60 days and has open tasks, once.
  *
  * One that fails does not end the run; the next night tries it again.
  */
@@ -27,18 +27,18 @@ export const ChecklistNightlyFlow: Automation.Flow = {
     NIGHTLY,
     { id: 'get_lists', type: 'get_record', label: 'Find the Checklists That Are Not Finished', config: { objectName: 'hr_checklist', filter: { status: { $in: ['preparing', 'under_way'] } }, fields: ['id'], limit: 100_000, outputVariable: 'lists' } },
     eachOne('follow', 'lists', 'Each Checklist', [
-      { id: 'compare', type: 'update_record', label: 'Compare It With the Employee', config: { objectName: 'hr_checklist', filter: { id: raw('list.id') }, fields: { follow_by: null } } },
-    ], chain('compare', 'follow_done'), undefined, { variable: 'list', label: 'One Checklist' }),
+      { id: 'compare', type: 'update_record', label: 'Compare It With the Employee', config: { objectName: 'hr_checklist', filter: { id: raw('checklist.id') }, fields: { follow_by: null } } },
+    ], chain('compare', 'follow_done'), undefined, { variable: 'checklist', label: 'One Checklist' }),
     { id: 'get_events', type: 'get_record', label: 'Find What Happened to Checklists', config: { objectName: 'hr_checklist', filter: { event_at: { $gte: inDays(-30) } }, fields: ['id', 'event', 'event_key', 'event_at', 'event_by'], limit: 100_000, outputVariable: 'events' } },
     eachOne('event', 'events', 'Each Checklist', [
-      subflow('tell_event', 'Tell Everybody With an Open Task', 'checklist_notice', eventOf('list')),
-    ], chain('tell_event', 'event_done'), undefined, { variable: 'list', label: 'One Checklist' }),
+      subflow('tell_event', 'Tell Everybody With an Open Task', 'checklist_notice', eventOf('checklist')),
+    ], chain('tell_event', 'event_done'), undefined, { variable: 'checklist', label: 'One Checklist' }),
     { id: 'get_given', type: 'get_record', label: 'Find the Tasks That Were Given', config: { objectName: 'hr_checklist_task', filter: { status: 'open', given_key: { $ne: null }, given_at: { $gte: inDays(-30) } }, fields: ['id'], limit: 100_000, outputVariable: 'given' } },
     eachOne('give', 'given', 'Each Task', [
       subflow('tell_given', 'Tell Who Has the Task', 'checklist_task_given_notice', { task_id: raw('task.id') }),
     ], chain('tell_given', 'give_done'), undefined, { variable: 'task', label: 'One Task' }),
     { id: 'get_open', type: 'get_record', label: 'Find the Open Tasks', config: { objectName: 'hr_checklist_task', filter: { status: 'open', owner_id: { $ne: null } }, fields: ['id', 'owner_id'], limit: 100_000, outputVariable: 'open' } },
-    { id: 'get_leavers', type: 'get_record', label: 'Find Who of Them Left', config: { objectName: 'hr_employee', filter: { status: 'left', user: { $in: raw('["none"] + vars.open.map(t, t.owner_id)') } }, fields: ['id'], limit: 100_000, outputVariable: 'leavers' } },
+    { id: 'get_leavers', type: 'get_record', label: 'Find Who of Them Left', config: { objectName: 'hr_employee', filter: { status: 'left', last_day: { $gte: inDays(-60) }, user: { $in: raw('["none"] + vars.open.map(t, t.owner_id)') } }, fields: ['id'], limit: 100_000, outputVariable: 'leavers' } },
     eachOne('leaver', 'leavers', 'Each of Them', [
       subflow('tell_leaver', 'Tell HR of Their Tasks', 'checklist_leaver_notice', { employee_id: raw('employee.id') }),
     ], chain('tell_leaver', 'leaver_done')),

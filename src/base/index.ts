@@ -7,7 +7,7 @@ import { HeadcountDataset } from './datasets';
 import { baseFlows, dateFlows } from './flows';
 import { noticeTemplates } from './flows/notice-templates';
 import { Employee, EmployeeBankAccount, EmployeePrivate, Setting } from './objects';
-import { employeeBankAccountHook, employeeDatesHook, employeeHook, employeePrivateHook, settingHook } from './objects/hooks';
+import { employeeBankAccountHook, employeeChecklistsHook, employeeDatesHook, employeeHook, employeePrivateHook, settingHook } from './objects/hooks';
 import {
   HrPositions, HrUserSet, HrEmployeeSet, HrFinanceManagerSet, HrExpenseAccountantSet, HrSpecialistSet, HrCapabilities,
 } from './security';
@@ -52,7 +52,7 @@ export const createHotHrAppStack = (artifactObjects: readonly string[]): ObjectS
   },
   apps: [HotHrApp],
   objects: [Employee, EmployeePrivate, EmployeeBankAccount, Setting],
-  hooks: [employeeHook, employeeDatesHook, employeePrivateHook, employeeBankAccountHook, settingHook].flat(),
+  hooks: [employeeHook, employeeDatesHook, employeePrivateHook, employeeBankAccountHook, employeeChecklistsHook, settingHook].flat(),
   views: [EmployeeViews, EmployeePrivateViews, EmployeeBankAccountViews, SettingViews],
   books: [HrEmployeeManual],
   datasets: [HeadcountDataset],

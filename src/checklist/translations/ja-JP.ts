@@ -26,6 +26,7 @@ export const jaJP: TranslationData = {
     },
     checklist_task_rules: {
       refusals: {
+        FORBIDDEN: { message: '変更できるのはタスクの状態とメモです。ほかの変更は人事に依頼してください。' },
         CONFLICT: {
           message: 'このタスクは保存できません。',
           reasons: {
@@ -104,7 +105,6 @@ export const jaJP: TranslationData = {
       fields: {
         owner_id: { label: '所有者' },
         checklist: { label: 'チェックリスト' },
-        sort: { label: '順序' },
         what: { label: 'タスク' },
         how: { label: '進め方' },
         employee_name: { label: '従業員' },

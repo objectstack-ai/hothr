@@ -50,14 +50,11 @@ const BOOKKEEPING = Object.fromEntries(['owner_id', 'number_entered_by', 'restor
 const OWN_LEAVE = { 'hr_leave_request.employee': { readable: true, editable: false } };
 
 /**
- * A task of a checklist (docs/phases/06/design.md): its person changes the status and the note, and the rest is HR's and an
- * administrator's. The list it belongs to, which nobody else opens, and what the system notes for its notices are not
- * shown, and not locked against writing, as with the fields above: their hook writes them for whoever gives a task to another.
+ * What a task of a checklist keeps for HR and administrators (docs/phases/06/design.md): the list it
+ * belongs to, which nobody else opens, and what the system notes for its notices. What the person of a task may
+ * change, its status and its note, is in `../../checklist/objects/checklist_task.hook.ts`: a lock here would hold an administrator too.
  */
-const TASK_FIELDS = Object.fromEntries([
-  ...['what', 'how', 'assigned_to', 'due_on'].map((f) => [`hr_checklist_task.${f}`, { readable: true, editable: false }]),
-  ...['checklist', 'sort', 'given_key', 'given_at', 'given_by'].map((f) => [`hr_checklist_task.${f}`, { readable: false, editable: true }]),
-]);
+const TASK_FIELDS = Object.fromEntries(['checklist', 'given_key', 'given_at', 'given_by'].map((f) => [`hr_checklist_task.${f}`, { readable: false, editable: true }]));
 
 /** Everybody reads the record that the company keeps on them. */
 const OWN_RECORD = {
@@ -81,8 +78,8 @@ const ONLY_OWN_RECORD = [
   { name: 'hr_leave_document_own', label: 'Leave Documents: Own', object: 'hr_leave_document', operation: 'select' as const, using: 'owner_id == current_user.id' },
   // A task has an owner once its checklist is started, and nobody before.
   { name: 'hr_checklist_task_own', label: 'Tasks: Own', object: 'hr_checklist_task', operation: 'select' as const, using: 'owner_id == current_user.id' },
-  // Without these, a set that reads every object, such as the platform's Viewer, would open them.
-  ...['hr_checklist', 'hr_checklist_template', 'hr_checklist_template_task'].map((object) => ({ name: `${object}_nobody_else`, label: 'Checklists and Templates: HR and Administrators Alone', object, operation: 'select' as const, using: '1 == 0' })),
+  // Without these, a set that reads every object, such as the platform's Viewer, would open them. The tasks of a template follow the template.
+  ...['hr_checklist', 'hr_checklist_template'].map((object) => ({ name: `${object}_nobody_else`, label: 'Checklists and Templates: HR and Administrators Alone', object, operation: 'select' as const, using: '1 == 0' })),
 ];
 
 const OWN_ORGANIZATION_SETTINGS = (['select', 'update'] as const).map((operation) => ({

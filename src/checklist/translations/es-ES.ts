@@ -28,6 +28,7 @@ export const esES: TranslationData = {
     },
     checklist_task_rules: {
       refusals: {
+        FORBIDDEN: { message: 'Puede cambiar el estado y la nota de una tarea. Para lo demás, pregunte a Recursos Humanos.' },
         CONFLICT: {
           message: 'No se puede guardar esta tarea.',
           reasons: {
@@ -109,7 +110,6 @@ export const esES: TranslationData = {
       fields: {
         owner_id: { label: 'Propietario' },
         checklist: { label: 'Lista' },
-        sort: { label: 'Posición' },
         what: { label: 'Tarea' },
         how: { label: 'Cómo' },
         employee_name: { label: 'Empleado' },

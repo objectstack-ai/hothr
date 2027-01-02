@@ -37,17 +37,7 @@ export const ChecklistFlowStepTranslations: TranslationBundle = {
           end: { label: '结束' },
         },
       },
-      checklist_follows_employee: {
-        label: '清单跟随员工档案',
-        nodes: {
-          start: { label: '开始（姓名、账号、日期或状态有改动）' },
-          joining: { label: '入职清单' },
-          leaving: { label: '离职清单' },
-          check_left: { label: '已离职？' },
-          tell_hr: { label: '把其任务告知人事' },
-          end: { label: '结束' },
-        },
-      },
+      checklist_leaver: { label: '有人离职：其自己的任务', nodes: { start: { label: '开始（设为离职）' }, tell_hr: { label: '把其任务告知人事' }, end: { label: '结束' } } },
       checklist_leaver_notice: {
         label: '通知：离职的人还有任务',
         nodes: {
@@ -146,17 +136,7 @@ export const ChecklistFlowStepTranslations: TranslationBundle = {
           end: { label: '終了' },
         },
       },
-      checklist_follows_employee: {
-        label: 'チェックリストの従業員への追随',
-        nodes: {
-          start: { label: '開始（氏名、アカウント、日付、状態の変更）' },
-          joining: { label: '入社のリスト' },
-          leaving: { label: '退職のリスト' },
-          check_left: { label: '退職したか？' },
-          tell_hr: { label: 'その人のタスクを人事に知らせる' },
-          end: { label: '終了' },
-        },
-      },
+      checklist_leaver: { label: '退職した人の自分のタスク', nodes: { start: { label: '開始（退職に変更）' }, tell_hr: { label: 'その人のタスクを人事に知らせる' }, end: { label: '終了' } } },
       checklist_leaver_notice: {
         label: '通知：退職した人に残るタスク',
         nodes: {
@@ -261,16 +241,9 @@ export const ChecklistFlowStepTranslations: TranslationBundle = {
           end: { label: 'Fin' },
         },
       },
-      checklist_follows_employee: {
-        label: 'Las listas siguen al empleado',
-        nodes: {
-          start: { label: 'Inicio (cambió el nombre, la cuenta, los días o el estado)' },
-          joining: { label: 'La lista de alta' },
-          leaving: { label: 'La lista de baja' },
-          check_left: { label: '¿Ya se fue?' },
-          tell_hr: { label: 'Avisar a RR. HH. de sus tareas' },
-          end: { label: 'Fin' },
-        },
+      checklist_leaver: {
+        label: 'Alguien se fue: sus propias tareas',
+        nodes: { start: { label: 'Inicio (pasó a baja)' }, tell_hr: { label: 'Avisar a RR. HH. de sus tareas' }, end: { label: 'Fin' } },
       },
       checklist_leaver_notice: {
         label: 'Aviso: quien se fue aún tiene tareas',

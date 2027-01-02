@@ -4,9 +4,10 @@ import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../base/objects/_hook-api';
 
 /**
- * When a task is finished, and who reads it (docs/phases/06/design.md). What its person may change is in the
- * permission sets (`../../base/security/permission-sets.ts`).
+ * Who changes what on a task, and who reads it (docs/phases/06/design.md, *Who may see and do what*).
  *
+ * - **Whoever has the task changes its status and its note.** The day, the person and the words are HR's and an
+ *   administrator's. HR counts here by the position, or by its permission set given directly.
  * - Nobody finishes a task before the list is started, and nothing changes once it is cancelled.
  * - **The owner follows *Assigned To*** once the list is started, in the same write: the former person reads the
  *   task no longer. Before, it has none (`./checklist_task.object.ts`).
@@ -21,6 +22,7 @@ const checklistTaskRules: Hook = {
   priority: 100,
   runAs: 'system',
   refusals: {
+    FORBIDDEN: { message: 'You can change the status and the note of a task. Ask HR for anything else.', status: 403 },
     CONFLICT: {
       message: 'This task cannot be saved.',
       status: 409,
@@ -33,12 +35,13 @@ const checklistTaskRules: Hook = {
       },
     },
   },
-  description: 'When a task is finished, and who reads it.',
+  description: 'Who changes what on a task, and who reads it.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope, repeated in every handler that refuses: a lowered body
     // has no module scope.
-    function refuse(message: string, reason: string): Error {
-      return Object.assign(new Error(message), { code: 'CONFLICT', status: 409, userMessage: message, reason });
+    function refuse(message: string, reason?: string): Error {
+      const code = reason ? 'CONFLICT' : 'FORBIDDEN';
+      return Object.assign(new Error(message), { code, status: reason ? 409 : 403, userMessage: message, reason });
     }
     const api = ctx.api as HookApi | undefined;
     const me = String(ctx.user?.id ?? '');
@@ -53,14 +56,32 @@ const checklistTaskRules: Hook = {
     const known = id ? await L.findOne({ where: { id }, fields: ['id', 'employee'] }) : null;
     // The platform says that the field is empty, or that there is no such list.
     if (!known) return;
-    const held = { where: { id: idOf(known.employee) }, fields: ['id', 'name'], top: 1, lockRows: true };
+    const held = { where: { id: idOf(known.employee) }, fields: ['id', 'name', 'organization_id'], top: 1, lockRows: true };
     const [employee] = await api.object('hr_employee').find(held);
     const row = { where: { id }, top: 1, lockRows: true };
     const [list] = await L.find(row);
     if (!list || !employee || String(ctx.event) === 'beforeDelete') return;
     const stored = fresh ? {} : (await api.object('hr_checklist_task').findOne({ where: { id: String(previous.id) } })) ?? previous;
 
-    if (!fresh && 'checklist' in input && idOf(input.checklist) !== idOf(stored.checklist)) throw refuse('A task stays with its checklist.', 'fixed');
+    const changed = (f: string): boolean => {
+      if (!(f in input)) return false;
+      if (f === 'due_on') return day(input[f]) !== day(stored[f]);
+      return f === 'assigned_to' || f === 'owner_id' || f === 'checklist' ? idOf(input[f]) !== idOf(stored[f]) : String(input[f] ?? '') !== String(stored[f] ?? '');
+    };
+    const positions = (ctx.session?.positions ?? []) as string[];
+    if (!['hr_specialist', 'platform_admin'].some((p) => positions.includes(p)) && (fresh || ['what', 'how', 'assigned_to', 'owner_id', 'checklist', 'due_on'].some(changed))) {
+      const at = new Date().toISOString();
+      const given = await api.object('sys_user_permission_set').findOne({
+        where: {
+          user_id: me, permission_set: 'hr_specialist',
+          $and: [{ $or: [{ valid_until: null }, { valid_until: { $gt: at } }] }, { $or: [{ valid_from: null }, { valid_from: { $lte: at } }] }, { $or: [{ organization_id: null }, { organization_id: employee.organization_id ?? null }] }],
+        },
+        fields: ['id'],
+      });
+      if (!given) throw refuse('You can change the status and the note of a task. Ask HR for anything else.');
+    }
+
+    if (!fresh && changed('checklist')) throw refuse('A task stays with its checklist.', 'fixed');
     if (list.status === 'cancelled') throw refuse('This checklist was cancelled. Make a new one.', 'cancelled');
     const started = Boolean(list.started_at);
     const was = String(stored.status ?? 'open');

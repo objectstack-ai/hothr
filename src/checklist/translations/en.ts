@@ -78,7 +78,6 @@ export const en: TranslationData = {
       fields: {
         owner_id: { label: 'Owner' },
         checklist: { label: 'Checklist' },
-        sort: { label: 'Position' },
         what: { label: 'Task' },
         how: { label: 'How' },
         employee_name: { label: 'Employee' },

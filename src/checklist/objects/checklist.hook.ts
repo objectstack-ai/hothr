@@ -10,9 +10,9 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *   in one moment is judged one after the other, by what is stored and not by `ctx.previous`, which was read before.
  * - A person starts or cancels a list, and changes nothing else on it. Under Way and Completed
  *   follow from the tasks (`./checklist_task.hook.ts`).
- * - **The day is the employee's.** The flows that follow the employee record only write `follow_by`: this hook
+ * - **The day is the employee's.** What follows the employee record (`../../base/objects/employee_checklists.hook.ts`) only writes `follow_by`: this hook
  *   reads the day, the name and the account of this moment. So two changes in a row may be followed in any order, and the
- *   nightly run does the same as the flow that it makes good.
+ *   nightly run does the same as the hook that it makes good.
  * - Another day moves the open tasks by as many days, whoever set theirs. What is done keeps its day.
  * - A leaving without a day is called off, and with it a list that is not finished.
  * - **What is told is written here, in the same transaction** as what it tells: `event_key` is new for each event, and for nothing else.
@@ -202,11 +202,11 @@ const checklistFills: Hook = {
     const users = await api.object('sys_user').find({ where: { id: { $in: ['none', ...ids] } }, fields: ['id', 'banned'], top: 10_000 });
     const on = new Set(users.filter((u) => !u.banned).map((u) => String(u.id)));
     const first = Date.parse((list.day instanceof Date ? list.day.toISOString() : String(list.day)).slice(0, 10));
-    await api.object('hr_checklist_task').insert(rows.map((task, i) => {
+    await api.object('hr_checklist_task').insert(rows.map((task) => {
       const wanted = task.who === 'person' ? idOf(task.person) : named[String(task.who)] ?? '';
       const due = new Date(first + Number(task.days) * 86_400_000).toISOString().slice(0, 10);
       return {
-        checklist: id, sort: i + 1, what: task.what, how: task.how ?? null, who: task.who, employee_name: employee.name, day: new Date(first).toISOString().slice(0, 10),
+        checklist: id, what: task.what, how: task.how ?? null, who: task.who, employee_name: employee.name, day: new Date(first).toISOString().slice(0, 10),
         assigned_to: on.has(wanted) ? wanted : preparer, owner_id: null, due_on: due, status: 'open',
       };
     }));

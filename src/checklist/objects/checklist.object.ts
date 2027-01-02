@@ -14,7 +14,7 @@ import { KINDS } from './_kinds';
  *   started, moved or cancelled. They are written in the same moment as the thing itself, so the nightly
  *   run finds what was not told (`../flows/checklist-notice.flow.ts`). Each event has a key of its own: a day
  *   that is moved and moved back is told twice.
- * - `follow_by` is written by the flows that follow the employee record, with who changed it. Writing it makes the
+ * - `follow_by` is written when the employee record changes, with who changed it (`../../base/objects/employee_checklists.hook.ts`). Writing it makes the
  *   hook compare the list with the employee.
  */
 export const Checklist = ObjectSchema.create({

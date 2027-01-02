@@ -26,6 +26,7 @@ export const zhCN: TranslationData = {
     },
     checklist_task_rules: {
       refusals: {
+        FORBIDDEN: { message: '你可以修改任务的状态和备注。其他内容请联系人事。' },
         CONFLICT: {
           message: '这项任务不能保存。',
           reasons: {
@@ -104,7 +105,6 @@ export const zhCN: TranslationData = {
       fields: {
         owner_id: { label: '所有者' },
         checklist: { label: '清单' },
-        sort: { label: '顺序' },
         what: { label: '任务' },
         how: { label: '说明' },
         employee_name: { label: '员工' },

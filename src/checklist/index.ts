@@ -6,7 +6,7 @@ import { withFlowStepEnglish } from '../base/translations/_flow-step-english';
 import { CancelChecklistAction, StartChecklistAction, TaskDoneAction, TaskNotNeededAction, TaskOpenAgainAction } from './actions';
 import { checklistSeeds } from './data';
 import {
-  ChecklistFollowsEmployeeFlow, ChecklistNightlyFlow, ChecklistNoticeFlow, ChecklistRemindersFlow, ChecklistTellsFlow,
+  ChecklistLeaverFlow, ChecklistNightlyFlow, ChecklistNoticeFlow, ChecklistRemindersFlow, ChecklistTellsFlow,
   LeaverTasksNoticeFlow, TaskGivenNoticeFlow, TaskGivenTellsFlow, checklistNoticeTemplates,
 } from './flows';
 import { checklistNavigation } from './navigation';
@@ -17,7 +17,7 @@ import { ChecklistFlowStepTranslations } from './translations/flow-steps';
 import { ChecklistTaskViews, ChecklistTemplateViews, ChecklistViews } from './views';
 
 export const checklistFlows = [
-  ChecklistTellsFlow, ChecklistNoticeFlow, TaskGivenTellsFlow, TaskGivenNoticeFlow, ChecklistFollowsEmployeeFlow, LeaverTasksNoticeFlow,
+  ChecklistTellsFlow, ChecklistNoticeFlow, TaskGivenTellsFlow, TaskGivenNoticeFlow, ChecklistLeaverFlow, LeaverTasksNoticeFlow,
   ChecklistNightlyFlow, ChecklistRemindersFlow,
 ];
 
