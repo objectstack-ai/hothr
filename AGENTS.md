@@ -142,7 +142,8 @@ hothr/
 ├── src/
 │   ├── base/                    # app.objectstack.hothr: positions, permission sets, shared sources
 │   └── expense/                 # app.objectstack.hothr.expense: expenses, reports, travel requests, standards
-└── test/                        # the business rules, on the real engine
+├── test/                        # the business rules, on the real engine
+└── apps/site/                   # the website, a project of its own: its README says where each text belongs
 ```
 
 A module's user manual is in `src/<module>/docs/`, one page per language. Every object, field and message ships in the four languages of

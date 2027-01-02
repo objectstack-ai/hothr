@@ -3,7 +3,8 @@
 HR for small and mid-size companies, built on [ObjectStack](https://objectstack.ai). It starts with travel and expenses, and runs on its own, with
 no CRM or ERP needed.
 
-> Early version (0.1.0).
+> **This is a preview version.** HotHR is still being developed. Try it, but do not run your business on it yet: nobody promises that your data
+> survives an update.
 
 ## What it does today
 
@@ -35,13 +36,17 @@ Filing for someone who has no account, leave, and checklists for joining and lea
 
 ## Run it
 
+You need [Node.js](https://nodejs.org) 24 and [pnpm](https://pnpm.io) 10.15 or later.
+
 ```bash
+git clone https://github.com/objectstack-ai/hothr.git
+cd hothr
 pnpm install
 pnpm dev
 ```
 
 Open `http://localhost:3000/_console/` and sign in as `admin@objectos.ai` / `admin123`, the development administrator. To try an approval, add people in
-Setup, give them a position above, and set the manager of the one who submits.
+Setup, give each a position such as Employee, and set the manager of the one who submits.
 
 ## Check a change
 
