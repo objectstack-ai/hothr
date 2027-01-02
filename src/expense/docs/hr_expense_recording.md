@@ -151,7 +151,7 @@ sent again, it takes the new one.
 An administrator sets it in the **HR** app, in **HR Settings**. Nobody else sees that entry.
 Until then it is 2,000, in whatever currency the company has.
 
-1. Open **HR Settings** and choose **New**. Later, open the record that is there and choose **Edit**: there
+1. Open **HR Settings** and choose **New HR Setting**. Later, open the record that is there and choose **Edit**: there
    is only one, and it cannot be deleted.
 2. Enter the amount in **Finance Decides From**. **0** sends every report to finance.
 3. Save. Every Finance Manager gets a notice with the old and the new amount.
