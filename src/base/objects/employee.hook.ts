@@ -21,10 +21,10 @@ import type { HookApi } from './_hook-api';
  *   no child record stays with the former user.
  * - While it is filled, every write takes manager and department from the user.
  *   `../flows/employee-follows-user.flow.ts` makes such a write when they change.
- * - The filer (docs/phases/03/design.md) is for a record without an account, has an
- *   employee record of their own, and does not hold the HR position: HR enters the
- *   worker, their manager and bank account, so one person could invent a worker and
- *   be paid. Filling Account empties the field.
+ * - The filer is for a record without an account, is an active employee with a record
+ *   of their own, and does not hold the HR position: HR enters the worker, their
+ *   manager and bank account, so one person could invent a worker and be paid. This
+ *   is judged when they are named. Filling Account empties the field.
  */
 const employeeRules: Hook = {
   name: 'employee_rules',
@@ -41,7 +41,7 @@ const employeeRules: Hook = {
         replace: { message: 'Empty Account and save first. Then fill it with the other user.' },
         entered: { message: 'This user entered the bank account number on this record. Delete the bank account first, and let somebody else enter it afterwards.' },
         filer_account: { message: 'This person has an account and files their own expenses. A filer is only for somebody without an account.' },
-        filer_record: { message: 'The filer needs an employee record of their own, with their account on it.' },
+        filer_record: { message: 'The filer needs an employee record of their own, with their account on it and the status Active.' },
         on_user: { message: 'This person has an account. An administrator sets the manager and department on the user.' },
       },
     },
@@ -69,7 +69,7 @@ const employeeRules: Hook = {
       if (person && idOf(back.user) === me) throw refuse('Nobody fills or empties Account with their own user. Another HR person or an administrator does it.', 'FORBIDDEN', 403, 'self');
       return;
     }
-    const held = { where: { id: String(previous.id ?? '') }, fields: ['id', 'user'], lockRows: true };
+    const held = { where: { id: String(previous.id ?? '') }, fields: ['id', 'user', 'expense_filer'], lockRows: true };
     const [stored] = previous.id ? await api.object('hr_employee').find(held) : [];
     const was = idOf((stored ?? previous).user);
     // Deleting the record empties Account too.
@@ -91,13 +91,16 @@ const employeeRules: Hook = {
     }
 
     const filer = 'expense_filer' in input ? idOf(input.expense_filer) : null;
-    if (person && filer && filer !== idOf(previous.expense_filer)) {
+    if (person && filer && filer !== idOf((stored ?? previous).expense_filer)) {
       if (user) throw refuse('This person has an account and files their own expenses. A filer is only for somebody without an account.', 'CONFLICT', 409, 'filer_account');
-      if (await api.object('sys_user_position').findOne({ where: { user_id: filer, position: 'hr_specialist' }, fields: ['id'] })) {
+      // HR by position, or by its permission set given to the user directly.
+      const inForce = { user_id: filer, $or: [{ valid_until: null }, { valid_until: { $gt: new Date().toISOString() } }] };
+      if ((await api.object('sys_user_position').findOne({ where: { ...inForce, position: 'hr_specialist' }, fields: ['id'] }))
+        || (await api.object('sys_user_permission_set').findOne({ where: { ...inForce, permission_set: 'hr_specialist' }, fields: ['id'] }))) {
         throw refuse('Somebody with the HR position cannot be the filer. Choose somebody else.', 'FORBIDDEN', 403, 'filer_hr');
       }
-      if (!(await api.object('hr_employee').findOne({ where: { user: filer }, fields: ['id'] }))) {
-        throw refuse('The filer needs an employee record of their own, with their account on it.', 'CONFLICT', 409, 'filer_record');
+      if (!(await api.object('hr_employee').findOne({ where: { user: filer, status: 'active' }, fields: ['id'] }))) {
+        throw refuse('The filer needs an employee record of their own, with their account on it and the status Active.', 'CONFLICT', 409, 'filer_record');
       }
     }
 

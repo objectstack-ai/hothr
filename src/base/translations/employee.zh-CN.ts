@@ -49,8 +49,8 @@ export const employee = {
           emptyState: { title: '没有人向你汇报', message: '上级是你的人会显示在这里。' },
         },
         i_file_for: {
-          label: '我代交的工人',
-          emptyState: { title: '你没有为任何人代交', message: '没有账号的工人，由人事指定谁来代交费用。' },
+          label: '我代交的员工',
+          emptyState: { title: '你没有为任何人代交', message: '没有账号的员工，由人事指定谁来代交费用。' },
         },
         my_record: {
           label: '我的档案',
@@ -131,7 +131,7 @@ export const employee = {
           message: '任何人都不能把自己的用户填入“账号”或从中清除。请由另一位人事或管理员来做。',
           reasons: {
             self: { message: '任何人都不能把自己的用户填入“账号”或从中清除。请由另一位人事或管理员来做。' },
-            filer_hr: { message: '有人事岗位的人不能做费用代交人，请选择别人。' },
+            filer_hr: { message: '担任人事职位的人不能做费用代交人，请选择别人。' },
           },
         },
         CONFLICT: {
@@ -140,7 +140,7 @@ export const employee = {
             replace: { message: '请先清空“账号”并保存，再填入另一个用户。' },
             entered: { message: '这个用户录入过此档案的银行账号。请先删除银行账户，之后由别人重新录入。' },
             filer_account: { message: '这个人有账号，费用由本人提交。只有没有账号的人才需要代交人。' },
-            filer_record: { message: '费用代交人自己必须有员工档案，并且档案上填了账号。' },
+            filer_record: { message: '费用代交人自己必须有员工档案，档案上填了账号，而且状态是“在职”。' },
             on_user: { message: '这个人有账号。上级和部门由管理员在用户上设置。' },
           },
         },

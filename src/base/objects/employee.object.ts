@@ -15,7 +15,7 @@ import { P } from '@objectstack/spec';
  *   how somebody reads their own record, and why a former HR person reads none
  *   of those they created.
  * - **Filer** is the one user who files the expenses of somebody without an
- *   account, and reads the record for it (docs/phases/03/design.md).
+ *   account, and reads the record for it, for as long as they are named.
  * - What is private is on `hr_employee_private` and `hr_employee_bank_account`,
  *   because the platform gives a field to a person, not to a person on certain
  *   records: beside the address, every accountant would read every address.

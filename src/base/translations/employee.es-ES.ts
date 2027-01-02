@@ -53,7 +53,7 @@ export const employee = {
         },
         i_file_for: {
           label: 'Trabajadores cuyos gastos presento',
-          emptyState: { title: 'No presentas gastos de nadie', message: 'Recursos Humanos indica quién presenta los gastos de un trabajador sin cuenta.' },
+          emptyState: { title: 'Usted no presenta gastos de nadie', message: 'Recursos Humanos indica quién presenta los gastos de un trabajador sin cuenta.' },
         },
         my_record: {
           label: 'Mi ficha',
@@ -134,7 +134,7 @@ export const employee = {
           message: 'Nadie asigna ni quita su propio usuario en «Cuenta». Lo hace otra persona de Recursos Humanos o un administrador.',
           reasons: {
             self: { message: 'Nadie asigna ni quita su propio usuario en «Cuenta». Lo hace otra persona de Recursos Humanos o un administrador.' },
-            filer_hr: { message: 'Alguien con el puesto de Recursos Humanos no puede presentar los gastos de otra persona. Elige a otra.' },
+            filer_hr: { message: 'Alguien con el puesto de Recursos Humanos no puede presentar los gastos de otra persona. Elija a otra persona.' },
           },
         },
         CONFLICT: {
@@ -145,7 +145,7 @@ export const employee = {
               message: 'Este usuario introdujo el número de cuenta bancaria de esta ficha. Elimine antes la cuenta bancaria y que otra persona la introduzca después.',
             },
             filer_account: { message: 'Esta persona tiene cuenta y presenta sus propios gastos. Solo se indica a otra para quien no tiene cuenta.' },
-            filer_record: { message: 'Quien presenta los gastos necesita su propia ficha de empleado, con su cuenta en ella.' },
+            filer_record: { message: 'Quien presenta los gastos necesita su propia ficha de empleado, con su cuenta en ella y el estado Activo.' },
             on_user: { message: 'Esta persona tiene cuenta. Un administrador define el responsable y el departamento en el usuario.' },
           },
         },

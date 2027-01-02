@@ -30,8 +30,7 @@ Every other member can record and submit their own, but not delete them or attac
 
 ## Not here yet
 
-Filing for someone who has no account, leave, and checklists for joining and leaving: see the
-[roadmap](docs/ROADMAP.md). A customer on a report or a trip is text, with no link to HotCRM.
+Leave, and checklists for joining and leaving: see the [roadmap](docs/ROADMAP.md). A customer on a report or a trip is text, with no link to HotCRM.
 
 ## Run it
 

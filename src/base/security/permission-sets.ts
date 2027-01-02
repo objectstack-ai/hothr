@@ -115,7 +115,7 @@ const FINANCE = {
 };
 
 /**
- * When a contract ends is for the person, their manager and HR. A field is given
+ * When a contract ends is for the person, their manager, their filer and HR. A field is given
  * to a person, not to a person on certain records: whoever holds a finance
  * position does not read it on their own record or their reports' either.
  */
