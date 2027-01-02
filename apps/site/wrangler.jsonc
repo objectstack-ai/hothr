@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   // hothr.ai on Cloudflare: the files of `out/`, and no Worker code.
   "name": "hothr-site",
-  "compatibility_date": "2027-01-01",
+  "compatibility_date": "2026-12-17",
   "assets": {
     "directory": "./out",
     // The build writes docs/expense/recording.html; the address is /docs/expense/recording.
