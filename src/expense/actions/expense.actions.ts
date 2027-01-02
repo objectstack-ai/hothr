@@ -138,9 +138,13 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
         throw Object.assign(new Error('submit_for_reimbursement: a report was not submitted'), { code: 'CONFLICT', reasons: refused });
       }
       // The signs of the expenses sent (#58): the click has worked, and the person is told.
-      const sent = await R.findOne({ where: { id: reports[0] }, fields: ['expenses_without_receipt', 'expenses_with_repeated_number'] });
-      const noReceipt = Number((sent && sent.expenses_without_receipt) || 0);
-      const repeated = Number((sent && sent.expenses_with_repeated_number) || 0);
+      let noReceipt = 0;
+      let repeated = 0;
+      for (const id of reports) {
+        const sent = await R.findOne({ where: { id: id }, fields: ['expenses_without_receipt', 'expenses_with_repeated_number'] });
+        noReceipt += Number((sent && sent.expenses_without_receipt) || 0);
+        repeated += Number((sent && sent.expenses_with_repeated_number) || 0);
+      }
       const answer = { id: reports[0], reports: reports, count: reports.length, no_receipt: noReceipt, repeated: repeated };
       if (noReceipt || repeated) answer.outcome = noReceipt && repeated ? 'both_signs' : (noReceipt ? 'no_receipt' : 'number_repeated');
       return answer;

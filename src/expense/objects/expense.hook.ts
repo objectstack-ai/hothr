@@ -185,6 +185,10 @@ const expenseLineLock: Hook = {
  * do not see each other's, and a restore from the recycle bin runs no hook.
  *
  * `runAs: 'system'` reads across people's records; nothing but yes or no is kept of it.
+ *
+ * **No Receipt is judged here too**, when the expense goes on a report, and at each of these writes
+ * for an expense from before #58: nothing has counted its attachments yet (`receipt_count` is
+ * empty, which is not zero), so they are counted here.
  */
 const expenseReceiptNumber: Hook = {
   name: 'expense_receipt_number',
@@ -192,7 +196,7 @@ const expenseReceiptNumber: Hook = {
   events: ['beforeInsert', 'beforeUpdate'],
   priority: 110,
   runAs: 'system',
-  description: 'Mark an expense whose receipt number, spaces and case aside, is on another expense too.',
+  description: 'Mark an expense whose receipt number, spaces and case aside, is on another expense too, and count the receipts of one from before they were counted.',
   handler: async (ctx: HookContext) => {
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
@@ -211,7 +215,13 @@ const expenseReceiptNumber: Hook = {
     const same = key ? await api.object('hr_expense').find({ where, fields: ['id'], top: 2 }) : [];
     input.receipt_key = key || null;
     input.receipt_number_repeated = same.some((row) => String(row.id) !== String(previous.id ?? ''));
-    if (ctx.event === 'beforeUpdate' && reportId(input.hr_expense_report)) input.no_receipt = Number(previous.receipt_count ?? 0) === 0;
+    if (ctx.event !== 'beforeUpdate') return;
+    const uncounted = previous.receipt_count === null || previous.receipt_count === undefined;
+    if (!uncounted && !reportId(input.hr_expense_report)) return;
+    const receipts = uncounted
+      ? await api.object('sys_attachment').count({ where: { parent_object: 'hr_expense', parent_id: String(previous.id ?? '') } })
+      : Number(previous.receipt_count);
+    input.no_receipt = receipts === 0;
   },
 };
 

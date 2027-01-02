@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
@@ -33,7 +33,7 @@ const call = async (as: Person, method: string, path: string, body?: AnyRec): Pr
 };
 const spend = async (as: Person, receipt_number?: string): Promise<string> =>
   ((await verify.hooks.run('hr_expense', 'insert', { name: `Signs ${++k}`, expense_date: '2026-12-01', category: 'travel', amount: 40, receipt_number }, { as: as.token })) as AnyRec).id;
-/** What a person reads of an expense: [No Receipt, Number Used Before]. */
+/** What a person reads of an expense: [No Receipt, Number Reused]. */
 const signs = async (as: Person, id: string): Promise<[boolean, boolean]> => {
   const { record } = await call(as, 'GET', `/data/hr_expense/${id}`);
   return [record.no_receipt, record.receipt_number_repeated];
@@ -46,7 +46,7 @@ const submit = (as: Person, ...ids: string[]): Promise<AnyRec> =>
 const followed = <T>(read: () => Promise<T>) => expect.poll(read, { timeout: 5_000 });
 /** Long enough for a sign that should not move to have moved. */
 const settled = () => new Promise((done) => setTimeout(done, 300));
-/** What the report carries: [Without Receipt, Number Used Before]. */
+/** What the report carries: [Without Receipt, Number Reused]. */
 const counts = async (id: string): Promise<[number, number]> => {
   const [report] = await verify.rows('hr_expense_report', { id });
   return [report!.expenses_without_receipt, report!.expenses_with_repeated_number];
@@ -88,6 +88,24 @@ describe('No Receipt', () => {
     expect((await verify.rows('hr_expense_report', { id }))[0]!.status).toBe('approved');
   });
 
+  it('of an expense from before the count: its attachments are counted when it is changed, and when it is sent', async () => {
+    const older = async (receipts: number): Promise<string> => {
+      const id = await spend(ann);
+      for (let i = 0; i < receipts; i += 1) await attach(ann, id);
+      await settled();
+      await systemUpdate(verify, 'hr_expense', { id, receipt_count: null, no_receipt: true });
+      await settled();
+      expect((await verify.rows('hr_expense', { id }))[0]).toMatchObject({ receipt_count: null, no_receipt: true });
+      return id;
+    };
+    for (const [receipts, missing] of [[1, false], [0, true]] as const) {
+      const changed = await older(receipts);
+      await call(ann, 'PATCH', `/data/hr_expense/${changed}`, { amount: 41 });
+      expect((await signs(ann, changed))[0], `changed, ${receipts}`).toBe(missing);
+      expect(await counts((await submit(ann, await older(receipts))).id), `sent, ${receipts}`).toEqual([missing ? 1 : 0, 0]);
+    }
+  });
+
   it('is not the employee\'s to set', async () => {
     const id = await spend(ann);
     await call(ann, 'PATCH', `/data/hr_expense/${id}`, { no_receipt: false, receipt_count: 3 });
@@ -95,7 +113,7 @@ describe('No Receipt', () => {
   });
 });
 
-describe('Number Used Before', () => {
+describe('Number Reused', () => {
   it.each([['the same', 'AB-1', 'AB-1'], ['other case', 'ab-2x', 'AB-2X'], ['spaces', ' AB 3 4', 'AB3\u30004 ']])('%s: the second expense is marked, whoever filed the first', async (_, one, two) => {
     for (const second of [ann, bob]) {
       const n = `/${++k}`;
@@ -112,6 +130,13 @@ describe('Number Used Before', () => {
     const n = number();
     await spend(ann, n);
     expect((await signs(ann, await spend(ann, `${n}-2`)))[1]).toBe(false);
+  });
+
+  it('another organization\'s number is not a repeat', async () => {
+    const n = number();
+    const [theirs] = (await verify.seed('hr_expense', [{ name: 'Elsewhere', expense_date: '2026-12-01', category: 'travel', amount: 40, paid_by: 'employee', receipt_number: n, organization_id: 'org-elsewhere' }])) as AnyRec[];
+    expect((await verify.rows('hr_expense', { id: theirs!.id }))[0]).toMatchObject({ receipt_key: n, organization_id: 'org-elsewhere' });
+    expect((await signs(ann, await spend(ann, n)))[1]).toBe(false);
   });
 
   it('follows the number when the employee corrects it, and is not theirs to set', async () => {

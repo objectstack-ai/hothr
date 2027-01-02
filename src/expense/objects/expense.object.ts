@@ -148,7 +148,7 @@ export const Expense = ObjectSchema.create({
     // Written by `expense_receipt_number`. It says only that the number is on another
     // expense, never whose.
     receipt_number_repeated: Field.boolean({
-      label: 'Number Used Before',
+      label: 'Number Reused',
       group: 'basic',
       readonly: true,
       defaultValue: false,

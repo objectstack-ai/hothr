@@ -47,7 +47,7 @@ submit, and the approver can approve.
 - **No Receipt**: nothing is attached to the expense. The sign goes when you attach a file and
   comes back when the last one is removed, also after the report was sent. The open page shows
   it when you load it again.
-- **Number Used Before**: the same number is on another expense, yours or somebody else's.
+- **Number Reused**: the same number is on another expense, yours or somebody else's.
   Spaces and capitals make no difference, and an empty number is never marked. You are not told
   whose expense it is. The expense that had the number first is not marked until it is changed
   or sent itself. If the other expense is corrected or deleted, the sign goes the next time yours is
@@ -56,7 +56,7 @@ submit, and the approver can approve.
 You see both as columns in **My Expenses** and on the expense; on a phone, on the expense. When you submit, a message says how
 many expenses have each sign; **Submit for a Trip** on an expense's page also shows them before you confirm. The
 approver sees the same columns in the expense list on the report, and on the approval page two numbers:
-**Without Receipt** and **Number Used Before**.
+**Without Receipt** and **Number Reused**.
 
 **Finance finds the other expense** in the view **All Expenses**: search for the number without its
 spaces. The search finds it however it was written.

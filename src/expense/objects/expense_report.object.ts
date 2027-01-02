@@ -208,7 +208,7 @@ export const ExpenseReport = ObjectSchema.create({
     }),
 
     expenses_with_repeated_number: Field.summary({
-      label: 'Number Used Before',
+      label: 'Number Reused',
       group: 'basic',
       readonly: true,
       description: 'How many expenses have a receipt number that is on another expense too.',

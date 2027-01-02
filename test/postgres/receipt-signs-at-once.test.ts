@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { expectOk, startApp, type RunningApp } from '../kit/app';
@@ -71,6 +71,23 @@ test('a receipt is attached while its report is sent, recalled, sent again or ap
     const second = await pending(report);
     await beside('approve', () => finance.user.call('POST', `/approvals/requests/${second}/approve`, { comment: 'ok' }), 'approved', 4);
   }
+});
+
+test('the sign waits for the report before it holds the expense, the order of every write', async () => {
+  const [person] = two;
+  const { id } = await enter(person, '');
+  const { data } = await send(person, id);
+  const report = (data.result ?? data).id as string;
+  const attach = await upload(person, id);
+  const letGo = await app.database.hold(`select id from hr_expense_report where id = '${report}' for update`);
+  try {
+    expectOk(await attach(), 'attach');
+    await app.database.waiting(1);
+    expect(await app.database.query(`select id from hr_expense where id = '${id}' for update nowait`), 'nobody holds the expense').toEqual([{ id }]);
+  } finally {
+    await letGo();
+  }
+  await expect.poll(() => app.database.query(`select expenses_without_receipt::int as missing from hr_expense_report where id = '${report}'`), { timeout: 5_000 }).toEqual([{ missing: 0 }]);
 });
 
 test('the only receipt is removed while its report is recalled: the count follows', async () => {

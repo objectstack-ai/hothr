@@ -47,7 +47,7 @@ export const en: TranslationData = {
         receipt_number: { label: 'Receipt Number' },
         receipt_count: { label: 'Receipts', help: 'How many files are attached.' },
         no_receipt: { label: 'No Receipt', help: 'Nothing is attached to this expense.' },
-        receipt_number_repeated: { label: 'Number Used Before', help: 'The receipt number is on another expense too.' },
+        receipt_number_repeated: { label: 'Number Reused', help: 'The receipt number is on another expense too.' },
         receipt_key: { label: 'Receipt Number, Compared' },
         source: {
           label: 'Source',
@@ -126,7 +126,7 @@ export const en: TranslationData = {
         total_amount: { label: 'Total' },
         reimbursable_amount: { label: 'To Pay Back', help: 'The expenses the employee paid themselves.' },
         expenses_without_receipt: { label: 'Without Receipt', help: 'How many expenses have nothing attached.' },
-        expenses_with_repeated_number: { label: 'Number Used Before', help: 'How many expenses have a receipt number that is on another expense too.' },
+        expenses_with_repeated_number: { label: 'Number Reused', help: 'How many expenses have a receipt number that is on another expense too.' },
         status: {
           label: 'Status',
           options: {
