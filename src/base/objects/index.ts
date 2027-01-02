@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 /** The employee record (docs/phases/02/design.md): the person, what is private, and where money goes. */
 export { Employee } from './employee.object';

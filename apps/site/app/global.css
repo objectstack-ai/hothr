@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+@theme {
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-fd-primary: #7c3aed;
+  --color-hot: #7c3aed;
+}
+.dark {
+  --color-fd-primary: #a78bfa;
+  --color-hot: #a78bfa;
+}
+
+.wordmark {
+  font-stretch: 118%;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.display {
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+/* The Chinese page. The Latin letters stay Archivo; Chinese characters, and the marks and quotation marks between them, come from the fonts of the reader's device. */
+@font-face {
+  font-family: 'Archivo Latin';
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2') format('woff2-variations');
+  unicode-range: U+0020-007E, U+00A0-00FF;
+}
+:lang(zh) {
+  font-family: 'Archivo Latin', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', sans-serif;
+  /* A quotation mark at the start of a line stands at its edge. */
+  text-spacing-trim: trim-start;
+}
+/* Code keeps letters of one width. */
+:is(code, kbd):lang(zh), code:lang(zh) * { font-family: var(--default-mono-font-family, monospace); }
+p:lang(zh) { text-wrap: pretty; }
+/* Chinese has no italics, and a note on a page is no quotation. English text on a Chinese page keeps both. */
+:is(em, blockquote):lang(zh) { font-style: normal; quotes: none; }
+/* A heading breaks after a mark and not inside a word. */
+.display:lang(zh) {
+  letter-spacing: 0;
+  line-height: 1.25;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-hot);
+  outline-offset: 2px;
+}
+
+/* A heading that a link leads to stands below the fixed bars, the banner included. */
+.prose :is(h1, h2, h3, h4, h5, h6)[id] { scroll-margin-top: calc(7rem + var(--fd-banner-height, 0px)); }
