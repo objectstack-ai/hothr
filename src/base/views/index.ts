@@ -4,3 +4,4 @@
 export { EmployeeViews } from './employee.view';
 export { EmployeePrivateViews } from './employee_private.view';
 export { EmployeeBankAccountViews } from './employee_bank_account.view';
+export { SettingViews } from './setting.view';

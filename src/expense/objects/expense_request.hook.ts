@@ -296,4 +296,34 @@ const expenseRequestDeleteGuard: Hook = {
   },
 };
 
-export default [expenseRequestDecisionGuard, expenseRequestDeleteGuard];
+/**
+ * A trip that is cancelled says so on each of its reports (#119), so whoever decides or pays
+ * one reads it, whether or not they may open the request. Nothing is refused: a ticket that is
+ * not refunded is still paid back. A Draft is told too, so its traveler reads it before sending
+ * it again.
+ *
+ * `expense_report_rules` says it on a report that is sent after the trip was cancelled. Both hold
+ * the request first, so of a sending and a cancelling of the same moment the second one sees the first.
+ *
+ * `runAs: 'system'`: the field is read-only to people, and the lock of a pending approval lets
+ * the system through. Keyed to this request's id.
+ */
+const expenseRequestCancelledSign: Hook = {
+  name: 'expense_request_cancelled_sign',
+  object: 'hr_expense_request',
+  events: ['afterUpdate'],
+  priority: 110,
+  runAs: 'system',
+  description: 'Say on every expense report of a travel request that the trip was cancelled.',
+  handler: async (ctx: HookContext) => {
+    const api = ctx.api as HookApi | undefined;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    if (!api || !previous.id || ctx.input?.status !== 'cancelled' || previous.status === 'cancelled') return;
+    const reports = await api.object('hr_expense_report').find({ where: { hr_expense_request: String(previous.id) }, fields: ['id'], top: 500 });
+    for (const { id } of reports) {
+      await api.object('hr_expense_report').update({ id: String(id), request_cancelled: true }, { where: { id: String(id) } });
+    }
+  },
+};
+
+export default [expenseRequestDecisionGuard, expenseRequestDeleteGuard, expenseRequestCancelledSign];

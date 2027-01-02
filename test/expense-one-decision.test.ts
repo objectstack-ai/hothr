@@ -412,3 +412,32 @@ it('a first step that is rejected asks nobody else', async () => {
   expect((await report(id)).status).toBe('rejected');
   expect(await verify.rows('sys_approval_request', { record_id: id, status: 'pending' })).toEqual([]);
 });
+
+// Last: a company's amount is never deleted again.
+it('the amount that the company set decides whether a second approval follows, and it comes from somebody else', async () => {
+  await financeManagers(finance);
+  await setManager(spender, manager);
+  const created = await ok(call(admin, 'POST', '/data/hr_setting', { expense_finance_review_amount: 500 }));
+  const setting = String(created.record?.id ?? created.id);
+  const delegation = await ok(call(finance, 'POST', '/data/sys_approval_delegation', {
+    delegator_id: finance.id, delegate_id: manager.id, valid_from: inDays(-1), valid_until: inDays(1), reason: 'Away in test',
+  }));
+  const [over, under] = [await submit(spender, 600), await submit(spender, 400)];
+  // Both were sent with 500. The amount of later does not touch them.
+  await ok(call(admin, 'PATCH', `/data/hr_setting/${setting}`, { expense_finance_review_amount: 10_000 }));
+
+  await act(manager, under, 'approve');
+  await approvedBy(under, manager);
+  expect(await report(under)).toMatchObject({ finance_review_amount: 500, first_approver: null });
+
+  await act(manager, over, 'approve');
+  expect(await report(over)).toMatchObject({ status: 'submitted', finance_review_amount: 500, first_approver: manager.id });
+  expect(JSON.stringify((await pending(over)).pending_approvers), 'not by way of an absence either').not.toContain(manager.id);
+  await systemUpdate(verify, 'sys_approval_delegation', { id: (delegation.record ?? delegation).id, valid_until: inDays(-0.5) });
+  await financeFollows(over, manager, finance);
+
+  const later = await submit(spender, 5000);
+  await act(manager, later, 'approve');
+  await approvedBy(later, manager);
+  expect(await report(later)).toMatchObject({ finance_review_amount: 10_000, first_approver: null });
+});

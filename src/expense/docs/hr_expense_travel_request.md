@@ -106,8 +106,9 @@ file a new request.
 
 - **Cancel Trip**: the trip is not happening, or not as planned. The request becomes
   **Cancelled**. Once one of its expense reports is paid, it can no longer be cancelled: choose
-  **Close Trip**, also when you broke the trip off. A report you sent before you cancelled
-  can still be approved and paid, such as a ticket that is not refunded.
+  **Close Trip**, also when you broke the trip off. A report that you made before you cancelled
+  can still be approved and paid, such as a ticket that is not refunded, also when you recalled
+  it and send it again. It says **Trip Cancelled**, see *A cancelled trip* below.
 - **Close Trip**: the trip is over, and the request becomes **Closed**. You rarely need it, see
   *Reporting the trip's expenses*.
 
@@ -154,6 +155,11 @@ request stays **Approved** once it is paid, for the hotel and the taxi.
 - **A late expense.** **Submit for a Trip** also offers your **Closed** requests.
   Choosing one sets it back to **Approved**, and the payment closes it again. A
   cancelled request takes no new report, and is not offered.
+- **A cancelled trip.** The reports that were made before the trip was cancelled go on as any
+  other, and none is held back. Each says **Trip Cancelled** under **Travel Request**: you read it before you send a recalled
+  one again, your approver before they decide, and the expense accountant before they pay. It
+  means that none of the trip's reports was paid **when it was cancelled**. One can be paid
+  afterwards, and the request stays **Cancelled**.
 - **A payment marked by mistake.** When an administrator takes it back, a request that a payment
   closed is **Approved** again, also when another of its reports was paid later: one of them is
   unpaid. The right payment closes it again. A request that somebody closed with **Close Trip**
