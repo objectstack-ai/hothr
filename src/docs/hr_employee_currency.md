@@ -32,13 +32,13 @@ approved or paid long ago. So choose it once, before the first expense. Once an 
 
 ## Then the amount from which finance decides
 
-A Finance Manager decides too on an expense report of 2,000 or more, in whatever currency you chose. 2,000 yen and
-2,000 euros are not the same, so set your own amount in the **HR** app, in **HR Settings**, under **Finance Decides From**.
+Until you set another amount, a Finance Manager decides too on an expense report of 2,000 or more, in whatever
+currency you chose. 2,000 yen and 2,000 euros are not the same, so set your own amount in the **HR** app, in **HR Settings**, under **Finance Decides From**.
 *Expenses — Recording and Reports* says more, under *Who approves it*.
 
 ## Currencies with no decimals, or three
 
-In a currency without decimals, such as the yen, amounts are shown rounded, and the form rounds what you type.
+In a currency without decimals, such as the yen, amounts are shown rounded.
 
 An amount in HotHR has at most two decimals. Currencies with three, such as the Kuwaiti dinar, are **not
 supported yet** as the company's currency: the form lets you type 10.125, and saving it is refused. A receipt in
