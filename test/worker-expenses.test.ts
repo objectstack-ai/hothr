@@ -215,6 +215,21 @@ describe('sending', () => {
     expect(toPay.pay_to, 'a later rename changes no payee').toBe(sams.pay_to);
   });
 
+  it('the answer adds up the signs of every report of the submit', async () => {
+    const [one, other] = [await worker(), await worker()];
+    const list = [
+      await expense(mark, { receipt_number: 'SUM-1' }),
+      await expense(mark, { filed_for: one, receipt_number: 'sum- 1' }),
+      await expense(mark, { filed_for: other, receipt_number: 'SUM-2' }),
+    ];
+    const sent = await submit(mark, list);
+    expect(sent.status, JSON.stringify(sent.body)).toBe(200);
+    expect(sent.body.data).toMatchObject({ count: 3, no_receipt: 3, outcome: 'both_signs' });
+    const signs = await Promise.all(list.map(async (id) => (await stored('hr_expense_report', await reportOf(id))).expenses_with_repeated_number));
+    expect(signs.filter(Boolean).length, 'on more than one report').toBeGreaterThan(1);
+    expect(sent.body.data.repeated).toBe(signs.reduce((sum: number, n: number) => sum + n, 0));
+  });
+
   it('one expense that cannot be sent refuses them all; a trip takes none of a worker', async () => {
     const id = await worker();
     const own = await expense(mark);

@@ -40,6 +40,13 @@ const submitRefusals = {
   },
 };
 
+/** What the person reads when a report went out with a sign (#58): one set for both submits. */
+const submitOutcomes = {
+  no_receipt: '已提交。缺少票据的费用：{{ result.no_receipt }} 笔。现在仍可以在费用上补传票据。',
+  number_repeated: '已提交。票据号在另一笔费用上也用过的：{{ result.repeated }} 笔。如果填错了，请在「我的报销单」中撤回报销单。',
+  both_signs: '已提交。缺少票据的费用：{{ result.no_receipt }} 笔；票据号在另一笔费用上也用过的：{{ result.repeated }} 笔。如需更正，请在「我的报销单」中撤回报销单。',
+};
+
 export const zhCN: TranslationData = {
   // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
   packages: {
@@ -185,6 +192,10 @@ export const zhCN: TranslationData = {
         },
         merchant: { label: '商户' },
         receipt_number: { label: '票据号' },
+        receipt_count: { label: '票据数', help: '附了几个文件。' },
+        no_receipt: { label: '缺少票据', help: '这笔费用没有附任何文件。' },
+        receipt_number_repeated: { label: '票据号已用过', help: '另一笔费用也用了这个票据号。' },
+        receipt_key: { label: '票据号（比较用）' },
         source: {
           label: '来源',
           help: '手工录入、智能体写入或导入。',
@@ -233,12 +244,17 @@ export const zhCN: TranslationData = {
         expense_amount_decimals: { message: '金额最多两位小数。' },
       },
       _actions: {
-        submit_for_reimbursement: { label: '提交报销', successMessage: '已提交报销，可以在「我的报销单」中查看进度。', refusals: submitRefusals },
+        submit_for_reimbursement: { label: '提交报销', successMessage: '已提交报销，可以在「我的报销单」中查看进度。', outcomeMessages: submitOutcomes, refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: '按出差申请报销',
           description: '把这些费用报销到你的一张已批准或已关闭的出差申请下。',
           submitText: '提交',
           successMessage: '已按出差申请提交报销，可以在「我的报销单」中查看进度。',
+          outcomeMessages: submitOutcomes,
+          notices: {
+            no_receipt: { body: '这笔费用缺少票据。' },
+            number_repeated: { body: '这笔费用的票据号在另一笔费用上也用过。' },
+          },
           refusals: submitRefusals,
           params: {
             hr_expense_request: { label: '出差申请', helpText: '这些费用是在哪一次出差中花的：已批准或已关闭的都可以选。已关闭的会回到已批准。' },
@@ -262,6 +278,8 @@ export const zhCN: TranslationData = {
         customer: { label: '客户', help: '这些支出是为哪个客户产生的（如有）。' },
         total_amount: { label: '合计' },
         reimbursable_amount: { label: '应报销', help: '员工本人垫付的费用。' },
+        expenses_without_receipt: { label: '缺少票据的费用', help: '有几笔费用没有附任何文件。' },
+        expenses_with_repeated_number: { label: '票据号用过的费用', help: '有几笔费用的票据号在另一笔费用上也用过。' },
         status: {
           label: '状态',
           options: {

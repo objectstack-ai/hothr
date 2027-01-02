@@ -194,8 +194,35 @@ const SUBMIT_FOR_REIMBURSEMENT_SOURCE = `
           : (reports.length === 1 ? { reason: 'one_other_submitted' } : { reason: 'others_submitted', params: { count: reports.length } }));
         throw Object.assign(new Error('submit_for_reimbursement: a report was not submitted'), { code: 'CONFLICT', reasons: refused });
       }
-      return { id: reports[0], reports: reports, count: reports.length };
+      // The signs of the expenses sent (#58): the click has worked, and the person is told.
+      let noReceipt = 0;
+      let repeated = 0;
+      for (const id of reports) {
+        const sent = await R.findOne({ where: { id: id }, fields: ['expenses_without_receipt', 'expenses_with_repeated_number'] });
+        noReceipt += Number((sent && sent.expenses_without_receipt) || 0);
+        repeated += Number((sent && sent.expenses_with_repeated_number) || 0);
+      }
+      const answer = { id: reports[0], reports: reports, count: reports.length, no_receipt: noReceipt, repeated: repeated };
+      if (noReceipt || repeated) answer.outcome = noReceipt && repeated ? 'both_signs' : (noReceipt ? 'no_receipt' : 'number_repeated');
+      return answer;
 `;
+
+/**
+ * What the person reads when the report went out with a sign (#58): the expense has no
+ * receipt, or its number is on another expense. ⛔ Never whose. Nothing is stopped, and
+ * nothing is asked first: one expense is sent with one click (#55).
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#48151: the platform asks before every submit
+ * or before none, and not only when there is a sign.
+ */
+const SUBMIT_OUTCOMES: Pick<Action, 'outcomeMessages' | 'outcomeSeverity'> = {
+  outcomeMessages: {
+    no_receipt: 'Submitted. Expenses without a receipt: {{ result.no_receipt }}. You can still attach it on the expense.',
+    number_repeated: 'Submitted. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. If that is a mistake, recall the report in My Reports.',
+    both_signs: 'Submitted. Expenses without a receipt: {{ result.no_receipt }}. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. Recall the report in My Reports to correct it.',
+  },
+  outcomeSeverity: { no_receipt: 'warning', number_repeated: 'warning', both_signs: 'warning' },
+};
 
 /**
  * The refusals both submit actions answer (hotcrm#2759), one catalogue for
@@ -331,6 +358,7 @@ export const SubmitForReimbursementAction: Action = {
     && (!has(record.hr_expense_report) || record.hr_expense_report == null || record.hr_expense_report == "")
     && has(record.status) && record.status != "approved"`,
   successMessage: 'Submitted for reimbursement. Follow it in My Reports.',
+  ...SUBMIT_OUTCOMES,
   refreshAfter: true,
   // F4b (hotcrm#2617): opened to an assistant acting as the spender. It sends
   // expenses to an approver, so the client is told to ask first.
@@ -387,6 +415,12 @@ export const SubmitTripForReimbursementAction: Action = {
   locations: ['record'],
   visible: SubmitForReimbursementAction.visible,
   successMessage: 'Submitted for reimbursement against the travel request. Follow it in My Reports.',
+  ...SUBMIT_OUTCOMES,
+  // Its dialog opens anyway, so it shows the signs of the expense before it is sent.
+  notices: {
+    no_receipt: { severity: 'warning', body: 'This expense has no receipt.', visible: P`has(record.no_receipt) && record.no_receipt == true` },
+    number_repeated: { severity: 'warning', body: 'The receipt number of this expense is used on another expense too.', visible: P`has(record.receipt_number_repeated) && record.receipt_number_repeated == true` },
+  },
   refreshAfter: true,
   // F4b (hotcrm#2617): as Submit for Reimbursement, against one
   // travel request (params.hr_expense_request).

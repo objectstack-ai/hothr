@@ -2,6 +2,13 @@
 
 import type { TranslationData } from '@objectstack/spec/system';
 
+/** What the person reads when a report went out with a sign (#58): one set for both submits. */
+const submitOutcomes = {
+  no_receipt: 'Submitted. Expenses without a receipt: {{ result.no_receipt }}. You can still attach it on the expense.',
+  number_repeated: 'Submitted. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. If that is a mistake, recall the report in My Reports.',
+  both_signs: 'Submitted. Expenses without a receipt: {{ result.no_receipt }}. Expenses whose receipt number is used on another expense too: {{ result.repeated }}. Recall the report in My Reports to correct it.',
+};
+
 /**
  * English (en) — the expense module's own translations (hotcrm#2556, hotcrm#2559): every
  * row whose target this package registers. The object's rows moved here from
@@ -39,6 +46,10 @@ export const en: TranslationData = {
         },
         merchant: { label: 'Merchant' },
         receipt_number: { label: 'Receipt Number' },
+        receipt_count: { label: 'Receipts', help: 'How many files are attached.' },
+        no_receipt: { label: 'No Receipt', help: 'Nothing is attached to this expense.' },
+        receipt_number_repeated: { label: 'Number Reused', help: 'The receipt number is on another expense too.' },
+        receipt_key: { label: 'Receipt Number, Compared' },
         source: {
           label: 'Source',
           help: 'Typed by a person, written by an agent, or imported.',
@@ -87,12 +98,17 @@ export const en: TranslationData = {
         expense_amount_decimals: { message: 'Amount can have at most two decimals.' },
       },
       _actions: {
-        submit_for_reimbursement: { label: 'Submit for Reimbursement', successMessage: 'Submitted for reimbursement. Follow it in My Reports.' },
+        submit_for_reimbursement: { label: 'Submit for Reimbursement', successMessage: 'Submitted for reimbursement. Follow it in My Reports.', outcomeMessages: submitOutcomes },
         submit_trip_for_reimbursement: {
           label: 'Submit for a Trip',
           description: 'Report these expenses on one of your approved or closed travel requests.',
           submitText: 'Submit',
           successMessage: 'Submitted for reimbursement against the travel request. Follow it in My Reports.',
+          outcomeMessages: submitOutcomes,
+          notices: {
+            no_receipt: { body: 'This expense has no receipt.' },
+            number_repeated: { body: 'The receipt number of this expense is used on another expense too.' },
+          },
           params: {
             hr_expense_request: { label: 'Travel Request', helpText: 'Your travel request these expenses were spent on, approved or closed. A closed one goes back to Approved.' },
           },
@@ -115,6 +131,8 @@ export const en: TranslationData = {
         customer: { label: 'Customer', help: 'The customer the spend was for, when there is one.' },
         total_amount: { label: 'Total' },
         reimbursable_amount: { label: 'To Pay Back', help: 'The expenses the employee paid themselves.' },
+        expenses_without_receipt: { label: 'Without Receipt', help: 'How many expenses have nothing attached.' },
+        expenses_with_repeated_number: { label: 'Number Reused', help: 'How many expenses have a receipt number that is on another expense too.' },
         status: {
           label: 'Status',
           options: {
