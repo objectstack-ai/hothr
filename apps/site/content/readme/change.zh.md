@@ -1,6 +1,7 @@
 ---
 title: 修改 HotHR
 description: 怎样检查一处改动，规则写在哪里。
+english: 'e85dbae9c6be'
 ---
 
 ```bash

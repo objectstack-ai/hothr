@@ -143,13 +143,13 @@ Then open `/_console/` at your address, for example <http://localhost:4010/_cons
    HotHR then makes one and shows it once. They choose their own when they first sign in.
 4. **Say who is whose manager.** Open each person in **Users** and choose **Set Manager**. The manager decides on their expense reports and travel requests. Without a
    manager, a Finance Manager does.
-5. **Replace the sample standards.** In the **HR** app, under **Expense Standards**, are six samples. They are not the policy of your company, but
+5. **Replace the sample standards.** In the **HR** app, under **Expense Standards**, are six samples, whose names begin with *Sample:*. They are not the policy of your company, but
    an AI assistant that checks expenses reads them as if they were. Open each one, choose **Edit**, and write your own rule, or untick **Active**.
 
 | Position | For |
 | --- | --- |
 | **Employee** | everybody who spends money for the company or travels for it, managers included |
-| **Finance Manager** | whoever signs off reports of 2,000 and more, and those of people without a manager |
+| **Finance Manager** | whoever signs off reports from the total set in **HR Settings** on (2,000 at first), and those of people without a manager |
 | **Expense Accountant** | whoever pays the money back and marks the reports as paid |
 | **HR** | whoever keeps the [employee records](/docs/employee/keeping). Not for somebody who also approves or pays expenses |
 

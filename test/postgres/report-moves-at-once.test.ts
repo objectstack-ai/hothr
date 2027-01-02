@@ -393,6 +393,48 @@ describe('two reports of one trip are sent in the same moment', () => {
   });
 });
 
+describe('a recalled report is sent while its trip is cancelled (#119)', () => {
+  const cancel = (trip: string) => employee.user.action('hr_expense_request', 'cancel_expense_request', {}, trip);
+  /** The report and its trip, and what the approval page says of the trip. */
+  const now = async (id: string) => {
+    const [row] = await app.database.query<{ status: string; cancelled: boolean | null; trip: string }>(
+      `select r.status, r.request_cancelled as cancelled, t.status as trip from hr_expense_report r
+       join hr_expense_request t on t.id = r.hr_expense_request where r.id = '${id}'`);
+    const payload = await until('the approval', async () =>
+      (await app.database.query<{ payload: string | Record<string, unknown> }>(
+        `select payload_json as payload from sys_approval_request where record_id = '${id}' and status = 'pending'`))[0]?.payload);
+    const copy = (typeof payload === 'string' ? JSON.parse(payload) : payload) as { request_cancelled?: boolean | null };
+    return { ...row, asked: copy.request_cancelled ?? null };
+  };
+  const SAID = { status: 'submitted', cancelled: true, trip: 'cancelled' };
+
+  test('in both orders: both go through, and the report says that the trip was cancelled', async () => {
+    for (const first of ['sent', 'cancelled'] as const) {
+      const trip = await approvedTrip();
+      const { id } = await report('draft', trip);
+      const calls = [() => submit(id), () => cancel(trip)] as const;
+      const [one, two] = first === 'sent' ? calls : [calls[1], calls[0]];
+      expect(await inOrder('hr_expense_request', trip, one, two), first).toEqual([200, 200]);
+      expect(await now(id), first).toEqual({ ...SAID, asked: first === 'cancelled' ? true : null });
+      expect(await openApprovals(id)).toBe(1);
+    }
+  });
+
+  test('with any gap between the two: no call is stopped, and the report says it', async () => {
+    for (const gap of [0, 10, 40, 100]) {
+      for (const first of ['sent', 'cancelled'] as const) {
+        const trip = await approvedTrip();
+        const { id } = await report('draft', trip);
+        const calls = [() => submit(id), () => cancel(trip)] as const;
+        const [one, two] = first === 'sent' ? calls : [calls[1], calls[0]];
+        const answers = await Promise.all([one(), wait(gap).then(two)]);
+        expect(answers.map(said), `${first}, ${gap} ms`).toEqual([200, 200]);
+        expect(await now(id), `${first}, ${gap} ms`).toMatchObject(SAID);
+      }
+    }
+  });
+});
+
 test('a trip that is cancelled and closed at once is cancelled', async () => {
   const id = await approvedTrip();
   const move = (status: string) => () => patch('hr_expense_request', id, { status });
@@ -562,6 +604,41 @@ describe('the legs of a travel request while it is sent (#69)', () => {
       const now = await app.database.query<{ id: string; trip: string }>(
         `select id, hr_expense_request as trip from hr_expense_request_line where id in ('${here.id}', '${there.id}')`);
       expect(new Map(now.map((line) => [line.id, line.trip]))).toEqual(new Map([[here.id, there.trip], [there.id, here.trip]]));
+    }
+  });
+});
+
+describe('two first decisions in the same moment on a report that needs two', () => {
+  let spender: Person;
+  let manager: Person;
+  beforeAll(async () => {
+    [spender, manager] = (await people(app, 2, 'hr_employee')) as [Person, Person];
+    expectOk(await app.owner.call('POST', '/auth/admin/set-user-manager', { userId: spender.id, managerId: manager.id }), 'set the manager');
+  });
+
+  test.each([0, 10, 30, 80])('%i ms apart: one counts, and somebody else gives the second', async (gap) => {
+    for (const both of [[manager.user, app.owner], [app.owner, manager.user], [manager.user, manager.user], [app.owner, app.owner]] as const) {
+      const expense = await spender.user.create('hr_expense', { name: `Large ${++made}`, expense_date: '2026-11-02', category: 'travel', amount: 5000 });
+      expectOk(await spender.user.action('hr_expense', 'submit_for_reimbursement', { _selectedIds: [expense.id] }), 'submit');
+      const [{ id }] = await app.database.query<{ id: string }>(`select hr_expense_report as id from hr_expense where id = '${expense.id}'`);
+      const waiting = () => app.database.query<{ id: string; asked: string }>(
+        `select id, pending_approvers::text as asked from sys_approval_request where record_id = '${id}' and status = 'pending'`);
+      const first = await until('the first approval', async () => (await waiting())[0]);
+      const answers = await Promise.all(both.map((who, n) => wait(n * gap).then(() => who.call('POST', `/approvals/requests/${first.id}/approve`, { comment: 'ok' }))));
+      expect(answers.some((answer) => answer.ok), JSON.stringify(answers)).toBe(true);
+      const second = await until('the second approval', async () => (await waiting()).find((request) => request.id !== first.id));
+      await wait(400);
+      expect(await waiting(), 'one second approval').toHaveLength(1);
+      const approvals = () => app.database.query<{ actor: string }>(`select actor_id as actor from sys_approval_action where record_id = '${id}' and action = 'approve'`);
+      const [decided, ...more] = await approvals();
+      expect(more, 'one of the two counts').toEqual([]);
+      const [{ kept }] = await app.database.query<{ kept: string }>(`select first_approver as kept from hr_expense_report where id = '${id}'`);
+      expect(kept).toBe(decided!.actor);
+      expect(second.asked).toContain(finance.id);
+      expect(second.asked).not.toContain(decided!.actor);
+      await decide(finance, id, 'approve');
+      expect((await stored(id))!.status).toBe('approved');
+      expect((await approvals()).map(({ actor }) => actor).sort()).toEqual([decided!.actor, finance.id].sort());
     }
   });
 });

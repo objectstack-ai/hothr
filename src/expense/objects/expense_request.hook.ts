@@ -8,7 +8,8 @@ import type { HookApi } from '../../base/objects/_hook-api';
  * expense report (`./expense_report.hook.ts`): submitting starts an approval, which writes
  * Approved or Rejected when the approver decides. A person who sets either
  * status is refused, so nobody approves a trip by editing the record; an
- * administrator may, to repair a request whose approval cannot run.
+ * administrator may, to repair a request whose approval cannot run, and never
+ * their own. Only a draft is given to another traveler, whoever gives it.
  *
  * Only the traveler submits it, and a draft has no approver, as on the report.
  *
@@ -48,6 +49,7 @@ const expenseRequestDecisionGuard: Hook = {
       message: 'A travel request is approved or rejected by its approver, under Approvals on the home page, once it is submitted.', status: 403,
       reasons: {
         submit: { message: 'A travel request is submitted by its traveler, and by nobody for them.' },
+        own: { message: 'Nobody decides their own travel request, administrators included. Another administrator can make this change.' },
         assistant: { message: 'An assistant does not send a travel request for approval. Its traveler sends it with Submit, on the page of the request.' },
         assistant_cancel: { message: 'An assistant does not cancel a trip. Its traveler does, with Cancel Trip, on the page of the request.' },
         assistant_close: { message: 'An assistant does not close a trip. Its traveler does, with Close Trip, on the page of the request.' },
@@ -59,6 +61,7 @@ const expenseRequestDecisionGuard: Hook = {
       reasons: {
         in_review: { message: 'Travel request {{name}} has already been submitted and is waiting for approval. Recall it to change it.' },
         not_asked: { message: 'Travel request {{name}} has been submitted, but its approval is not under way. Choose Back to Draft to change it, then submit it again.' },
+        owner: { message: 'Travel request {{name}} has been submitted, so it stays with its traveler. Only a draft is given to another person.' },
         under_way: { message: 'Travel request {{name}} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.' },
         moved: { message: 'Travel request {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
         paid: { message: 'Travel request {{name}} has an expense report that is already paid, so it can no longer be cancelled. To end the trip, use Close Trip.' },
@@ -177,7 +180,26 @@ const expenseRequestDecisionGuard: Hook = {
       ), { reason: 'reopen' });
     }
     const filedClosed = ctx.event === 'beforeInsert' && status === 'closed';
-    if (person && (status === 'approved' || status === 'rejected' || filedClosed) && status !== previous.status) {
+    const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
+    const me = String(ctx.user?.id ?? '');
+    const owners = [previous.owner_id, 'owner_id' in input || previous.id ? input.owner_id : me].map(idOf);
+    const decides = (status === 'approved' || status === 'rejected' || filedClosed) && status !== previous.status;
+    if (ctx.event === 'beforeUpdate' && person && previous.status !== 'draft' && 'owner_id' in input && owners[1] !== owners[0]) {
+      const title = String(previous.name ?? '');
+      throw Object.assign(refuse(
+        `Travel request ${title} has been submitted, so it stays with its traveler. Only a draft is given to another person.`,
+        'RECORD_LOCKED',
+        409,
+      ), { reason: 'owner', params: { name: title } });
+    }
+    if (person && admin && decides && owners.includes(me)) {
+      throw Object.assign(refuse(
+        'Nobody decides their own travel request, administrators included. Another administrator can make this change.',
+        'FORBIDDEN',
+        403,
+      ), { reason: 'own' });
+    }
+    if (person && decides) {
       if (!admin) {
         throw refuse(
           'A travel request is approved or rejected by its approver, under Approvals on the home page, once it is submitted.',
@@ -274,4 +296,34 @@ const expenseRequestDeleteGuard: Hook = {
   },
 };
 
-export default [expenseRequestDecisionGuard, expenseRequestDeleteGuard];
+/**
+ * A trip that is cancelled says so on each of its reports (#119), so whoever decides or pays
+ * one reads it, whether or not they may open the request. Nothing is refused: a ticket that is
+ * not refunded is still paid back. A Draft is told too, so its traveler reads it before sending
+ * it again.
+ *
+ * `expense_report_rules` says it on a report that is sent after the trip was cancelled. Both hold
+ * the request first, so of a sending and a cancelling of the same moment the second one sees the first.
+ *
+ * `runAs: 'system'`: the field is read-only to people, and the lock of a pending approval lets
+ * the system through. Keyed to this request's id.
+ */
+const expenseRequestCancelledSign: Hook = {
+  name: 'expense_request_cancelled_sign',
+  object: 'hr_expense_request',
+  events: ['afterUpdate'],
+  priority: 110,
+  runAs: 'system',
+  description: 'Say on every expense report of a travel request that the trip was cancelled.',
+  handler: async (ctx: HookContext) => {
+    const api = ctx.api as HookApi | undefined;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    if (!api || !previous.id || ctx.input?.status !== 'cancelled' || previous.status === 'cancelled') return;
+    const reports = await api.object('hr_expense_report').find({ where: { hr_expense_request: String(previous.id) }, fields: ['id'], top: 500 });
+    for (const { id } of reports) {
+      await api.object('hr_expense_report').update({ id: String(id), request_cancelled: true }, { where: { id: String(id) } });
+    }
+  },
+};
+
+export default [expenseRequestDecisionGuard, expenseRequestDeleteGuard, expenseRequestCancelledSign];

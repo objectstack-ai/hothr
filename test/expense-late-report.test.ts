@@ -337,7 +337,9 @@ describe('nothing else opens a closed trip', () => {
     expect([status, body.code]).toEqual([403, 'FORBIDDEN']);
     await call(traveler.token, 'POST', '/data/hr_expense_request/import', { format: 'json', rows: [values] });
     expect(await verify.rows('hr_expense_request', { name: 'Never asked' })).toHaveLength(0);
-    expect((await call(admin, 'POST', '/data/hr_expense_request', values)).status, 'an administrator brings in the trips of before').toBeLessThan(300);
+    expect((await call(admin, 'POST', '/data/hr_expense_request', values)).status, 'nobody decides their own').toBe(403);
+    const before = { ...values, owner_id: traveler.id };
+    expect((await call(admin, 'POST', '/data/hr_expense_request', before)).status, 'an administrator brings in the trips of before, of somebody else').toBeLessThan(300);
   });
 });
 

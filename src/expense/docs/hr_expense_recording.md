@@ -119,29 +119,50 @@ the view at the top of a list opens the other views.
 
 - Your **manager** decides, the manager on your user
   record. With no manager there, the **Finance Managers** decide instead.
-- **A total of 2,000 or more**: a **Finance Manager** decides too, after
+- **From the total that your company set**: a **Finance Manager** decides too, after
   the first approver, and the report counts only once they approve. With no
   Finance Manager, an administrator does.
 - **A Finance Manager is not asked twice about one report.** If a Finance Manager took the first
-  decision, one approval is enough, also for 2,000 or more: when you have no
+  decision, one approval is enough, whatever the total: when you have no
   manager, or when your manager is a Finance Manager. The same goes for an
   administrator's first decision when nobody but you is a Finance Manager. What counts is who
   decided, and the position they held then: once the first step was handed to
   somebody who is not a Finance Manager, a large report still goes to finance.
+- **Two approvals come from two people.** Whoever gave the first is not asked for
+  the second. With nobody else to ask, an administrator decides.
+
+**Nobody decides their own, administrators included.** An administrator can set the status of somebody
+else's report through the API, to repair one whose approval cannot run, but not of their own, nor of
+one that was filed for them. Once a report is sent, nobody gives it to another owner. A report is sent only with its owner's own expenses: whoever
+gives a draft to another person gives them its expenses too, and **Pay To** then names that person.
 
 **A one-person organization.** Nobody approves a report they submitted, an
 administrator included, so a report needs a second user who can approve it:
 your manager, a Finance Manager or an administrator. When your manager is
-neither of the other two, a total of **2,000** or more also needs one of them. Until
+neither of the other two, a report from the company's amount on also needs one of them. Until
 that person has been added, a submitted report waits in **Submitted** and
 nobody can decide it: **Recall** it on its page, and submit it again once they have been added.
+
+**The amount from which finance decides** stands on each report you sent, under **Finance Decides From**.
+A report with exactly this total goes to finance. It is the amount of the moment you sent the report: when the
+company changes it while the report waits, nothing changes for that report. Recalled and
+sent again, it takes the new one.
+
+An administrator sets it in the **HR** app, in **HR Settings**. Nobody else sees that entry.
+Until then it is 2,000, in whatever currency the company has.
+
+1. Open **HR Settings** and choose **New HR Setting**. Later, open the record that is there and choose **Edit**: there
+   is only one, and it cannot be deleted.
+2. Enter the amount in **Finance Decides From**. **0** sends every report to finance.
+3. Save. Every Finance Manager gets a notice with the old and the new amount.
 
 The approver is written into the report's **Approver**, and the report
 appears under **Approvals** on their home page; they can open each expense on
 it. For a report of a trip, the approval page says whether the trip is **Over the
 Trip Estimate**, this report included. When another report of the trip is sent,
 withdrawn or rejected in the meantime, the page marks the amount as **Changed** and shows the
-current one. A report that goes to the Finance Managers leaves **Approver** blank
+current one. It also says **Trip Cancelled** when that is so, marked **Changed** if that was after the
+report was sent: the report can still be approved. A report that goes to the Finance Managers leaves **Approver** blank
 and is under the Approvals of each of them.
 When an administrator reassigns that step from Approvals, or the approver
 hands it on, the person it goes to becomes the **Approver** of the report and
@@ -208,7 +229,8 @@ has been paid back, the accountant opens the report and chooses **Mark as Paid**
 is there too: right-click the report on a computer, tap the three dots beside it on a phone. The window shows whom to pay (**Pay To**), how much (**To Pay
 Back**) and the **Bank Account** of the employee record. **No rows to display** under Bank
 Account means that HotHR has no bank account for this person, or no employee record: the
-report can still be marked. **Paid On** starts as today; change it if the money went out on
+report can still be marked. **Trip Cancelled** is ticked when the traveler cancelled the trip;
+the report can be paid all the same, see *Travel requests*. **Paid On** starts as today; change it if the money went out on
 another day, and add the payment's reference if there is one. An accountant does this for
 their own report too, once somebody else has approved it.
 
@@ -216,6 +238,8 @@ their own report too, once somebody else has approved it.
 under the three dots at the top of the list first) and choose **Mark as Paid** in the bar.
 They all get one date and one reference; **Paid On** left empty is today. The next page says
 how many reports there are and lists the first five, then how many more; **Run** marks them, and the answer says the total.
+It does not say that a trip was cancelled: on a computer the list has the column **Trip Cancelled**,
+on a phone open the report.
 
 - The **Sum** under **To Pay Back** adds up every report in the list, not the ticked ones. To
   see the total of what you are about to mark before you mark it, filter the list down to those
@@ -293,7 +317,7 @@ answers about amounts, is in [Figures and Asking an AI](./hr_expense_figures.md)
   attach the receipt, reads the standards and writes what it found into the
   expense's **Review Notes**. It can draft a travel request too. You
   submit yourself: it ends by telling you which button to press and where, because HotHR refuses **Submit for Reimbursement**, **Submit for a
-  Trip** and the other sending buttons to an assistant connected over MCP.
+  Trip** and the other sending buttons to an assistant that you signed in through the browser.
 - **Expense Check**, for the approver and finance: it lists what in a report
   deserves a look (over a standard, a possible duplicate, a missing receipt, a
   trip over its estimate) and changes nothing. It offers a short text you may
@@ -301,3 +325,7 @@ answers about amounts, is in [Figures and Asking an AI](./hr_expense_figures.md)
   paid.
 
 **Mark as Paid** stays a person's: no assistant is offered it.
+
+**Before you give a key away:** an assistant that holds your API key acts with all of your rights and in your name,
+and can also submit expenses. Give a key only to a program that you trust with that. See
+[Figures and Asking an AI](./hr_expense_figures.md).

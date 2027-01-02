@@ -27,9 +27,18 @@ person who runs the server to correct it there and restart HotHR.
 ## Changing it later converts nothing
 
 Another currency changes the sign and not the number: €1,234.50 becomes 1,234.50 US dollars, also on expenses that were
-approved or paid long ago. So choose it once, before the first expense.
+approved or paid long ago. So choose it once, before the first expense. Once an exchange rate has been entered in
+**Setup**, the currency can no longer be changed at all.
 
-## Currencies with three decimals
+## Then the amount from which finance decides
+
+Until you set another amount, a Finance Manager decides too on an expense report of 2,000 or more, in whatever
+currency you chose. 2,000 yen and 2,000 euros are not the same, so set your own amount in the **HR** app, in **HR Settings**, under **Finance Decides From**.
+*Expenses — Recording and Reports* says more, under *Who approves it*.
+
+## Currencies with no decimals, or three
+
+In a currency without decimals, such as the yen, amounts are shown rounded.
 
 An amount in HotHR has at most two decimals. Currencies with three, such as the Kuwaiti dinar, are **not
 supported yet** as the company's currency: the form lets you type 10.125, and saving it is refused. A receipt in

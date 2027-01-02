@@ -13,8 +13,8 @@ type FlowNode = Flow['nodes'][number];
  * hotcrm#2559; it replaces the per-expense approval hotcrm#2556 shipped).
  * Submitting a report opens an approval request for the submitter's manager
  * (`sys_user.manager_id` of the report's owner), who decides under
- * Approvals on the home page. A report totalling EXPENSE_FINANCE_REVIEW_AMOUNT or more
- * then goes to a Finance Manager as well, unless one of them took the first step
+ * Approvals on the home page. A report totalling the company's amount or more
+ * (*The amount*) then goes to a Finance Manager as well, unless one of them took the first step
  * (*One decision per person*). Each expense on the report follows its status
  * (`../objects/expense_report.hook.ts`).
  *
@@ -46,6 +46,14 @@ type FlowNode = Flow['nodes'][number];
  * that position either, an administrator. The first to decide at each tier
  * decides.
  *
+ * ## The amount
+ *
+ * An administrator sets it (`../../base/objects/setting.object.ts`, #86). The
+ * report carries the one it was sent with, which its hook wrote, and that one is
+ * compared: a change while the report waits does not touch it. A report sent before
+ * there was a setting carries none, and EXPENSE_FINANCE_REVIEW_AMOUNT holds. No total
+ * counts as 0, so that with an amount of 0 every report goes to finance.
+ *
  * ## One decision per person
  *
  * The finance step is left out when it would ask for what the first step gave
@@ -58,6 +66,13 @@ type FlowNode = Flow['nodes'][number];
  *     come back to the administrators. The report's owner and the worker it is for do
  *     not count, being kept out of the step, nor does the decider. Somebody whose dates have
  *     passed does count: the platform still sends the step to them.
+ *
+ * **Nobody gives both approvals.** Whoever decided first is kept on the report
+ * (`first_approver`) and left out of the finance step, whatever they hold or
+ * held; with nobody else holding the position, an administrator decides.
+ * ⛔ Not by naming the people in an `expression` approver instead of the
+ * position: each is then replaced by their out-of-office delegate, who may be
+ * the one that decided first.
  *
  * An administrator is known by their permission sets, the ones the platform goes
  * by. ⛔ Not by a decider who differs from `approver`: a manager's out-of-office
@@ -111,6 +126,11 @@ const rejectEdges = (node: keyof typeof RECALLED, prefix: string): FlowEdge[] =>
   { id: `${prefix}_reject`, source: node, target: 'get_rejection', type: 'conditional', label: 'reject', condition: NOT_RECALLED[node] },
   { id: `${prefix}_recall`, source: node, target: 'back_to_draft', type: 'conditional', label: 'reject', condition: RECALLED[node] },
 ];
+
+/** The report's total against the amount it was sent with (*The amount*). */
+const FINANCE_DECIDES_TOO = `has(vars.reportRecord) && vars.reportRecord != null
+  && (has(vars.reportRecord.total_amount) && vars.reportRecord.total_amount != null ? vars.reportRecord.total_amount : 0)
+    >= (has(vars.reportRecord.finance_review_amount) && vars.reportRecord.finance_review_amount != null ? vars.reportRecord.finance_review_amount : ${EXPENSE_FINANCE_REVIEW_AMOUNT})`;
 
 const FOR_A_WORKER = P`has(record.filed_for) && record.filed_for != null && record.filed_for != ""`;
 const THEIR_OWN = P`!has(record.filed_for) || record.filed_for == null || record.filed_for == ""`;
@@ -186,7 +206,8 @@ const FINANCE_REVIEW: FlowNode = {
     approvers: [{ type: 'position', value: 'hr_finance_manager' }],
     excludeSubmitter: true,
     // The owner and the worker too, whoever sent it: nobody approves their own.
-    excludeUsersInFields: ['owner_id', 'filed_for_user'],
+    // Nor whoever decided first: two approvals come from two people.
+    excludeUsersInFields: ['owner_id', 'filed_for_user', 'first_approver'],
     onEmptyApprovers: 'admin_rescue',
     behavior: 'first_response',
     lockRecord: true,
@@ -220,7 +241,7 @@ const FINANCE_STILL_DECIDES = P`vars.deciderAsFinance == null && (vars.otherFina
 export const ExpenseReportApprovalFlow: Flow = {
   name: 'expense_report_approval',
   label: 'Expense Report Approval',
-  description: `When an expense report is submitted: the submitter's manager decides, or the manager of the worker it is filed for (the Finance Managers when there is none), and a report totalling ${EXPENSE_FINANCE_REVIEW_AMOUNT} or more then goes to a Finance Manager, unless a Finance Manager took the first decision already.`,
+  description: `When an expense report is submitted: the submitter's manager decides, or the manager of the worker it is filed for (the Finance Managers when there is none), and a report totalling the amount the company set or more then goes to a Finance Manager, unless a Finance Manager took the first decision already.`,
   type: 'record_change',
   status: 'active',
   // Elevated for the reasons `opportunity_approval` gives: the gate must
@@ -297,7 +318,7 @@ export const ExpenseReportApprovalFlow: Flow = {
       label: 'Get Report',
       config: { objectName: 'hr_expense_report', filter: { id: cel`record.id` }, outputVariable: 'reportRecord' },
     },
-    { id: 'check_amount', type: 'decision', label: `Total ${EXPENSE_FINANCE_REVIEW_AMOUNT} or More?` },
+    { id: 'check_amount', type: 'decision', label: 'Does Finance Decide Too?' },
     ...afterFirst.nodes,
     {
       id: 'get_first_decision',
@@ -347,6 +368,10 @@ export const ExpenseReportApprovalFlow: Flow = {
       },
     },
     { id: 'check_finance', type: 'decision', label: 'Has Finance Decided?' },
+    {
+      id: 'stamp_first_approver', type: 'update_record', label: 'Keep Who Decided First',
+      config: { objectName: 'hr_expense_report', filter: { id: cel`record.id` }, fields: { first_approver: DECIDER } },
+    },
     FINANCE_REVIEW,
     ...afterFinance.nodes,
     {
@@ -387,18 +412,8 @@ export const ExpenseReportApprovalFlow: Flow = {
     ...afterFirst.edges,
     // Re-read, not the trigger snapshot: the total the first approver saw is
     // the one locked since, and the two must partition every value.
-    {
-      id: 'e_large', source: 'check_amount', target: 'get_first_decision', type: 'conditional',
-      label: `${EXPENSE_FINANCE_REVIEW_AMOUNT} or more`,
-      condition: P`has(vars.reportRecord) && has(vars.reportRecord.total_amount) && vars.reportRecord.total_amount != null
-        && vars.reportRecord.total_amount >= ${EXPENSE_FINANCE_REVIEW_AMOUNT}`,
-    },
-    {
-      id: 'e_small', source: 'check_amount', target: 'mark_approved', type: 'conditional',
-      label: `Under ${EXPENSE_FINANCE_REVIEW_AMOUNT}`,
-      condition: P`!has(vars.reportRecord) || !has(vars.reportRecord.total_amount) || vars.reportRecord.total_amount == null
-        || vars.reportRecord.total_amount < ${EXPENSE_FINANCE_REVIEW_AMOUNT}`,
-    },
+    { id: 'e_large', source: 'check_amount', target: 'get_first_decision', type: 'conditional', label: 'Finance decides too', condition: { dialect: 'cel', source: FINANCE_DECIDES_TOO } },
+    { id: 'e_small', source: 'check_amount', target: 'mark_approved', type: 'conditional', label: 'One approval is enough', condition: { dialect: 'cel', source: `!(${FINANCE_DECIDES_TOO})` } },
     { id: 'e_decision', source: 'get_first_decision', target: 'check_decider', type: 'default' },
     { id: 'e_decider_known', source: 'check_decider', target: 'get_decider_as_finance', type: 'conditional', label: 'A person', condition: DECIDER_KNOWN },
     { id: 'e_decider_unknown', source: 'check_decider', target: 'finance_review', type: 'conditional', label: 'Nobody on record', condition: DECIDER_UNKNOWN },
@@ -406,7 +421,8 @@ export const ExpenseReportApprovalFlow: Flow = {
     { id: 'e_other_finance', source: 'get_other_finance', target: 'get_decider_as_admin', type: 'default' },
     { id: 'e_as_admin', source: 'get_decider_as_admin', target: 'check_finance', type: 'default' },
     { id: 'e_finance_decided', source: 'check_finance', target: 'mark_approved', type: 'conditional', label: 'Finance has decided', condition: FINANCE_HAS_DECIDED },
-    { id: 'e_finance_decides', source: 'check_finance', target: 'finance_review', type: 'conditional', label: 'Finance still decides', condition: FINANCE_STILL_DECIDES },
+    { id: 'e_finance_decides', source: 'check_finance', target: 'stamp_first_approver', type: 'conditional', label: 'Finance still decides', condition: FINANCE_STILL_DECIDES },
+    { id: 'e_first_stamped', source: 'stamp_first_approver', target: 'finance_review', type: 'default' },
     ...afterFinance.edges,
     ...rejectEdges('finance_review', 'e_finance'),
     { id: 'e_approved_end', source: 'mark_approved', target: 'end', type: 'default' },

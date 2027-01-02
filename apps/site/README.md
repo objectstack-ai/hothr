@@ -30,10 +30,14 @@ a link leads nowhere or a file no longer has the shape it reads.
 | Installing and running HotHR | `content/run/install.md`, `people.md`, `address.md`, `mail.md`, `backup.md`, `update.md`, `trouble.md` | `<page>.zh.md` beside it |
 | The first change; connecting another system | `content/make/first-change.md`, `api.md` | `first-change.zh.md`, `api.zh.md` |
 | The home page | `lib/home/en.tsx` | `lib/home/zh.tsx` |
+| The pictures of the home page | `docs/images/` | `docs/images/zh/`, the same names |
 
 - **Every page is there in both languages**, and whoever changes one changes both. A page without its Chinese one stops the build, and
   `scripts/check-chinese-pages.sh` fails in *Verify* when a pull request changes the English alone. When the Chinese needs no change, a commit message
   says why: `Chinese-Unchanged: src/expense/docs/hr_expense_recording.zh.md (a typo in the English)`.
+- **Whoever changes a section of the README that the site shows** compares its Chinese page with it. The page names the English it was compared with,
+  `english:` in its front matter, and the build stops when that is not the README as it stands, and says what to write there.
+- **The search** shows a page of *Make It Yours* after the other pages that have as many hits: `lib/manual-first.ts`. `pnpm check` looks at four words.
 - A new page of the manual, or a new module with its book, needs no change here. Its address follows its name: `hr_expense_travel_request.md` is
   `/docs/expense/travel-request`. Whoever renames a page adds a line for each language to `public/_redirects`.
 - Pages for whoever runs the server go to `content/run/`, those for whoever changes HotHR to `content/make/`. `areas` in `scripts/collect.mjs` says where
@@ -65,7 +69,7 @@ and uploads it. It runs only when somebody starts it.
 1. **Look at what goes live.** These commands work in every directory of the repository:
 
    ```bash
-   shows=(:/apps/site :/README.md :/docs/ROADMAP.md :/package.json ':/src/*/docs' ':/src/*/books' ':/src/*/translations/zh-CN.ts')
+   shows=(:/apps/site :/README.md :/docs/ROADMAP.md :/docs/images :/package.json ':/src/*/docs' ':/src/*/books' ':/src/*/translations/zh-CN.ts')
    repo=repos/objectstack-ai/hothr
    git fetch origin main && looked=$(git rev-parse origin/main)
    live=$(gh api "$repo/actions/workflows/publish-website.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha')

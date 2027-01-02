@@ -7,6 +7,9 @@ import { EXPENSE_REPORT_STATUS_OPTIONS } from './_expense-picklists';
 /** A report that cites no travel request shows none of the trip's fields (hotcrm#2580). */
 const CITES_A_REQUEST = P`has(record.hr_expense_request) && record.hr_expense_request != null && record.hr_expense_request != ""`;
 
+/** Only a report whose trip was cancelled says so (#119). */
+const TRIP_WAS_CANCELLED = P`has(record.request_cancelled) && record.request_cancelled == true`;
+
 /** Only a report that was rejected with a comment shows the reason. */
 const REJECTED_FOR_A_REASON = P`has(record.rejection_reason) && record.rejection_reason != null && record.rejection_reason != ""`;
 
@@ -22,7 +25,7 @@ const REJECTED_FOR_A_REASON = P`has(record.rejection_reason) && record.rejection
  *
  * Every report goes to the submitter's manager, or to the manager of the worker
  * it is filed for (`../flows/expense-report-approval.flow.ts`), and from
- * EXPENSE_FINANCE_REVIEW_AMOUNT (on the report's total) to a Finance
+ * the amount that the company set (on the report's total) to a Finance
  * Manager as well, unless one of them decided already. The project path left with Project Delivery
  * (hotcrm#3214).
  *
@@ -158,6 +161,18 @@ export const ExpenseReport = ObjectSchema.create({
       allowCreate: false,
     }),
 
+    // A sign, never a block (#119): a cancelled trip can have cost money, and whoever decides
+    // or pays the report reads that it was called off. A stored copy, as the amounts below are:
+    // written with the submission (`expense_report_rules`) and when the trip is cancelled
+    // (`expense_request_cancelled_sign`). Empty on every other report.
+    request_cancelled: Field.boolean({
+      label: 'Trip Cancelled',
+      group: 'trip',
+      readonly: true,
+      visibleWhen: TRIP_WAS_CANCELLED,
+      description: 'Whether the traveler cancelled the trip. None of its reports was paid when it was cancelled.',
+    }),
+
     // The request read from the report, for its approver (hotcrm#2580):
     // what was estimated, and what its reports in review, approved or paid
     // add up to, this one included once submitted. Stored copies, written with
@@ -271,6 +286,15 @@ export const ExpenseReport = ObjectSchema.create({
       readonly: true,
     }),
 
+    // Who gave the first of two approvals, written by the approval. The second
+    // step leaves this person out (`../flows/expense-report-approval.flow.ts`).
+    first_approver: Field.lookup('sys_user', {
+      label: 'First Approver',
+      group: 'basic',
+      readonly: true,
+      hidden: true,
+    }),
+
     // The comment of the person who rejected it, written by the approval and
     // emptied when the report is sent again. Its history keeps the old words.
     rejection_reason: Field.textarea({
@@ -279,6 +303,15 @@ export const ExpenseReport = ObjectSchema.create({
       readonly: true,
       visibleWhen: REJECTED_FOR_A_REASON,
       description: 'What the person who rejected it wrote.',
+    }),
+
+    // The company's amount at the moment the report was sent, written by the hook; the
+    // approval compares with this one, so a change does not touch a report that waits (#86).
+    finance_review_amount: Field.currency({
+      label: 'Finance Decides From',
+      group: 'basic',
+      readonly: true,
+      description: 'With this total or more, a Finance Manager decides too. Taken from the company\'s setting when the report was submitted.',
     }),
 
     submitted_date: Field.datetime({ label: 'Submitted On', group: 'basic', readonly: true }),
