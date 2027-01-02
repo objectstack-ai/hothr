@@ -1,5 +1,83 @@
 # hothr
 
+## 0.2.0
+
+HotHR now knows **leave**. People ask for days off, their manager decides, and both see what remains and who is away. The expenses, trips and employee records of 0.1.0 work as before.
+
+**This is a preview version.** HotHR is still being developed. Try it, but do not run your business on it yet: nobody promises that your data survives an update.
+
+### What is new
+
+- **Asking for leave.** Everybody with an account and an employee record asks under **Leave Requests**. HotHR counts the days without weekends and holidays, and refuses what does not fit, with the reason: too few days left, or leave that overlaps.
+- **Deciding.** The manager decides on the home page. Without a manager, HR does. Nobody decides their own leave, an administrator included.
+- **Who is away.** Managers have a calendar of the people who report to them, and HR has one of everybody.
+- **Balances.** HR grants the days of a leave year to everybody at once, and enters what is carried over from the year before. A leave year can begin on any day.
+- **Workers without an account.** HR enters their leave, and their manager decides.
+- **Medical notes** are read by the employee, HR and administrators, and not by the manager or finance. The manager does see the type of leave.
+- **Two figures for an AI assistant**, the days approved and the days remaining. Leave is open only to an assistant that holds your API key, and the key has all of your rights. One that you signed in through the browser reads no leave ([objectstack#48389](https://github.com/objectstack-ai/objectstack/issues/48389)).
+- **A manual for leave**, in English and Chinese.
+
+### After the update
+
+[Update](https://github.com/objectstack-ai/hothr/blob/main/apps/site/content/run/update.md) as always, with a backup first. Your expenses, trips, approvals and employee records need nothing. Leave appears in the menu of everybody, and can be used once this is done:
+
+1. **An administrator creates the [working calendar](https://github.com/objectstack-ai/hothr/blob/main/src/leave/docs/hr_leave_calendar.md)**, in **Setup**: mark it as the default, and enter the holidays. HotHR brings none of any country. Without the calendar, no leave in working days can be sent.
+2. **Look at the time zone** under **Setup** → **Company Settings** → **Language & Region**. It decides when a leave begins: from then on, only HR or an administrator cancels it.
+3. **Everybody who asks for leave needs an employee record** with their account on it, and days are granted only to people who have a record. If you have used only the expenses so far, give somebody the position **HR**; they [create the records](https://github.com/objectstack-ai/hothr/blob/main/src/docs/hr_employee_keeping.md), also from Excel.
+4. **HR looks through the [leave types](https://github.com/objectstack-ai/hothr/blob/main/src/leave/docs/hr_leave_for_hr.md)**. Three examples are there: Annual Leave, Sick Leave and Personal Leave. Change them, or untick **Active**. Whether a type takes from a balance and how it is counted can't be changed once somebody sent a request of it.
+5. **HR grants the days** with **Grant for a Year** under **Leave Balances**, then enters what is carried over. Days that were taken this year before the update have to be subtracted, or entered as leave. Nobody in HR writes their own balance: with only one HR person, an administrator enters theirs.
+6. **Check that everybody has the right manager.** From now on the manager also reads the leave of these people.
+
+### Known limits
+
+- **One calendar for everybody.** People with other holidays, in another country for example, are counted by the same calendar. Part-time weeks are not known either.
+- **Nothing is carried over by itself**, and carried days don't expire by themselves. HotHR knows no law of any country: how many days somebody is entitled to is for you to enter.
+- **Grant for a Year** took about 20 seconds for 311 people. If it is cut off in a larger company, run it again: whoever has days keeps them.
+- **Receipts are not locked.** Whoever attached one can delete or replace it, also after the approval. Finance should keep a copy outside HotHR ([objectstack#47668](https://github.com/objectstack-ai/objectstack/issues/47668)).
+- **The ObjectStack cloud does not work yet.** Use a server of your own ([objectstack#48423](https://github.com/objectstack-ai/objectstack/issues/48423)).
+- **Installed as a package into an ObjectStack server that runs already**, HotHR doesn't start the services it needs. Unless that server has them, nobody is asked to approve. [Installed on its own](https://github.com/objectstack-ai/hothr/blob/main/apps/site/content/run/install.md), HotHR has them all.
+- **One currency, with at most two decimals.** An employee converts a foreign receipt by hand. Currencies with three decimals, such as the Kuwaiti dinar, are not supported. In yen, which has none, 10.50 is accepted all the same ([objectstack#48129](https://github.com/objectstack-ai/objectstack/issues/48129)).
+- **Several payments at once.** The window shows how many reports there are, and not their total ([#105](https://github.com/objectstack-ai/hothr/issues/105)).
+- **The Japanese and Spanish screens** are complete, and were not part of the acceptance.
+- **Checklists for joining and leaving** come [later](https://github.com/objectstack-ai/hothr/blob/main/docs/ROADMAP.md). Payroll, social insurance, income tax, attendance devices, recruiting and performance reviews are left out on purpose.
+
+### Every single change
+
+What stands above holds where a later change altered an earlier one.
+
+### Minor Changes
+
+- 4bb8209: Leave has figures and a manual.
+  
+  - **Two new figures** for an assistant that holds the person's API key, and for dashboards: **Leave Days Approved**, by type and by month, and **Leave Days Remaining**, by type and leave year. Everybody gets the numbers of the leave and balances that they may read: an employee their own, HR and administrators those of the whole company. An assistant that was signed in through the browser does not read leave. A manager gets the approved days of their people and their own together, and the remaining days only of themselves.
+  - **The HotHR Leave Manual**, in English and Chinese, under **Documentation**. It begins with the working calendar, which an administrator has to create before the first leave is sent. Then it explains asking, deciding and who is away, the work of HR such as granting a year and importing balances, and who reads what of a leave, medical notes included.
+- 4bb8209: People ask for leave, their manager decides, and both see who is away. **Leave Requests** is in the group **Leave** of the menu.
+  
+  - **An employee** chooses a type and the days, saves, reads how many days it takes, and chooses **Submit**. Weekends and holidays are not counted. What does not fit is refused with the reason: too few days left, an overlap with another leave, days outside the employment, or two leave years in one request.
+  - **The manager** approves or rejects on the home page, and reads what was written when a request was rejected. Without a manager, or with one whose account is switched off, HR decides. Nobody decides their own leave or what they sent for somebody else. Under **My Team Calendar** managers see who of their direct reports is away.
+  - **HR** enters leave for anybody, also for workers without an account, and sees all leave in **Calendar**. **End Early** gives the days back when somebody returns sooner, and counts an approved leave again after a holiday was entered. Once a leave has started, only HR or an administrator cancels it, and nobody in HR their own.
+  - **Notices**: the manager is told when an approved leave is cancelled or ended early, and so is the employee when somebody else did it. Somebody with direct reports is asked to name a substitute when their leave is approved.
+  - **An assistant** that holds somebody's API key can prepare a request, and can also send and cancel it in that person's name. One that was signed in through the browser reads no leave and prepares no request.
+  - **Medical notes and other papers** are open to the employee, HR and administrators, ⛔ not to the manager or finance.
+  
+  **Before you start**, an administrator creates the working calendar of the company under Setup, marks it as the default and enters the holidays and make-up workdays of the year. Without it no leave in working days can be sent.
+  
+  **Two checks run by themselves.** When the server stops while a request is sent, the request goes back to Draft after five minutes, and whoever sent it gets a notice. Each night the app corrects who may read a leave after a manager or an account changed.
+- 4bb8209: HR keeps the kinds of leave and grants the days of a year. The menu has a new group, **Leave**.
+  
+  - **Leave Types**, for HR: whether a type takes from a balance, and whether it counts working days or calendar days. Three examples are there from the start: Annual Leave, Sick Leave and Personal Leave. Change or delete them as your company needs. Both settings are fixed once somebody sent a request of the type.
+  - **Grant for a Year**, on **Leave Balances**: choose the type, the first day of the leave year, the number of days and the employment types. Everybody active who has no days yet gets them, and a message says how many did, had some already or were left out. Run it again when somebody joins. A leave year can begin on any day, such as 1 April.
+  - **Carried Over**: days from the leave year before, entered or imported by HR. It cannot be more than what remains there, and the days are taken off there.
+  - **Nobody writes their own balance**, HR included: another HR person or an administrator does. If somebody entered a balance and later gets the account of that employee, the other HR people and the administrators get a notice.
+  - **Who reads what**: everybody their own balances, HR and administrators all of them. Managers do not see the balances of their people, and finance sees only their own. HR can export the balances.
+  
+  **If you have only one HR person**, an administrator enters that person's days.
+
+### Patch Changes
+
+- 4bb8209: An AI assistant that reads **Leave Days Approved** is now told not to add up different types of leave, because some count working days and others calendar days. The figure does not change.
+- a5d69a1: Above **My Leave**, **My Balances** and **My Balances, All Years**, the filter now names the person, and no longer shows an id. The exported list of balances has a further column, **Owner**: the user account of the employee. In an import it changes nothing.
+
 ## 0.1.0
 
 HotHR is HR software for small and mid-size companies. This first version is about the money that people spend for work, and about one record for everybody who works for you. It runs on your own server with PostgreSQL, on ObjectStack 19.1.0, and needs no CRM, no ERP and no other app.

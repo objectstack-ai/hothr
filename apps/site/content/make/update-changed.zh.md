@@ -3,7 +3,7 @@ title: 改过之后怎么升级
 description: 取得 HotHR 的新版本，又保留自己的改动：先在自己的电脑上试，再更新服务器。
 ---
 
-你改过 HotHR，比如照着[第一处改动](/zh-Hans/docs/make/first-change)做过，现在想更新到最新的版本 0.1.0，又不丢掉自己的改动。两边的代码由 Git 合并。合并之后你的规则是否仍然有效，要先在自己的电脑上查清楚，再动服务器。
+你改过 HotHR，比如照着[第一处改动](/zh-Hans/docs/make/first-change)做过，现在想更新到最新的版本 0.2.0，又不丢掉自己的改动。两边的代码由 Git 合并。合并之后你的规则是否仍然有效，要先在自己的电脑上查清楚，再动服务器。
 
 ## 1. 把改动放在自己的分支上
 
@@ -57,7 +57,7 @@ pnpm verify > ../before.txt 2>&1
 
 ```bash
 git fetch --tags origin
-git merge v0.1.0
+git merge v0.2.0
 ```
 
 最后显示 *Automatic merge failed* 吗？说明你和这次更新改了同一个地方，常见的情况是两边都在那里加了内容。打开它列出的每个文件，两边的内容都留下，删掉带 `<<<<<<<`、`=======` 和 `>>>>>>>` 的行，再看看两段之间是不是少了一个结尾的 `},`。`git merge --abort` 可以回到合并之前。
@@ -93,7 +93,7 @@ git diff ORIG_HEAD HEAD -- CHANGELOG.md
 **HotHR 已经有了对应的设置，就撤回自己的改动，改用设置。** 第一条命令列出你自己的提交，第二条撤回其中一个：
 
 ```bash
-git log --oneline --no-merges v0.1.0..company
+git log --oneline --no-merges v0.2.0..company
 git revert --no-edit 1a2b3c4   # 要撤回的那一个
 ```
 

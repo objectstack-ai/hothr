@@ -50,11 +50,11 @@ export const expenseStack: ObjectStackDefinition = defineStack({
     name: 'HotHR Expenses',
     namespace: 'hr',
     // The artifact's version (ADR-0130 D6), as the range below.
-    version: '0.1.0',
+    version: '0.2.0',
     type: 'module',
     description: "HotHR expense module — expenses with their receipts, travel requests, the reports that send expenses to be approved, their payment back, and the company's expense standards.",
     engines: { protocol: '^19.0.0' },
-    dependencies: { 'app.objectstack.hothr': '^0.1.0' },
+    dependencies: { 'app.objectstack.hothr': '^0.2.0' },
     navigationContributions: expenseNavigation,
   },
   requires: ['automation', 'triggers', 'approvals', 'sharing'],

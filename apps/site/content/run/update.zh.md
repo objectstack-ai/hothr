@@ -3,7 +3,7 @@ title: 更新
 description: 先做备份，再把 HotHR 更新到新版本。
 ---
 
-⚠️ HotHR 目前是预览版，没有人保证更新后你的数据还在。本页说明怎样从更早的版本，或者从第一个版本发布之前的状态，更新到 0.1.0，也就是本页所描述的版本。
+⚠️ HotHR 目前是预览版，没有人保证更新后你的数据还在。本页说明怎样从更早的版本，或者从第一个版本发布之前的状态，更新到 0.2.0，也就是本页所描述的版本。
 
 ⚠️ **你改过 HotHR 的代码吗？** 请先看[改过之后怎么升级](/zh-Hans/docs/make/update-changed)。下面的命令取得的是不带你的改动的版本，或者会中途停下。
 
@@ -36,7 +36,7 @@ description: 先做备份，再把 HotHR 更新到新版本。
 
    ```bash
    cd app
-   git checkout v0.1.0
+   git checkout v0.2.0
    pnpm install --frozen-lockfile
    pnpm build
    ```
@@ -61,5 +61,7 @@ description: 先做备份，再把 HotHR 更新到新版本。
    ```
 
 6. 大约十几秒后登录，看一张报销单，再打开其中一笔费用的票据。
+
+**0.2.0 新增了休假。** 更新后菜单里就有，但要等管理员建好[工作日历](/zh-Hans/docs/leave/calendar)、人事[发放天数](/zh-Hans/docs/leave/for-hr)之后才能使用。申请休假的人必须有员工档案。全部步骤见[版本说明](https://github.com/objectstack-ai/hothr/blob/main/CHANGELOG.md)（英文）。
 
 如果新版本不能用，请用备份退回原来的版本：见[在同一台机器上退回](/zh-Hans/docs/run/backup#在同一台机器上退回)。⛔ 不要在新版本已经改过的数据库上直接启动旧版本。

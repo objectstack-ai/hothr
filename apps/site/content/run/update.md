@@ -4,7 +4,7 @@ description: Move HotHR to a newer version, with a backup first.
 ---
 
 ⚠️ HotHR is a preview version, and nobody promises that your data survives an update. This page leads from any older version, or a state from before the
-first one, to 0.1.0, the version that this page describes.
+first one, to 0.2.0, the version that this page describes.
 
 ⚠️ **Did you change HotHR yourself**, in its code? Then first read [Update a HotHR That You Changed](/docs/make/update-changed). The commands below bring our version without your
 changes, or stop.
@@ -38,7 +38,7 @@ Do it when nobody works in HotHR: it is away for some minutes.
 
    ```bash
    cd app
-   git checkout v0.1.0
+   git checkout v0.2.0
    pnpm install --frozen-lockfile
    pnpm build
    ```
@@ -64,6 +64,9 @@ Do it when nobody works in HotHR: it is away for some minutes.
    ```
 
 6. After about a quarter of a minute, sign in, and look at an expense report and at the receipt of one of its expenses.
+
+**New in 0.2.0 is leave.** It is in the menu at once, and can be used after an administrator has created the [working calendar](/docs/leave/calendar) and HR has [granted the days](/docs/leave/for-hr). Whoever
+asks for leave needs an employee record. The [notes](https://github.com/objectstack-ai/hothr/blob/main/CHANGELOG.md) have all the steps.
 
 If the new version does not work, go back to the old one with the backup: see [Go Back on the Same Machine](/docs/run/backup#go-back-on-the-same-machine).
 ⛔ Not by starting the old version on the database that the new one has changed.
