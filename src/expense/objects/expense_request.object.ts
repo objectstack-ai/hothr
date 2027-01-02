@@ -207,6 +207,10 @@ export const ExpenseRequest = ObjectSchema.create({
       options: EXPENSE_REQUEST_STATUS_OPTIONS.map((o) => (o.value === 'draft' ? { ...o, default: true } : o)),
     }),
 
+    // Written with the status by `expense_report_request_totals`: only a trip that a payment
+    // closed is set back to Approved when that payment was marked by mistake (#59).
+    closed_by_payment: Field.boolean({ label: 'Closed by a Payment', group: 'review', hidden: true, readonly: true, defaultValue: false }),
+
     // Stamped by the approval when the request is submitted: the traveler's
     // manager (`../flows/expense-request-approval.flow.ts`).
     approver: Field.lookup('sys_user', {
@@ -258,8 +262,8 @@ export const ExpenseRequest = ObjectSchema.create({
         approved: ['cancelled', 'closed'],
         rejected: ['draft'],
         cancelled: [],
-        // A late report opens the trip again. Submit for a Trip alone makes this move:
-        // `expense_request_decision_guard` refuses it to every person (#56).
+        // A late report opens the trip again (#56), and so does Undo Mark as Paid (#59):
+        // `expense_request_decision_guard` refuses this move to every person.
         closed: ['approved'],
       },
     },

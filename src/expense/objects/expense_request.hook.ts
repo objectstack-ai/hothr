@@ -16,8 +16,9 @@ import type { HookApi } from '../../base/objects/_hook-api';
  * (`../actions/expense-request.actions.ts`); the state machine on the object
  * allows them from Approved only.
  *
- * **Closed goes back to Approved with a late report, and in no other way** (#56).
- * Submit for a Trip makes that move as the system; a person is refused,
+ * **Closed goes back to Approved with a late report (#56), or when the payment that
+ * closed it was marked by mistake (#59), and in no other way.** Submit for a Trip and
+ * Undo Mark as Paid make that move as the system; a person is refused,
  * administrators included, who set the other decisions to repair. Nor does a person
  * who is no administrator file a request that is already Closed: a late report
  * would then make it Approved without an approval.
@@ -40,7 +41,7 @@ const expenseRequestDecisionGuard: Hook = {
       message: 'A travel request is approved or rejected by its approver, under Approvals on the home page, once it is submitted.', status: 403,
       reasons: {
         submit: { message: 'A travel request is submitted by its traveler, and by nobody for them.' },
-        reopen: { message: 'A closed travel request goes back to Approved when its traveler submits a late expense for it with Submit for a Trip, and in no other way.' },
+        reopen: { message: 'A closed travel request goes back to Approved when its traveler submits a late expense for it with Submit for a Trip, or when an administrator undoes the payment that closed it, and in no other way.' },
       },
     },
     RECORD_LOCKED: {
@@ -51,7 +52,7 @@ const expenseRequestDecisionGuard: Hook = {
       },
     },
   },
-  description: 'Leave the decision on a travel request to its approval: a person cannot set Approved or Rejected by hand. Only the traveler submits, a draft has no approver, and only a late report sets a closed request back to Approved.',
+  description: 'Leave the decision on a travel request to its approval: a person cannot set Approved or Rejected by hand. Only the traveler submits, a draft has no approver, and only a late report, or a payment taken back, sets a closed request back to Approved.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope (hotcrm#1075), repeated in every handler that refuses: a
     // lowered body has no module scope and `extractHookBody` THROWS on an import.
@@ -112,7 +113,7 @@ const expenseRequestDecisionGuard: Hook = {
     }
     if (person && previous.status === 'closed' && status === 'approved') {
       throw Object.assign(refuse(
-        'A closed travel request goes back to Approved when its traveler submits a late expense for it with Submit for a Trip, and in no other way.',
+        'A closed travel request goes back to Approved when its traveler submits a late expense for it with Submit for a Trip, or when an administrator undoes the payment that closed it, and in no other way.',
         'FORBIDDEN',
         403,
       ), { reason: 'reopen' });

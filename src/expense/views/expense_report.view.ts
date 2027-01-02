@@ -6,6 +6,19 @@ import { defineView } from '@objectstack/spec/ui';
 const EXPORT = { formats: ['xlsx' as const, 'csv' as const] };
 
 /**
+ * The selection bar of Reports to Pay: one Mark as Paid for the whole selection (#59). No Delete,
+ * as an approved report stays on record.
+ */
+const TO_PAY_BAR = [
+  {
+    name: 'mark_expense_reports_paid',
+    operation: 'custom',
+    execution: 'aggregate',
+    confirmText: 'Mark {{count}} expense reports as paid, all with one date and one reference? If one of them cannot be marked, none is.',
+  },
+] as const;
+
+/**
  * Expense report views (hotcrm#2559).
  *
  *   • All Expense Reports — every report the reader may see, newest first.
@@ -85,7 +98,15 @@ export const ExpenseReportViews = defineView({
       data: { provider: 'object', object: 'hr_expense_report' },
       exportOptions: EXPORT,
       userActions: { editInline: true },
-      columns: ['report_number', 'name', 'owner_id', 'reimbursable_amount', 'total_amount', 'approved_date'],
+      columns: [
+        { field: 'report_number' },
+        { field: 'name' },
+        { field: 'owner_id' },
+        { field: 'reimbursable_amount', summary: 'sum' },
+        { field: 'total_amount' },
+        { field: 'approved_date' },
+      ],
+      bulkActionDefs: [...TO_PAY_BAR],
       filter: [
         { field: 'status', operator: 'equals', value: 'approved' },
       ],

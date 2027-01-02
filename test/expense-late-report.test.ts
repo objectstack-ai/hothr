@@ -21,7 +21,7 @@ let k = 0;
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
-const REOPEN = 'A closed travel request goes back to Approved when its traveler submits a late expense for it with Submit for a Trip, and in no other way.';
+const REOPEN = 'A closed travel request goes back to Approved when its traveler submits a late expense for it with Submit for a Trip, or when an administrator undoes the payment that closed it, and in no other way.';
 const dayAt = (instant: number): string => new Date(instant).toISOString().slice(0, 10);
 const inDays = (days: number): string => dayAt(Date.now() + days * DAY);
 

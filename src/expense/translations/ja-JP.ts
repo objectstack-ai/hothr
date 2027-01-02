@@ -65,6 +65,7 @@ export const jaJP: TranslationData = {
           reasons: {
             decide: { message: '経費精算書は提出後、承認者がホームの「承認」から承認または却下します。' },
             pay: { message: '経費精算書は承認後、経費担当が「支払済みにする」で支払済みにします。' },
+            undo: { message: '支払済みの経費精算書が承認済みに戻るのは、管理者が「支払済みを取り消す」を選んだときだけです。' },
             submit: { message: '経費精算書を提出できるのは支出した本人だけです。代わりに提出することはできません。' },
           },
         },
@@ -94,7 +95,7 @@ export const jaJP: TranslationData = {
           message: '出張申請は提出後、承認者がホームの「承認」から承認または却下します。',
           reasons: {
             submit: { message: '出張申請を提出できるのは出張者本人だけです。代わりに提出することはできません。' },
-            reopen: { message: '完了した出張申請が承認済みに戻るのは、出張者が「出張申請に紐づけて精算」で後から届いた経費を申請したときだけです。' },
+            reopen: { message: '完了した出張申請が承認済みに戻るのは、出張者が「出張申請に紐づけて精算」で後から届いた経費を申請したとき、または完了の原因となった支払いを管理者が取り消したときだけです。' },
           },
         },
         RECORD_LOCKED: {
@@ -257,6 +258,7 @@ export const jaJP: TranslationData = {
         request_over_estimate: { label: '出張の見積超過' },
         payment_date: { label: '支払日' },
         payment_reference: { label: '支払参照番号' },
+        pay_today: { label: '今日' },
       },
       _views: {
         all_expense_reports: { label: 'すべての経費精算書' },
@@ -274,7 +276,12 @@ export const jaJP: TranslationData = {
             message: 'ホームの「承認」にだけ表示される承認もあります。そちらもご確認ください。',
           },
         },
-        expense_reports_to_pay: { label: '支払待ちの精算書' },
+        expense_reports_to_pay: {
+          label: '支払待ちの精算書',
+          bulkActions: {
+            mark_expense_reports_paid: { confirmText: '{{count}} 件の経費精算書を、同じ日付と同じ参照番号で支払済みにしますか？1 件でも支払済みにできない場合は、どれも支払済みになりません。' },
+          },
+        },
       },
       _sections: {
         basic: { label: '経費精算書' },
@@ -290,7 +297,14 @@ export const jaJP: TranslationData = {
         mark_expense_report_paid: {
           label: '支払済みにする',
           successMessage: '経費精算書 {{ record.name }} を支払済みにしました。',
+          description: '誰に、いくら、どの銀行口座へ払い戻すかを確認してください。銀行口座が表示されない場合、この人の口座は登録されていません。',
+          submitText: '支払済みにする',
+          preflight: {
+            fields: { '': '銀行口座' },
+            columns: { '': { account_holder: '口座名義', bank_name: '銀行名・支店名', account_number: '口座番号' } },
+          },
           params: {
+            payee: { label: '支払先' },
             payment_date: { label: '支払日' },
             payment_reference: { label: '支払参照番号' },
           },
@@ -304,6 +318,43 @@ export const jaJP: TranslationData = {
             },
             RECORD_NOT_FOUND: { message: 'この経費精算書はすでに存在しません。' },
             CONFLICT: { message: '支払済みにできるのは承認済みの経費精算書のみです。経費精算書 {{name}} は承認済みではありません。' },
+          },
+        },
+        mark_expense_reports_paid: {
+          label: '支払済みにする',
+          successMessage: '支払済みにした精算書：{{ result.count }} 件。払戻額の合計：{{ result.total | number:2 }}。',
+          params: {
+            payment_date: { label: '支払日', helpText: '空欄にすると今日になります。' },
+            payment_reference: { label: '支払参照番号' },
+          },
+          refusals: {
+            FORBIDDEN: { message: '経費精算書を支払済みにできるのは経費担当のみで、承認後に行います。' },
+            VALIDATION_FAILED: {
+              message: 'どの精算書も支払済みになっていません。',
+              reasons: {
+                nothing_selected: { message: '支払済みにする経費精算書を選択してください。' },
+                future_date: { message: '支払日に未来の日付は指定できません。実際に支払った日を入力してください。' },
+              },
+            },
+            CONFLICT: {
+              message: 'どの精算書も支払済みになっていません。',
+              reasons: {
+                already_paid: { message: '経費精算書 {{number}}（{{name}}）はすでに支払済みです。' },
+                not_approved: { message: '経費精算書 {{number}}（{{name}}）は承認済みではありません。' },
+                gone: { message: '選択した精算書のうち {{count}} 件はすでに存在しません。' },
+              },
+            },
+          },
+        },
+        undo_expense_report_paid: {
+          label: '支払済みを取り消す',
+          confirmText: 'この経費精算書を承認済みに戻しますか？支払日と支払参照番号は空になり、履歴に残ります。従業員に通知が届きます。支払いにより完了した出張申請は承認済みに戻ります。',
+          successMessage: '経費精算書 {{ record.name }} は承認済みに戻りました。',
+          refusals: {
+            FORBIDDEN: { message: '支払済みを取り消せるのは管理者のみです。' },
+            VALIDATION_FAILED: { message: '支払済みを取り消すには、経費精算書を開いてください。' },
+            RECORD_NOT_FOUND: { message: 'この経費精算書はすでに存在しません。' },
+            CONFLICT: { message: '経費精算書 {{name}} は支払済みではないため、取り消すものはありません。' },
           },
         },
       },
@@ -350,6 +401,7 @@ export const jaJP: TranslationData = {
         },
         approver: { label: '承認者' },
         rejection_reason: { label: '却下の理由', help: '却下した人が書いた理由です。' },
+        closed_by_payment: { label: '支払いにより完了' },
         review_notes: { label: '確認メモ', help: 'アシスタントやルールが見つけた点。承認者向け。' },
       },
       _views: {
