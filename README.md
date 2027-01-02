@@ -28,7 +28,7 @@ no CRM or ERP needed.
 | Expense Accountant | read every report and request, mark reports paid, their own too, keep the standards |
 | HR | keep the employee records, private details and bank accounts, and read all of them |
 
-Every other member can record and submit their own, but not delete them or attach a receipt.
+Every other member can record and submit their own and attach receipts, but not delete an expense.
 
 ## Not here yet
 

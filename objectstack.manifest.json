@@ -9,6 +9,7 @@
     "hr",
     "finance"
   ],
+  "maturity": "beta",
   "license": "AGPL-3.0-only",
   "iconUrl": "https://raw.githubusercontent.com/objectstack-ai/hothr/main/assets/icon.svg",
   "homepageUrl": "https://hothr.ai",
