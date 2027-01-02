@@ -1,20 +1,19 @@
 ---
 title: Update a HotHR That You Changed
-description: Take in the newest state and keep your own changes, tried on your computer first and then on the server.
+description: Take in a newer version and keep your own changes, tried on your computer first and then on the server.
 ---
 
-You changed HotHR, for example with [Your First Change](/docs/make/first-change), and want its newest state without losing that. Git puts the two together. Whether your
+You changed HotHR, for example with [Your First Change](/docs/make/first-change), and want its newest version, 0.1.0, without losing that. Git puts the two together. Whether your
 rules still hold afterwards, you find out on your own computer, before the server.
 
 ## 1. Keep your changes on a branch of your own
 
-One branch, here `company`, holds all your changes, each as a commit of its own, and `main` stays as it comes from us. Commit what is not committed yet. Then, in the directory
+One branch, here `company`, holds all your changes, each as a commit of its own. Commit what is not committed yet. Then, in the directory
 `hothr` on your computer:
 
 ```bash
-git switch -c company main
-git merge cost-center            # each branch that has a change of yours
-git branch -f main origin/main   # commits of yours on main are on company now
+git switch -c company     # begins with what you have now
+git merge cost-center     # each other branch that has a change of yours
 ```
 
 Put the branch in a repository of your own: an empty one that your computer and the server can both read. `own` is its name here:
@@ -25,7 +24,7 @@ git push -u own company
 ```
 
 **Did you change HotHR on the server itself?** Then begin there, as the user `hothr` in `/opt/hothr/app`: `git switch -c company`, commit,
-`git branch -f main origin/main`, and the two commands with `own`. On your computer, add the same `own`, then `git fetch own` and `git switch company`.
+and the two commands with `own`. On your computer, add the same `own`, then `git fetch own` and `git switch company`.
 
 ## 2. Write a test for each rule of your own
 
@@ -58,11 +57,11 @@ git switch company
 pnpm verify > ../before.txt 2>&1
 ```
 
-Then take in the newest state:
+Then take in the new version:
 
 ```bash
-git fetch origin
-git merge origin/main
+git fetch --tags origin
+git merge v0.1.0
 ```
 
 Does it end with *Automatic merge failed*? Then you and the update changed the same place, often because both added something there. In each file that it names, keep both, take out the lines with
@@ -89,10 +88,10 @@ before. Each is a question:
 
 ## 4. No conflict does not mean no clash
 
-⚠️ Read the notes of the update for everything that you changed yourself. This lists them after the merge, one file for each change:
+⚠️ Read the [notes](https://github.com/objectstack-ai/hothr/blob/main/CHANGELOG.md) of every version after yours for everything that you changed yourself. After the merge, this shows what was added to them:
 
 ```bash
-git diff --name-only --diff-filter=A ORIG_HEAD HEAD -- .changeset
+git diff ORIG_HEAD HEAD -- CHANGELOG.md
 ```
 
 An example that we tried: a company had changed the amount from which finance decides, in the code, from 2,000 to 5,000. Then an update made this amount a setting. Git saw no
@@ -101,7 +100,7 @@ conflict there, and a report of 3,000 went to finance again.
 **When HotHR has a setting for it now, take your change back and use the setting.** The first command lists your own commits, the second takes one back:
 
 ```bash
-git log --oneline --no-merges origin/main..company
+git log --oneline --no-merges v0.1.0..company
 git revert --no-edit 1a2b3c4   # the one to take back
 ```
 
@@ -116,7 +115,7 @@ git push own company
 
 ## 5. Update the server
 
-Follow [Update](/docs/run/update), with its backup. Only the first block of its step 4 is this one instead, because the server gets your branch and not `main`:
+Follow [Update](/docs/run/update), with its backup. Only the first block of its step 4 is this one instead, because the server gets your branch and not our version:
 
 ```bash
 cd app

@@ -42,16 +42,16 @@ a link leads nowhere or a file no longer has the shape it reads.
   `/docs/expense/travel-request`. Whoever renames a page adds a line for each language to `public/_redirects`.
 - Pages for whoever runs the server go to `content/run/`, those for whoever changes HotHR to `content/make/`. `areas` in `scripts/collect.mjs` says where
   each stands in the menu. An area without a page is not shown.
-- `content/run/install.md` clones `main`, because no version is released yet. The first release changes the line, and the sentence above it, to its tag,
-  and `content/run/update.md` and `content/make/update-changed.md` from `main` to tags.
+- `content/run/install.md`, `content/run/update.md` and `content/make/update-changed.md` name the version that they install or take in, in both languages. The pull
+  request of each release changes it: the build stops when it is not the version in `package.json`.
 - A block of ` ```metadata ` in the manual is drawn by the app and left out here.
 - The mark is that of `src/base/icon.ts`, also in `app/icon.svg`, `components/logo.tsx` and the two pictures for shared links, `public/og.png` and
   `public/og-zh.png`.
 
 ## Which version it describes
 
-Until the first release, the documentation is that of `main`, and the foot of its menu says "preview, not released yet". As soon as the repository has a
-tag `v*`, `pnpm build` takes every page under `/docs` from the tag of the version in `package.json`, so nobody reads about what they cannot install yet.
+Without any tag `v*` in the repository, the documentation is that of `main`, and the foot of its menu says "preview, not released yet"; `pnpm release`
+refuses to publish that. As soon as there is one, `pnpm build` takes every page under `/docs` from the tag of the version in `package.json`, so nobody reads about what they cannot install yet.
 The home page, the notice and the code of the site always come from `main`.
 
 A mistake in a page of a released version is corrected on `main`. When it should not wait for the next release, `corrections.json` names it, under the version: the full

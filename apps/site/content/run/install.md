@@ -55,10 +55,10 @@ Become that user:
 sudo -iu hothr
 ```
 
-Get HotHR. No version is released yet, so this takes the newest state of its development, the branch `main`:
+Get HotHR, version 0.1.0. Git remarks on a *detached HEAD*: that is as it should be. What is in the version, and what it cannot do yet, is in the [notes](https://github.com/objectstack-ai/hothr/blob/main/CHANGELOG.md).
 
 ```bash
-git clone https://github.com/objectstack-ai/hothr.git app
+git clone --branch v0.1.0 https://github.com/objectstack-ai/hothr.git app
 cd app
 ```
 

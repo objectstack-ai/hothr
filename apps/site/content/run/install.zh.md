@@ -52,10 +52,10 @@ sudo -u postgres createdb --owner=hothr --encoding=UTF8 --locale=en_US.UTF-8 --t
 sudo -iu hothr
 ```
 
-下载 HotHR。目前还没有发布任何版本，所以这里取得的是开发中的最新状态，也就是 `main` 分支：
+下载 HotHR 0.1.0。Git 会提示 *detached HEAD*，这里就应该是这样。这个版本有什么、还不能做什么，见[版本说明](https://github.com/objectstack-ai/hothr/blob/main/CHANGELOG.md)（英文）。
 
 ```bash
-git clone https://github.com/objectstack-ai/hothr.git app
+git clone --branch v0.1.0 https://github.com/objectstack-ai/hothr.git app
 cd app
 ```
 

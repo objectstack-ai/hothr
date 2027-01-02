@@ -1,8 +1,8 @@
 # What others do, and what we change
 
-**State: agreed on 2027-01-02 at 00:21 UTC**, on a decision card, by choosing 「都同意」: the releases in the [roadmap](../ROADMAP.md) and the three changes to leave.
-What is marked *to be decided* is decided in the design of its release. Written on 2027-01-01 from the public documentation of other HR and expense systems. Jack asked for it on that day:
-「清单好了你详细阅读并分析，对照优化我们的设计，编写路线图」.
+**State: agreed.** The product owner agreed on 2027-01-02 at 00:21 UTC to the releases in the [roadmap](../ROADMAP.md) and to the three changes to leave.
+What is marked *to be decided* is decided in the design of its release. Written on 2027-01-01 from the public documentation of other HR and expense systems. The product owner asked on that day
+to read what others do, to improve our designs by it, and to write the roadmap.
 
 Read were user manuals and, for some systems, the public reference of their API. Taken from them is what a system does for its users. No code, text, screen or
 list of fields is taken over. The links are to the pages that were read. The product owner asked for this comparison, so that it is known what was weighed. That others have something is no reason to build it.
@@ -23,7 +23,7 @@ list of fields is taken over. The links are to the pages that were read. The pro
 | Giving out the days | Many people at once: [Frappe HR](https://docs.frappe.io/hr/leave-control-panel), filtered by department or employment type, and skipping who has some already; [Odoo](https://www.odoo.com/documentation/19.0/applications/hr/time_off/allocations.html), by company, department or tag; [Feishu](https://www.feishu.cn/hc/zh-CN/articles/857260854587), by an Excel list | *Grant for a Year*, for everybody active | keep, **add** a choice of employment types (change 2) |
 | Days left at the end of the year | Carried over up to a limit: [Frappe HR](https://docs.frappe.io/hr/leave-management/help-articles/how-do-i-set-up-carry-forward-and-expiry-of-unused-leave.md), where HR starts it; [Odoo](https://www.odoo.com/documentation/19.0/applications/hr/time_off/accrual_plans.html) and [Personio](https://support.personio.de/hc/en-us/articles/34330701068701-Create-time-off-policies), by rule | HR adds them to next year's number, by hand or by import | **change** (change 3) |
 | Carried days that expire | the same three, and [Feishu](https://www.feishu.cn/hc/zh-CN/articles/360036164273) and [WeCom](https://developer.work.weixin.qq.com/document/path/93375) for granted days | none | later |
-| The period of a balance | dated periods that need not be a calendar year: [Frappe HR](https://docs.frappe.io/hr/leave-application), [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off_allocation.html) | the calendar year, at first | **changed**: a balance has *From* and *Until*, as [#63](https://github.com/objectstack-ai/hothr/pull/63) says. Agreed on 2027-01-02 at 00:39 UTC, by choosing 「两处都改」. It would have been the costliest thing to change later |
+| The period of a balance | dated periods that need not be a calendar year: [Frappe HR](https://docs.frappe.io/hr/leave-application), [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off_allocation.html) | the calendar year, at first | **changed**: a balance has *From* and *Until*, as [#63](https://github.com/objectstack-ai/hothr/pull/63) says. Agreed by the product owner on 2027-01-02 at 00:39 UTC. It would have been the costliest thing to change later |
 | No calendar for the days | [Frappe HR](https://docs.frappe.io/hr/leave-management/help-articles/why-does-my-leave-application-ask-for-a-holiday-list-assignment.md) saves the application and refuses to submit it without a holiday list | the same | keep |
 | Who fills the calendar | Holidays come with the product or per country: [Feishu](https://www.feishu.cn/hc/zh-CN/articles/465885747073), [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html), [Frappe HR](https://docs.frappe.io/hr/holiday-list) | an administrator enters or imports them | keep. A wish to the platform, not filed yet |
 | A holiday entered later | [Odoo](https://www.odoo.com/documentation/20.0/developer/reference/standard_modules/hr/time_off.html) counts the requests again and tells the employee | the days stand, HR corrects | keep. A number that changes by itself after approval surprises more than it helps |
@@ -117,7 +117,8 @@ Who and which numbers the tests use is written into the worked example of the de
 
 ## Customers in any country
 
-**Agreed on 2027-01-02 at 00:35 UTC**, on a decision card, by choosing 「都加」. Jack had said at 00:21 UTC: 「我们的平台要考虑全球需求哦」. The comparison above asked what others
+**Agreed.** The product owner said on 2027-01-02 at 00:21 UTC that HotHR has to serve companies all over the world, and decided at 00:35 UTC that all the
+additions below are made, each in the release that its row names. The comparison above asked what others
 do. This asks what stops a company in another country from using HotHR. Leave is checked in its own design ([#63](https://github.com/objectstack-ai/hothr/pull/63)).
 
 It moves the original amount of an expense from 0.4 to 0.1, and adds to 0.1 the other rows marked so.
