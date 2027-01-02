@@ -81,6 +81,8 @@ export const zhCN: TranslationData = {
             approved: { message: '报销单{{name}}已批准，不能再修改。由报销会计标记为已付款。' },
             paid: { message: '报销单{{name}}已付款，不能再修改。' },
             in_review: { message: '报销单{{name}}已经提交，正在等待审批。请先撤回再修改。' },
+            not_asked: { message: '报销单{{name}}已经提交，但没有人收到审批。请先选择“退回草稿”，修改后再次提交。' },
+            under_way: { message: '报销单{{name}}刚刚提交或刚有审批结果，因此没有退回草稿。请五分钟后重新打开。' },
             moved: { message: '报销单{{name}}刚刚有了变化，因此没有保存。请重新打开查看当前状态。' },
             delete: { message: '只有草稿状态的报销单可以删除。报销单{{name}}已经提交过。' },
             delete_approved: { message: '报销单{{name}}已批准，不能删除：已批准或已付款的报销单会保留在记录中。' },
@@ -102,6 +104,8 @@ export const zhCN: TranslationData = {
           message: '这份出差申请刚刚有了变化，因此没有保存。请重新打开查看当前状态。',
           reasons: {
             in_review: { message: '出差申请{{name}}已经提交，正在等待审批。请先撤回再修改。' },
+            not_asked: { message: '出差申请{{name}}已经提交，但没有人收到审批。请先选择“退回草稿”，修改后再次提交。' },
+            under_way: { message: '出差申请{{name}}刚刚提交或刚有审批结果，因此没有退回草稿。请五分钟后重新打开。' },
             moved: { message: '出差申请{{name}}刚刚有了变化，因此没有保存。请重新打开查看当前状态。' },
           },
         },

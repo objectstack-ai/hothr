@@ -48,6 +48,8 @@ const expenseRequestDecisionGuard: Hook = {
       message: 'This travel request has changed in the meantime, so nothing was saved. Open it again to see where it stands.', status: 409, params: ['name'],
       reasons: {
         in_review: { message: 'Travel request {{name}} has already been submitted and is waiting for approval. Recall it to change it.' },
+        not_asked: { message: 'Travel request {{name}} has been submitted, but nobody has been asked to approve it. Choose Back to Draft to change it, then submit it again.' },
+        under_way: { message: 'Travel request {{name}} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.' },
         moved: { message: 'Travel request {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
       },
     },
@@ -81,14 +83,29 @@ const expenseRequestDecisionGuard: Hook = {
     const status = input.status;
     const api = ctx.api as HookApi | undefined;
     if (ctx.event === 'beforeUpdate' && api && previous.id && (person || status === 'submitted')) {
-      const query = { where: { id: String(previous.id) }, fields: ['id', 'status'], lockRows: true };
+      const query = { where: { id: String(previous.id) }, fields: ['id', 'status', 'updated_at'], lockRows: true };
       const [stored] = await api.object('hr_expense_request').find(query);
       const now = String(stored?.status ?? previous.status);
       const next = status ?? now;
+      // Somebody is asked to approve it, or may be in a moment: an approval is pending, was just decided, or may still be opening.
+      const since = new Date(Date.now() - 5 * 60 * 1000);
+      const asked = async (changed: unknown): Promise<boolean> => new Date(String(changed)) >= since
+        || (await api.object('sys_approval_request').find({
+          where: { object_name: 'hr_expense_request', record_id: String(previous.id), $or: [{ status: 'pending' }, { updated_at: { $gte: since.toISOString() } }] },
+          fields: ['id'],
+          top: 1,
+        })).length > 0;
       const late = now !== previous.status && !(now === 'draft' && next === 'draft');
       const sent = person && !admin && now === 'submitted' && next === 'submitted';
       if (late || sent) {
         const title = String(previous.name ?? '');
+        if (!late && !(await asked(stored?.updated_at))) {
+          throw Object.assign(refuse(
+            `Travel request ${title} has been submitted, but nobody has been asked to approve it. Choose Back to Draft to change it, then submit it again.`,
+            'RECORD_LOCKED',
+            409,
+          ), { reason: 'not_asked', params: { name: title } });
+        }
         throw now === 'submitted'
           ? Object.assign(refuse(
             `Travel request ${title} has already been submitted and is waiting for approval. Recall it to change it.`,
@@ -100,6 +117,14 @@ const expenseRequestDecisionGuard: Hook = {
             'RECORD_LOCKED',
             409,
           ), { reason: 'moved', params: { name: title } });
+      }
+      if (person && now === 'submitted' && next === 'draft' && await asked(stored?.updated_at)) {
+        const title = String(previous.name ?? '');
+        throw Object.assign(refuse(
+          `Travel request ${title} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.`,
+          'RECORD_LOCKED',
+          409,
+        ), { reason: 'under_way', params: { name: title } });
       }
     }
     if (ctx.event === 'beforeUpdate' && status !== previous.status && (status === 'draft' || status === 'submitted')) input.approver = null;

@@ -17,6 +17,38 @@ import type { TranslationBundle } from '@objectstack/spec/system';
 export const ExpenseFlowStepTranslations: TranslationBundle = {
   'zh-CN': {
     flows: {
+      expense_report_not_asked: {
+        label: '没有人收到审批：报销单',
+        nodes: {
+          start: { label: '开始（每五分钟）' },
+          get_submitted: { label: '查找已提交的报销单' },
+          each: { label: '逐张报销单' },
+          one: { label: '一张报销单' },
+          get_approval: { label: '查找它的审批' },
+          check_approval: { label: '没有人收到审批？' },
+          back_to_draft: { label: '退回草稿' },
+          tell: { label: '通知所有人' },
+          done: { label: '完成' },
+          refused: { label: '留到下一次' },
+          end: { label: '结束' },
+        },
+      },
+      expense_request_not_asked: {
+        label: '没有人收到审批：出差申请',
+        nodes: {
+          start: { label: '开始（每五分钟）' },
+          get_submitted: { label: '查找已提交的出差申请' },
+          each: { label: '逐份出差申请' },
+          one: { label: '一份出差申请' },
+          get_approval: { label: '查找它的审批' },
+          check_approval: { label: '没有人收到审批？' },
+          back_to_draft: { label: '退回草稿' },
+          tell: { label: '通知所有人' },
+          done: { label: '完成' },
+          refused: { label: '留到下一次' },
+          end: { label: '结束' },
+        },
+      },
       expense_report_paid_notice: {
         label: '通知：报销单已付款',
         nodes: { start: { label: '开始（报销单已付款）' }, tell: { label: '通知员工' }, end: { label: '结束' } },
@@ -66,6 +98,38 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
   },
   'ja-JP': {
     flows: {
+      expense_report_not_asked: {
+        label: '承認の依頼なし：経費精算書',
+        nodes: {
+          start: { label: '開始（5分ごと）' },
+          get_submitted: { label: '提出済みの精算書を検索' },
+          each: { label: '精算書ごと' },
+          one: { label: '精算書 1 件' },
+          get_approval: { label: 'その承認を検索' },
+          check_approval: { label: '誰にも依頼されていない？' },
+          back_to_draft: { label: '下書きに戻す' },
+          tell: { label: '所有者に通知' },
+          done: { label: '完了' },
+          refused: { label: '次回に回す' },
+          end: { label: '終了' },
+        },
+      },
+      expense_request_not_asked: {
+        label: '承認の依頼なし：出張申請',
+        nodes: {
+          start: { label: '開始（5分ごと）' },
+          get_submitted: { label: '提出済みの出張申請を検索' },
+          each: { label: '出張申請ごと' },
+          one: { label: '出張申請 1 件' },
+          get_approval: { label: 'その承認を検索' },
+          check_approval: { label: '誰にも依頼されていない？' },
+          back_to_draft: { label: '下書きに戻す' },
+          tell: { label: '所有者に通知' },
+          done: { label: '完了' },
+          refused: { label: '次回に回す' },
+          end: { label: '終了' },
+        },
+      },
       expense_report_paid_notice: {
         label: '通知：経費精算書の支払い',
         nodes: { start: { label: '開始（経費精算書の支払い）' }, tell: { label: '従業員に通知' }, end: { label: '終了' } },
@@ -115,6 +179,38 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
   },
   'es-ES': {
     flows: {
+      expense_report_not_asked: {
+        label: 'Aprobación no solicitada: informe de gastos',
+        nodes: {
+          start: { label: 'Inicio (cada cinco minutos)' },
+          get_submitted: { label: 'Buscar los informes enviados' },
+          each: { label: 'Cada informe' },
+          one: { label: 'Un informe' },
+          get_approval: { label: 'Buscar su aprobación' },
+          check_approval: { label: '¿No se pidió a nadie?' },
+          back_to_draft: { label: 'Volver a Borrador' },
+          tell: { label: 'Avisar al propietario' },
+          done: { label: 'Hecho' },
+          refused: { label: 'Queda para la próxima vez' },
+          end: { label: 'Fin' },
+        },
+      },
+      expense_request_not_asked: {
+        label: 'Aprobación no solicitada: solicitud de viaje',
+        nodes: {
+          start: { label: 'Inicio (cada cinco minutos)' },
+          get_submitted: { label: 'Buscar las solicitudes enviadas' },
+          each: { label: 'Cada solicitud' },
+          one: { label: 'Una solicitud' },
+          get_approval: { label: 'Buscar su aprobación' },
+          check_approval: { label: '¿No se pidió a nadie?' },
+          back_to_draft: { label: 'Volver a Borrador' },
+          tell: { label: 'Avisar al propietario' },
+          done: { label: 'Hecho' },
+          refused: { label: 'Queda para la próxima vez' },
+          end: { label: 'Fin' },
+        },
+      },
       expense_report_paid_notice: {
         label: 'Aviso: informe de gastos pagado',
         nodes: { start: { label: 'Inicio (informe de gastos pagado)' }, tell: { label: 'Avisar al empleado' }, end: { label: 'Fin' } },

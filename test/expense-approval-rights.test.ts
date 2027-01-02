@@ -2,7 +2,7 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
-import { hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { hothrStack, quiet, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
  * Who submits, approves, reads and changes a report or a trip.
@@ -176,6 +176,13 @@ describe('a report or trip that was sent, and whose approval never opened', () =
     const renamed = await call(spender, 'PATCH', path, { name: 'Rights renamed' });
     expect(renamed.status, renamed.text).toBe(409);
     expect(renamed.text).toMatch(/has already been submitted and is waiting for approval/);
+    const early = await call(spender, 'PATCH', path, { status: 'draft' });
+    expect(early.status, early.text).toBe(409);
+    expect(early.body.userMessage).toMatch(/was just submitted or decided, so it was not moved back to Draft\. Open it again in five minutes\.$/);
+    await quiet(verify, object, id);
+    const told = await call(spender, 'PATCH', path, { name: 'Rights renamed' });
+    expect(told.status, told.text).toBe(409);
+    expect(told.body.userMessage).toMatch(/nobody has been asked to approve it\. Choose Back to Draft to change it, then submit it again\.$/);
     const back = await call(spender, 'PATCH', path, { status: 'draft' });
     expect(back.status, back.text).toBe(200);
     expect(await row(object, id)).toMatchObject({ status: 'draft' });
@@ -190,6 +197,7 @@ describe('a report or trip that was sent, and whose approval never opened', () =
     const renamed = await call(admin, 'PATCH', path, { name: 'Rights corrected' });
     expect(renamed.status, renamed.text).toBe(200);
     expect(await row(object, id)).toMatchObject({ status: 'submitted', name: 'Rights corrected' });
+    await quiet(verify, object, id);
     const back = await call(admin, 'PATCH', path, { status: 'draft' });
     expect(back.status, back.text).toBe(200);
     expect(await row(object, id)).toMatchObject({ status: 'draft' });

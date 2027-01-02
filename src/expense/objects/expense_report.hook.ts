@@ -49,6 +49,11 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *     refused when the report has moved on since, and on a Submitted report also
  *     before its approval has opened, which then locks it. Moving that one back to
  *     Draft stays open: nobody else can free it when its approval never opened.
+ *   - **An approval under way is left by its own doors** (#38): a decision, or Recall. A
+ *     person moves a submitted report back to Draft only when nobody is asked to
+ *     approve it: no approval of it is pending, and neither the report nor an
+ *     approval of it has changed for five minutes, so none is opening or going from one
+ *     step to the next. `../flows/expense-not-asked.flow.ts` makes the same move by itself.
  *   - **Records are held in one order**: the travel request, its reports, their
  *     expenses (`./expense.hook.ts`, and Mark as Paid).
  *
@@ -94,6 +99,8 @@ const expenseReportRules: Hook = {
         approved: { message: 'Expense report {{name}} is approved, so it can no longer be changed. An expense accountant marks it as paid.' },
         paid: { message: 'Expense report {{name}} is paid, so it can no longer be changed.' },
         in_review: { message: 'Expense report {{name}} has already been submitted and is waiting for approval. Recall it to change it.' },
+        not_asked: { message: 'Expense report {{name}} has been submitted, but nobody has been asked to approve it. Choose Back to Draft to change it, then submit it again.' },
+        under_way: { message: 'Expense report {{name}} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.' },
         moved: { message: 'Expense report {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
         delete: { message: 'Only a draft expense report can be deleted. Expense report {{name}} has been submitted.' },
         delete_approved: { message: 'Expense report {{name}} is approved, so it cannot be deleted: an approved or paid report stays on record.' },
@@ -134,17 +141,19 @@ const expenseReportRules: Hook = {
     const tripId = String((trip && typeof trip === 'object' ? (trip as { id?: unknown }).id : trip) ?? '');
     let was = seen;
     let total: unknown = previous.total_amount;
+    let changedAt: unknown = previous.updated_at;
     // The travel request first: its reports read each other's amounts when one
     // of them moves or goes.
     const moves = ctx.event === 'beforeDelete' || 'status' in input;
     if (api && id && ctx.event !== 'beforeInsert' && (person || moves)) {
       const request = { where: { id: tripId }, fields: ['id'], lockRows: true };
       if (moves && tripId) await api.object('hr_expense_request').find(request);
-      const report = { where: { id }, fields: ['id', 'status', 'total_amount'], lockRows: true };
+      const report = { where: { id }, fields: ['id', 'status', 'total_amount', 'updated_at'], lockRows: true };
       const [stored] = await api.object('hr_expense_report').find(report);
       if (stored) {
         was = String(stored.status ?? 'draft');
         total = stored.total_amount;
+        changedAt = stored.updated_at;
       }
     }
 
@@ -250,10 +259,26 @@ const expenseReportRules: Hook = {
       ), { reason: 'undo' });
     }
 
+    // Somebody is asked to approve it, or may be in a moment: an approval is pending, was just decided, or may still be opening.
+    const since = new Date(Date.now() - 5 * 60 * 1000);
+    const asked = async (changed: unknown): Promise<boolean> => !api || new Date(String(changed)) >= since
+      || (await api.object('sys_approval_request').find({
+        where: { object_name: 'hr_expense_report', record_id: id, $or: [{ status: 'pending' }, { updated_at: { $gte: since.toISOString() } }] },
+        fields: ['id'],
+        top: 1,
+      })).length > 0;
+
     const late = was !== seen && (person || status === 'submitted') && !(was === 'draft' && status === 'draft');
     const sent = person && !admin && was === 'submitted' && status === 'submitted';
     if (ctx.event === 'beforeUpdate' && (late || sent)) {
       const title = String(previous.name ?? 'This report');
+      if (!late && !(await asked(changedAt))) {
+        throw Object.assign(refuse(
+          `Expense report ${title} has been submitted, but nobody has been asked to approve it. Choose Back to Draft to change it, then submit it again.`,
+          'RECORD_LOCKED',
+          409,
+        ), { reason: 'not_asked', params: { name: title } });
+      }
       throw was === 'submitted'
         ? Object.assign(refuse(
           `Expense report ${title} has already been submitted and is waiting for approval. Recall it to change it.`,
@@ -265,6 +290,15 @@ const expenseReportRules: Hook = {
           'RECORD_LOCKED',
           409,
         ), { reason: 'moved', params: { name: title } });
+    }
+
+    if (ctx.event === 'beforeUpdate' && person && was === 'submitted' && status === 'draft' && await asked(changedAt)) {
+      const title = String(previous.name ?? 'This report');
+      throw Object.assign(refuse(
+        `Expense report ${title} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.`,
+        'RECORD_LOCKED',
+        409,
+      ), { reason: 'under_way', params: { name: title } });
     }
 
     if (ctx.event === 'beforeUpdate' && moving && (status === 'draft' || status === 'submitted')) input.approver = null;

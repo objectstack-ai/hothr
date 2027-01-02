@@ -4,16 +4,21 @@ import type { EmailTemplateDefinition } from '@objectstack/spec/system';
 
 /**
  * The words of the expense notices, per language, as in `../../base/flows/notice-templates.ts`.
- * They name the report, the amount and the day, ⛔ never a bank account.
+ * They name the report or trip, the amount and the day, ⛔ never a bank account.
  */
-const notice = (name: string, label: string, words: Record<string, readonly [subject: string, body: string]>): EmailTemplateDefinition[] =>
+const PAYMENT: EmailTemplateDefinition['variables'] = [
+  { name: 'number', type: 'string', required: true, description: 'Number of the expense report' },
+  { name: 'amount', type: 'number', required: true, description: 'Amount to pay back' },
+  { name: 'date', type: 'date', required: true, description: 'Day of the payment' },
+];
+const NUMBER: EmailTemplateDefinition['variables'] = [{ name: 'number', type: 'string', required: true, description: 'Number of the expense report or travel request' }];
+
+const notice = (
+  name: string, label: string, words: Record<string, readonly [subject: string, body: string]>, variables = PAYMENT,
+): EmailTemplateDefinition[] =>
   Object.entries(words).map(([locale, [subject, body]]) => ({
     name, label, locale, subject, bodyText: body, bodyHtml: `<p>${body}</p>`, active: true,
-    variables: [
-      { name: 'number', type: 'string' as const, required: true, description: 'Number of the expense report' },
-      { name: 'amount', type: 'number' as const, required: true, description: 'Amount to pay back' },
-      { name: 'date', type: 'date' as const, required: true, description: 'Day of the payment' },
-    ],
+    variables,
   }));
 
 export const expenseNoticeTemplates = [
@@ -29,4 +34,16 @@ export const expenseNoticeTemplates = [
     'ja-JP': ['経費精算書 {{number}} の支払済みが取り消されました', '{{date | date:long}}の {{amount | number:2}} の支払いは誤って記録されたものです。精算書は承認済みに戻り、支払いを待っています。'],
     'es-ES': ['El informe de gastos {{number}} ya no está marcado como pagado', 'El pago de {{amount | number:2}} del {{date | date:long}} se marcó por error. El informe está aprobado y espera su pago.'],
   }),
+  ...notice('hr_expense_report_not_sent', 'Expense Report Not Sent', {
+    'en-US': ['Expense report {{number}} was not sent', 'Submitting it was interrupted, and nobody was asked to approve it. It is a draft again: open it and choose Submit.'],
+    'zh-CN': ['报销单 {{number}} 没有提交成功', '提交过程中断，没有人收到审批。报销单已回到草稿：请打开它，再次提交。'],
+    'ja-JP': ['経費精算書 {{number}} は提出されていません', '提出が途中で中断され、承認は誰にも依頼されていません。精算書は下書きに戻りました。開いて、もう一度提出してください。'],
+    'es-ES': ['El informe de gastos {{number}} no se envió', 'El envío se interrumpió y a nadie se le pidió que lo aprobara. Vuelve a ser un borrador: ábrelo y elige Enviar.'],
+  }, NUMBER),
+  ...notice('hr_expense_request_not_sent', 'Travel Request Not Sent', {
+    'en-US': ['Travel request {{number}} was not sent', 'Submitting it was interrupted, and nobody was asked to approve it. It is a draft again: open it and choose Submit.'],
+    'zh-CN': ['出差申请 {{number}} 没有提交成功', '提交过程中断，没有人收到审批。申请已回到草稿：请打开它，再次提交。'],
+    'ja-JP': ['出張申請 {{number}} は提出されていません', '提出が途中で中断され、承認は誰にも依頼されていません。申請は下書きに戻りました。開いて、もう一度提出してください。'],
+    'es-ES': ['La solicitud de viaje {{number}} no se envió', 'El envío se interrumpió y a nadie se le pidió que la aprobara. Vuelve a ser un borrador: ábrela y elige Enviar.'],
+  }, NUMBER),
 ];
