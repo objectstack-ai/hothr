@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import type { TranslationData } from '@objectstack/spec/system';
 
@@ -82,6 +82,7 @@ export const zhCN: TranslationData = {
           reasons: {
             decide: { message: '报销单提交后，由审批人在首页的「审批」中批准或驳回。' },
             pay: { message: '报销单获批准后，由报销会计用「标记已付款」标记为已付款。' },
+            undo: { message: '已付款的报销单，只有管理员用「撤销付款标记」时才会回到已批准，没有别的办法。' },
             submit: { message: '报销单只能由花钱的本人提交，别人不能代为提交。' },
             not_filer: { message: '你已经不是{{worker}}的费用代交人，这张报销单不能提交，只能删除。' },
             hr_position: { message: '担任人事职位的人不能替别人提交费用。' },
@@ -114,7 +115,7 @@ export const zhCN: TranslationData = {
           message: '出差申请提交后，由审批人在首页的「审批」中批准或驳回。',
           reasons: {
             submit: { message: '出差申请只能由出差人本人提交，别人不能代为提交。' },
-            reopen: { message: '已关闭的出差申请，只有出差人用「按出差申请报销」提交后来的费用时才会回到已批准，没有别的办法。' },
+            reopen: { message: '已关闭的出差申请，只有出差人用「按出差申请报销」提交后来的费用，或者管理员撤销了使它关闭的付款标记时，才会回到已批准，没有别的办法。' },
           },
         },
         RECORD_LOCKED: {
@@ -252,7 +253,9 @@ export const zhCN: TranslationData = {
       fields: {
         owner_id: { label: '提交人' },
         filed_for: { label: '代谁提交', help: '由别人代交时，实际花钱的员工。' },
-        pay_to: { label: '付给' },
+        pay_to: { label: '付款给' },
+        payee_id: { label: '收款人 ID' },
+        payee_name: { label: '收款人' },
         filed_for_user: { label: '员工的账号' },
         report_number: { label: '报销单号' },
         name: { label: '标题' },
@@ -281,6 +284,7 @@ export const zhCN: TranslationData = {
         request_over_estimate: { label: '超出出差预计' },
         payment_date: { label: '付款日期' },
         payment_reference: { label: '付款参考号' },
+        pay_today: { label: '今天' },
       },
       _views: {
         all_expense_reports: { label: '全部报销单' },
@@ -298,7 +302,12 @@ export const zhCN: TranslationData = {
             message: '有些审批只出现在首页的「审批」里，也请到那里查看。',
           },
         },
-        expense_reports_to_pay: { label: '待付款的报销单' },
+        expense_reports_to_pay: {
+          label: '待付款的报销单',
+          bulkActions: {
+            mark_expense_reports_paid: { confirmText: '把 {{count}} 张报销单标记为已付款，使用同一个日期和同一个参考号？其中有一张不能标记时，一张也不会标记。' },
+          },
+        },
       },
       _sections: {
         basic: { label: '报销单' },
@@ -314,7 +323,14 @@ export const zhCN: TranslationData = {
         mark_expense_report_paid: {
           label: '标记已付款',
           successMessage: '报销单 {{ record.name }} 已标记为已付款。',
+          description: '请核对报销给谁、金额多少、付到哪个银行账户。如果没有列出银行账户，说明系统里没有这个人的账户。',
+          submitText: '标记已付款',
+          preflight: {
+            fields: { '': '银行账户' },
+            columns: { '': { account_holder: '户名', bank_name: '开户行及支行', account_number: '银行账号' } },
+          },
           params: {
+            payee: { label: '付款给' },
             payment_date: { label: '付款日期' },
             payment_reference: { label: '付款参考号' },
           },
@@ -328,6 +344,43 @@ export const zhCN: TranslationData = {
             },
             RECORD_NOT_FOUND: { message: '这张报销单已不存在。' },
             CONFLICT: { message: '只有已批准的报销单可以标记为已付款。报销单{{name}}不是已批准状态。' },
+          },
+        },
+        mark_expense_reports_paid: {
+          label: '标记已付款',
+          successMessage: '已标记为已付款的报销单：{{ result.count }} 张。应报销合计：{{ result.total | number:2 }}。',
+          params: {
+            payment_date: { label: '付款日期', helpText: '留空即为今天。' },
+            payment_reference: { label: '付款参考号' },
+          },
+          refusals: {
+            FORBIDDEN: { message: '报销单获批准后，只有报销会计可以把它标记为已付款。' },
+            VALIDATION_FAILED: {
+              message: '没有标记任何报销单。',
+              reasons: {
+                nothing_selected: { message: '请选择要标记为已付款的报销单。' },
+                future_date: { message: '付款日期不能晚于今天。请填写实际付款的日期。' },
+              },
+            },
+            CONFLICT: {
+              message: '没有标记任何报销单。',
+              reasons: {
+                already_paid: { message: '报销单 {{number}}（{{name}}）已经付款。' },
+                not_approved: { message: '报销单 {{number}}（{{name}}）不是已批准状态。' },
+                gone: { message: '所选的报销单中有 {{count}} 张已不存在。' },
+              },
+            },
+          },
+        },
+        undo_expense_report_paid: {
+          label: '撤销付款标记',
+          confirmText: '把这张报销单退回已批准？付款日期和付款参考号会清空，并保留在历史记录中；员工会收到通知。因付款而关闭的出差申请会回到已批准。',
+          successMessage: '报销单 {{ record.name }} 已回到已批准。',
+          refusals: {
+            FORBIDDEN: { message: '只有管理员可以撤销付款标记。' },
+            VALIDATION_FAILED: { message: '请打开报销单，再撤销付款标记。' },
+            RECORD_NOT_FOUND: { message: '这张报销单已不存在。' },
+            CONFLICT: { message: '报销单{{name}}没有标记为已付款，无需撤销。' },
           },
         },
       },
@@ -374,6 +427,7 @@ export const zhCN: TranslationData = {
         },
         approver: { label: '审批人' },
         rejection_reason: { label: '驳回原因', help: '驳回的人写下的原因。' },
+        closed_by_payment: { label: '因付款关闭' },
         review_notes: { label: '检查提示', help: '智能体或规则发现的情况，写给审批人看。' },
       },
       _views: {

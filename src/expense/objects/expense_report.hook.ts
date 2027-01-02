@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import type { Hook, HookContext } from '@objectstack/spec/data';
 import type { HookApi } from '../../base/objects/_hook-api';
@@ -14,6 +14,9 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *     system, so a person setting Paid themselves is refused. The date
  *     defaults to today. Nothing is paid out from here; the mark records that
  *     it was.
+ *   - **A wrong mark is taken back by an administrator** (#59), with Undo Mark as Paid
+ *     (`../actions/expense-payment.actions.ts`), and in no other way: that button also
+ *     empties the date and the reference. Approved On stays the day it was approved.
  *   - **Only its owner submits it**, administrators included: who submitted it
  *     is who the approval keeps out.
  *   - **A report for a worker is sent by their filer** (docs/phases/03/design.md):
@@ -78,6 +81,7 @@ const expenseReportRules: Hook = {
       reasons: {
         decide: { message: 'An expense report is approved or rejected by its approvers, under Approvals on the home page, once it is submitted.' },
         pay: { message: 'An expense report is marked as paid by an expense accountant, with Mark as Paid, once it is approved.' },
+        undo: { message: 'A paid expense report goes back to Approved when an administrator chooses Undo Mark as Paid, and in no other way.' },
         submit: { message: 'An expense report is submitted by the person who spent the money, and by nobody for them.' },
         not_filer: { message: 'You do not file expenses for {{worker}} any more, so this report cannot be sent. You can delete it.' },
         hr_position: { message: 'Somebody with the HR position sends no expenses for somebody else.' },
@@ -248,6 +252,14 @@ const expenseReportRules: Hook = {
       }
     }
 
+    if (person && moving && was === 'paid' && status === 'approved') {
+      throw Object.assign(refuse(
+        'A paid expense report goes back to Approved when an administrator chooses Undo Mark as Paid, and in no other way.',
+        'FORBIDDEN',
+        403,
+      ), { reason: 'undo' });
+    }
+
     const late = was !== seen && (person || status === 'submitted') && !(was === 'draft' && status === 'draft');
     const sent = person && !admin && was === 'submitted' && status === 'submitted';
     if (ctx.event === 'beforeUpdate' && (late || sent)) {
@@ -274,8 +286,8 @@ const expenseReportRules: Hook = {
       ? await api.object('hr_employee').findOne({ where: { id: workerId }, fields: ['name', 'user', 'expense_filer'] })
       : null;
     if (api && (moving || ctx.event === 'beforeInsert') && !previous.pay_to) {
-      const payee = workerId ? worker : ownerId ? await api.object('sys_user').findOne({ where: { id: ownerId }, fields: ['name'] }) : null;
-      input.pay_to = String(payee?.name ?? '').slice(0, 200) || null;
+      const payee = workerId ? worker : ownerId ? await api.object('sys_user').findOne({ where: { id: ownerId }, fields: ['name', 'email'] }) : null;
+      input.pay_to = (String(payee?.name ?? '').trim() || String(payee?.email ?? '')).slice(0, 200) || null;
     }
 
     if (moving && status === 'submitted') {
@@ -331,7 +343,7 @@ const expenseReportRules: Hook = {
         input.request_reported_amount = Math.round(reported * 100) / 100;
       }
     }
-    if (moving && status === 'approved') input.approved_date = new Date().toISOString();
+    if (moving && status === 'approved' && was !== 'paid') input.approved_date = new Date().toISOString();
     if (moving && status === 'paid' && !input.payment_date && !previous.payment_date) {
       input.payment_date = new Date().toISOString().slice(0, 10);
     }
@@ -412,6 +424,10 @@ const expenseReportLinesFollow: Hook = {
  *     Draft, Submitted or Approved, an Approved request whose end date has passed
  *     becomes Closed. A Rejected report does not hold it open (the card names the
  *     three). One paid up before its end date stays Approved for what comes after.
+ *   - **A payment marked by mistake opens it again** (#59). When a paid report goes back to
+ *     Approved, a request that a payment closed (`closed_by_payment`) goes back with it,
+ *     whichever of its reports that was: with one unpaid it would not have closed. One that
+ *     its traveler or an administrator closed stays Closed, and so does one that closed before this was recorded.
  *   - **Passed means over for everyone.** The server has no calendar day of the
  *     traveler, only the UTC clock, as in Mark as Paid. That takes a day as begun
  *     with the first time zone, UTC+14; this takes one as over with the last,
@@ -435,7 +451,7 @@ const expenseReportRequestTotals: Hook = {
   events: ['afterInsert', 'afterUpdate'],
   priority: 110,
   runAs: 'system',
-  description: 'Give every report of a travel request the request\'s estimate and reported amount, and close an approved request when its last open report is paid after its end date.',
+  description: 'Give every report of a travel request the request\'s estimate and reported amount, close an approved request when its last open report is paid after its end date, and open it again when that payment is taken back.',
   handler: async (ctx: HookContext) => {
     const api = ctx.api as HookApi | undefined;
     if (!api) return;
@@ -457,7 +473,7 @@ const expenseReportRequestTotals: Hook = {
     for (const requestId of [...new Set([requestNow, requestWas])].filter(Boolean)) {
       const request = await api.object('hr_expense_request').findOne({
         where: { id: requestId },
-        fields: ['id', 'status', 'estimated_amount', 'end_date'],
+        fields: ['id', 'status', 'estimated_amount', 'end_date', 'closed_by_payment'],
       });
       if (!request) continue;
       const reports = await api.object('hr_expense_report').find({
@@ -488,7 +504,10 @@ const expenseReportRequestTotals: Hook = {
       const ended = String(request.end_date ?? '').slice(0, 10) < over;
       if (requestId === requestNow && statusMoved && statusNow === 'paid' && request.status === 'approved' && ended
         && !reports.some((r) => String(r.id) !== id && OPEN.includes(String(r.status)))) {
-        await api.object('hr_expense_request').update({ id: requestId, status: 'closed' }, { where: { id: requestId } });
+        await api.object('hr_expense_request').update({ id: requestId, status: 'closed', closed_by_payment: true }, { where: { id: requestId } });
+      }
+      if (requestId === requestNow && statusWas === 'paid' && statusNow === 'approved' && request.status === 'closed' && request.closed_by_payment) {
+        await api.object('hr_expense_request').update({ id: requestId, status: 'approved', closed_by_payment: false }, { where: { id: requestId } });
       }
     }
   },

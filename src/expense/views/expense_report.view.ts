@@ -1,9 +1,22 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { defineView } from '@objectstack/spec/ui';
 
 /** Offered to who may export, which is finance (`../../base/security/permission-sets.ts`). */
 const EXPORT = { formats: ['xlsx' as const, 'csv' as const] };
+
+/**
+ * The selection bar of Reports to Pay: one Mark as Paid for the whole selection (#59). No Delete,
+ * as an approved report stays on record.
+ */
+const TO_PAY_BAR = [
+  {
+    name: 'mark_expense_reports_paid',
+    operation: 'custom',
+    execution: 'aggregate',
+    confirmText: 'Mark {{count}} expense reports as paid, all with one date and one reference? If one of them cannot be marked, none is.',
+  },
+] as const;
 
 /**
  * Expense report views (hotcrm#2559).
@@ -85,7 +98,16 @@ export const ExpenseReportViews = defineView({
       data: { provider: 'object', object: 'hr_expense_report' },
       exportOptions: EXPORT,
       userActions: { editInline: true },
-      columns: ['report_number', 'pay_to', 'reimbursable_amount', 'total_amount', 'name', 'owner_id', 'approved_date'],
+      columns: [
+        { field: 'report_number' },
+        { field: 'pay_to' },
+        { field: 'reimbursable_amount', summary: 'sum' },
+        { field: 'total_amount' },
+        { field: 'name' },
+        { field: 'owner_id' },
+        { field: 'approved_date' },
+      ],
+      bulkActionDefs: [...TO_PAY_BAR],
       filter: [
         { field: 'status', operator: 'equals', value: 'approved' },
       ],

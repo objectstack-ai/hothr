@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { describe, it, expect } from 'vitest';
 import { actionToolName } from '@objectstack/spec/ai';
@@ -89,12 +89,28 @@ describe('the expense skills (hotcrm#2617)', () => {
     expect(text).toMatch(/Never mark a report paid/);
   });
 
-  it('Expense Filing writes findings on the expense before it is sent, and submits only after a yes', () => {
+  it('Expense Filing writes findings on the expense before it is sent', () => {
     const text = String(filing!.instructions);
     expect(text).toContain('review_notes');
     expect(text).toMatch(/Draft on no report/);
-    expect(text).toContain('confirm: true');
     expect(text).toContain('approval_*');
+  });
+
+  // 19.1.0 refuses `confirm` on `run_action`, and each of these actions without it (#52).
+  it('Expense Filing leaves every action that asks first to the person, and names its button in each language', () => {
+    const text = String(filing!.instructions);
+    expect(text).not.toMatch(/confirm:|run_action/);
+    expect(text).toContain('You cannot send');
+    const labels = (name: string): string[] => {
+      const { label, objectName } = action(name)!;
+      const translated = ((S.translations ?? []) as AnyRec[]).flatMap((bundle) => Object.values(bundle) as AnyRec[])
+        .map((language) => language.objects?.[objectName]?._actions?.[name]?.label).filter(Boolean);
+      return [...new Set([label, ...translated])];
+    };
+    for (const name of Object.keys(OPENED).filter((one) => OPENED[one as keyof typeof OPENED])) {
+      expect(labels(name), name).toHaveLength(4);
+      for (const label of labels(name)) expect(text, `${name} in the instructions`).toContain(label);
+    }
   });
 
   it('the storage tools are named but not bound (objectstack#34948)', () => {

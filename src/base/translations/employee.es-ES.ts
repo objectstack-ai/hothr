@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import type { TranslationData } from '@objectstack/spec/system';
 
@@ -111,7 +111,10 @@ export const employee = {
         title: { label: 'Título' },
         employee: { label: 'Empleado' },
         account_holder: { label: 'Titular' },
-        bank_name: { label: 'Banco y sucursal' },
+        bank_name: {
+          label: 'Banco y sucursal',
+          help: 'Si el país del banco usa un código para identificarlo, añádalo aquí: el routing number en EE. UU., el sort code en el Reino Unido, el IFSC en la India. El IBAN va en «Número de cuenta».',
+        },
         account_number: { label: 'Número de cuenta' },
         number_entered_by: { label: 'Número introducido por' },
         restored_at: { label: 'Restaurada el' },

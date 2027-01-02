@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { ObjectSchema, Field } from '@objectstack/spec/data';
 import { F, P } from '@objectstack/spec';
@@ -93,6 +93,15 @@ export const ExpenseReport = ObjectSchema.create({
     // Whom finance pays: the worker, or who submitted it. A copy of the name,
     // taken once by the report's hook, so a later rename does not change it.
     pay_to: Field.text({ label: 'Pay To', group: 'basic', readonly: true, maxLength: 200 }),
+
+    // Whose bank account Mark as Paid shows: the worker's employee record, or the user who submitted it.
+    payee_id: Field.formula({ label: 'Payee ID', hidden: true, returnType: 'text', expression: F`has(record.filed_for) && record.filed_for != null ? record.filed_for : record.owner_id` }),
+
+    // Whom that window names: Pay To, or who submitted it, as on a report approved before Pay To existed.
+    payee_name: Field.formula({
+      label: 'Payee', hidden: true, returnType: 'text',
+      expression: F`has(record.pay_to) && record.pay_to != null && record.pay_to != "" ? record.pay_to : record.owner_id.?name.orValue("")`,
+    }),
 
     // The worker's user, when they got one while the report waits. The approval
     // writes it, to leave them out of the decision on their own money.
@@ -255,8 +264,14 @@ export const ExpenseReport = ObjectSchema.create({
     }),
 
     // Written by Mark as Paid, never by hand.
+    // The history keeps what Undo Mark as Paid empties.
     payment_date: Field.date({ label: 'Paid On', group: 'payment', readonly: true }),
     payment_reference: Field.text({ label: 'Payment Reference', group: 'payment', maxLength: 100, readonly: true }),
+
+    // PLATFORM-GAP objectstack-ai/objectstack#48143: Mark as Paid starts with today, and an action's
+    // parameter starts with the value of a field only. Today is the company's, by its time zone.
+    // Text, as a date formula gives an instant, which a date parameter refuses.
+    pay_today: Field.formula({ label: 'Today', hidden: true, returnType: 'text', expression: F`isoDate(today())` }),
   },
 
   validations: [
@@ -274,7 +289,9 @@ export const ExpenseReport = ObjectSchema.create({
         draft: ['submitted'],
         submitted: ['approved', 'rejected', 'draft'],
         approved: ['paid'],
-        paid: [],
+        // Undo Mark as Paid alone makes this move: `expense_report_rules` refuses it to
+        // every person (#59).
+        paid: ['approved'],
         rejected: ['draft'],
       },
     },

@@ -1,4 +1,4 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { ORGANIZATION_ADMIN_GRANTS, P, cel } from '@objectstack/spec';
 import { ADMIN_FULL_ACCESS } from '@objectstack/spec/identity';

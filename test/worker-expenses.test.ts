@@ -1,7 +1,8 @@
-// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only with the HotHR Exception.
+// Copyright (C) 2027 ObjectStack AI LLC. AGPL-3.0-only.
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
+import stack from './helpers/composed-stack';
 import { hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 /**
@@ -415,6 +416,91 @@ it('a report with no owner still goes to finance', async () => {
   await systemUpdate(verify, 'hr_expense_report', { id: report, status: 'submitted' });
   await settle();
   expect((await waiting(report))!.asked).toEqual(ids(finance, finance2));
+});
+
+describe('paying', () => {
+  const pay = (action: string, as: Person | string, body: Rec): Promise<Answer> => call(as, 'POST', `/actions/hr_expense_report/${action}`, body);
+  const bank = async (owner: string, account_number: string): Promise<void> => {
+    const doc = { employee: owner, account_holder: 'Holder', bank_name: 'Example Bank', account_number };
+    expect((await call(hr, 'POST', '/data/hr_employee_bank_account', doc)).status).toBe(201);
+  };
+  /** What the window of Mark as Paid shows: Pay To, and the numbers under Bank Account. */
+  const shown = async (id: string): Promise<[string, string[]]> => {
+    const window = ((stack as Rec).actions as Rec[]).find((a) => a.name === 'mark_expense_report_paid')!;
+    const row = (await call(accountant, 'GET', `${REPORT}/${id}`)).body.record as Rec;
+    const url = String(window.preflight.read.url).replace('/api/v1', '').replace(/\$\{ctx\.record\.(\w+)\}/g, (_, field) => String(row[field]));
+    const { status, body } = await call(accountant, 'GET', encodeURI(url));
+    expect(status, JSON.stringify(body)).toBe(200);
+    return [row[(window.params as Rec[]).find((p) => p.name === 'payee')!.field], (body.records as Rec[]).map((r) => r.account_number)];
+  };
+  /** The notices a person got about a report's payment, oldest first. */
+  const told = async (who: Person, id: string): Promise<string[]> => {
+    await settle();
+    const { report_number } = await stored('hr_expense_report', id);
+    return (await verify.rows('sys_inbox_message', { user_id: who.id }))
+      .filter((m) => String(m.title).includes(report_number) && !String(m.topic).startsWith('approval')).map((m) => String(m.body_md));
+  };
+
+  it('the window shows the worker and the worker\'s bank account, never the filer\'s; the filer is told, about whom', async () => {
+    const [record] = await verify.rows('hr_employee', { user: mark.id });
+    await bank(String(record!.id), '1111111111');
+    const id = await worker();
+    await bank(id, '2222222222');
+    const without = await worker();
+    const reports = [await filed(id, { amount: 42 }), await filed(without, { amount: 8 }), await filed(undefined, { amount: 64 })];
+    for (const [i, as] of [nina, nina, boss].entries()) expect(await decide(as, reports[i]!)).toBe(200);
+    const name = (await stored('hr_employee', id)).name as string;
+    const other = (await stored('hr_employee', without)).name as string;
+    expect(await shown(reports[0]!)).toEqual([name, ['2222222222']]);
+    expect(await shown(reports[1]!), 'none, and not the filer\'s').toEqual([other, []]);
+    expect(await shown(reports[2]!)).toEqual(['mark', ['1111111111']]);
+
+    // One alone, the other two at once.
+    expect((await pay('mark_expense_report_paid', accountant, { recordId: reports[0], params: { payment_date: '2026-12-10' } })).status).toBe(200);
+    const several = await pay('mark_expense_reports_paid', accountant, { params: { payment_date: '2026-12-10', _selectedIds: reports.slice(1) } });
+    expect(several.body.data).toMatchObject({ count: 2, total: 72 });
+    expect(await told(mark, reports[0]!)).toEqual([`Paid back to ${name} on December 10, 2026: 42.00. Please tell them.`]);
+    expect(await told(mark, reports[1]!)).toEqual([`Paid back to ${other} on December 10, 2026: 8.00. Please tell them.`]);
+    expect(await told(mark, reports[2]!)).toEqual(['Paid back to you on December 10, 2026: 64.00.']);
+
+    expect((await pay('undo_expense_report_paid', admin, { recordId: reports[0], params: {} })).status).toBe(200);
+    expect(await told(mark, reports[0]!)).toHaveLength(2);
+    expect((await told(mark, reports[0]!)).join()).toContain(`The payment of 42.00 to ${name} on December 10, 2026 was marked by mistake.`);
+    expect(await told(nina, reports[0]!), 'nobody else').toEqual([]);
+  });
+
+  it('a report from before Pay To: approved, the window names who submitted it, and the payment fills it in; rejected, the next sending does', async () => {
+    const before = async (id: string): Promise<unknown> => systemUpdate(verify, 'hr_expense_report', { id, pay_to: null });
+    const [approved, rejected] = [await filed(undefined), await filed(undefined)];
+    expect(await decide(boss, approved)).toBe(200);
+    expect(await decide(boss, rejected, 'reject')).toBe(200);
+    await before(approved);
+    await before(rejected);
+    expect((await shown(approved))[0]).toBe('mark');
+    expect((await pay('mark_expense_report_paid', accountant, { recordId: approved, params: { payment_date: '2026-12-10' } })).status).toBe(200);
+    expect((await stored('hr_expense_report', approved)).pay_to).toBe('mark');
+    expect((await pay('reopen_expense_report', mark, { recordId: rejected, params: {} })).status).toBe(200);
+    await before(rejected);
+    expect((await pay('submit_expense_report', mark, { recordId: rejected, params: {} })).status).toBe(200);
+    expect((await stored('hr_expense_report', rejected)).pay_to).toBe('mark');
+  });
+
+  it('somebody without a name is named by their email address', async () => {
+    const nameless = await signUpPerson(verify, 'nameless@worker-expenses.test', { name: 'nameless', positions: ['hr_employee'] });
+    // As an import can leave it: the platform asks for a name everywhere else.
+    await verify.kernel.getService<Rec>('objectql').getDriverForObject('sys_user').update('sys_user', nameless.id, { name: ' ' });
+    expect((await stored('hr_expense_report', await filed(undefined, {}, nameless))).pay_to).toBe('nameless@worker-expenses.test');
+  });
+
+  it('a worker who got an account since then is paid on the same bank account', async () => {
+    const id = await worker();
+    await bank(id, '3333333333');
+    const report = await filed(id);
+    expect(await decide(nina, report)).toBe(200);
+    const joined = await signUpPerson(verify, 'joined@worker-expenses.test', { name: 'joined', positions: ['hr_employee'] });
+    expect((await edit(id, { user: joined.id, expense_filer: null })).status).toBe(200);
+    expect((await shown(report))[1]).toEqual(['3333333333']);
+  });
 });
 
 describe('a former filer', () => {
