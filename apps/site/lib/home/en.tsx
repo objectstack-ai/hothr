@@ -41,7 +41,7 @@ export const en = {
     text: 'HotHR runs on ObjectStack, an open-source platform. It checks permissions on every call, whether a person, a program or an assistant makes it.',
     list: [
       ['Nobody approves their own', 'Not a manager, not finance, and not an administrator.'],
-      ['Your assistant can do no more than you', 'Connect Claude or another assistant over MCP. It sees only what your account may see, and marking a report as paid stays with a person.'],
+      ['Your assistant can do no more than you', 'Connect Claude or another assistant over MCP. It sees only what your account may see. When it signs in through the browser, sending, approving and marking as paid stay with a person.'],
       ['Private stays private', 'Identity documents and bank accounts have permissions of their own. A manager does not see them.'],
     ] as [name: string, what: string][],
     all: 'Who may do what',

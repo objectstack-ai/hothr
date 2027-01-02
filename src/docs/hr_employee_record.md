@@ -51,8 +51,8 @@ When your bank account is changed, or the **Account** of your record, you get a 
   people they file for in **Workers I File For**, until HR names somebody else or the
   person gets an account.
 - Whoever holds a finance position does not see when a contract ends, not on their own
-  record, their reports' or that of somebody they file for. Ask HR. An AI assistant may tell them that HotHR does not record
-  the date; it is only hidden from them.
+  record, their reports' or that of somebody they file for. Ask HR. An AI assistant that holds a key of theirs may tell them
+  that HotHR does not record the date; it is only hidden from them.
 - **An empty tab means "nothing that you may see".** The page says *No related records
   found*, also when there is a record that is not for you.
 - **Share** is offered on these records and opens them for nobody: who sees a record follows from the table alone.
@@ -61,7 +61,7 @@ When your bank account is changed, or the **Account** of your record, you get a 
 
 ## How many people work here
 
-Ask an AI assistant that is connected to HotHR, in your own words: "How many people work
+Ask an AI assistant that holds a key of yours, in your own words: "How many people work
 here, by department?" The figure is called **Headcount that you can see**, because it counts the active
 employees whose records you may open: the whole company for HR, finance and
 administrators, yourself and your direct reports for a manager, and 1 for anybody else. Whoever files for
@@ -69,5 +69,8 @@ workers without an account has those workers counted too.
 It goes by the **Status** Active, so somebody who joins next month is in it already. Ask HR for the
 number of the company. It can be split by department and by employment type.
 
-To connect an assistant, open the account menu (your name at the foot of the sidebar) and
-choose **Connect an AI Assistant**.
+**An assistant that you signed in through the browser can't answer this.** It reaches no employee record, no private
+details and no bank account, whoever you are, and it may say that there is no such figure.
+
+For a key, open the account menu (your name at the foot of the sidebar), choose **Connect an AI Assistant**, and
+there **New API key**. Whoever holds a key has all of your rights, so give it only to a program that you trust with that.
