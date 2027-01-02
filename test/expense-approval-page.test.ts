@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { packageStacks } from '../objectstack.composition';
-import { hothrStack, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
+import { hothrStack, quiet, signUpPerson, systemUpdate, type Person } from './helpers/verify-stack';
 
 type Rec = Record<string, any>;
 
@@ -167,6 +167,8 @@ describe('sent, decided and sent again', { timeout: 30_000 }, () => {
       await ql.delete(part, { where: { request_id: open!.id }, multi: true, context: { isSystem: true } });
     }
     await ql.delete('sys_approval_request', { where: { id: open!.id }, context: { isSystem: true } });
+    await expect(press(traveler, object, button, id), 'its approval may still be opening').rejects.toMatchObject({ code: 'RECORD_LOCKED' });
+    await quiet(verify, object, id);
     await press(traveler, object, button, id);
     expect((await row(object, id)).status).toBe('draft');
     await press(traveler, object, object === 'hr_expense_report' ? 'submit_expense_report' : 'submit_expense_request', id);

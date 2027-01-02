@@ -144,3 +144,9 @@ export const conditionHolds = (stack: VerifyStack, condition: unknown, vars: Rec
 /** An UPDATE as the system: no user, no session. */
 export const systemUpdate = (stack: VerifyStack, object: string, doc: Row): Promise<Row> =>
   stack.kernel.getService<Row>('objectql').update(object, doc, { where: { id: doc.id }, context: { isSystem: true } });
+
+/** As if nothing had changed the record for six minutes: until five have passed, its approval may still be opening. */
+export const quiet = (verify: VerifyStack, object: string, id: string): Promise<unknown> =>
+  verify.kernel.getService<{ update: (...args: unknown[]) => Promise<unknown> }>('objectql').update(
+    object, { id, updated_at: new Date(Date.now() - 6 * 60 * 1000).toISOString() }, { where: { id }, context: { isSystem: true, preserveAudit: true } },
+  );
