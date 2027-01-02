@@ -25,7 +25,7 @@ export const jaJP: TranslationData = {
   },
   positions: {
     hr_employee: { label: '従業員', description: '会社で働くすべての人：自分の経費と出張を記録し、上司として回ってきたものを承認します。' },
-    hr_finance_manager: { label: '財務管理者', description: '合計 2,000 以上の経費精算書と、上司のいない人の申請を承認し、経費基準を管理します。' },
+    hr_finance_manager: { label: '財務管理者', description: '合計が会社の定めた金額以上の経費精算書と、上司のいない人の申請を承認し、経費基準を管理します。' },
     hr_expense_accountant: { label: '経費担当', description: '承認済みの経費精算書を従業員に払い戻し、経費基準を管理します。' },
     hr_specialist: { label: '人事', description: '従業員の記録、個人情報、銀行口座を管理し、すべてをそのまま閲覧します。経費を承認または支払う人には割り当てません。' },
   },

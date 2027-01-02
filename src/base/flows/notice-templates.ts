@@ -26,4 +26,17 @@ export const noticeTemplates = [
     'ja-JP': ['{{employee}}の従業員記録のアカウントが変更されました', '心当たりがない場合は人事に確認してください。'],
     'es-ES': ['Cambió la cuenta de la ficha de {{employee}}', 'Si no esperaba este cambio, consulte a Recursos Humanos.'],
   }),
+  // To the Finance Managers, when an administrator changed the amount from which they decide (#86).
+  ...Object.entries({
+    'en-US': ['You decide on expense reports from {{after | number:2}}', 'An administrator changed the total from which a Finance Manager decides too. Before: {{before | number:2}}. Now: {{after | number:2}}. Reports already submitted keep the amount they were sent with.'],
+    'zh-CN': ['报销单合计 {{after | number:2}} 起由财务主管审批', '管理员更改了财务主管也要审批的起点金额。原来：{{before | number:2}}，现在：{{after | number:2}}。已经提交的报销单仍按提交时的金额。'],
+    'ja-JP': ['合計 {{after | number:2}} 以上の経費精算書は財務管理者も承認します', '財務管理者も承認する合計金額を管理者が変更しました。変更前：{{before | number:2}}、変更後：{{after | number:2}}。提出済みの精算書には、提出時の金額が適用されます。'],
+    'es-ES': ['Usted decide sobre los informes de gastos desde {{after | number:2}}', 'Un administrador cambió el total desde el que decide también un responsable financiero. Antes: {{before | number:2}}. Ahora: {{after | number:2}}. Los informes ya enviados conservan el importe con el que se enviaron.'],
+  }).map(([locale, [subject, body]]): EmailTemplateDefinition => ({
+    name: 'hr_finance_amount_changed', label: 'Finance Decides From Changed', locale, subject: subject!, bodyText: body!, bodyHtml: `<p>${body}</p>`, active: true,
+    variables: [
+      { name: 'before', type: 'number', required: true, description: 'Amount until now' },
+      { name: 'after', type: 'number', required: true, description: 'Amount from now on' },
+    ],
+  })),
 ];

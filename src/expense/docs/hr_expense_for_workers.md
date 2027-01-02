@@ -56,8 +56,8 @@ Neither you nor the worker ever does.
 | nobody, or their account is switched off | the **Finance Managers**; if there is none besides the filer and the worker, an administrator |
 
 The worker's manager is the one on the employee record. If the worker's manager is the filer and the
-filer has no manager, the Finance Managers decide too. From a total of **2,000**, a Finance Manager decides as
-well, as on every report.
+filer has no manager, the Finance Managers decide too. From the total that
+your company set, a Finance Manager decides as well, as on every report.
 
 If the worker gets an account while the report waits and approves it themselves, that doesn't count: the
 Finance Managers are asked.

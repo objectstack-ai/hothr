@@ -119,11 +119,11 @@ the view at the top of a list opens the other views.
 
 - Your **manager** decides, the manager on your user
   record. With no manager there, the **Finance Managers** decide instead.
-- **A total of 2,000 or more**: a **Finance Manager** decides too, after
+- **From the total that your company set**: a **Finance Manager** decides too, after
   the first approver, and the report counts only once they approve. With no
   Finance Manager, an administrator does.
 - **A Finance Manager is not asked twice about one report.** If a Finance Manager took the first
-  decision, one approval is enough, also for 2,000 or more: when you have no
+  decision, one approval is enough, whatever the total: when you have no
   manager, or when your manager is a Finance Manager. The same goes for an
   administrator's first decision when nobody but you is a Finance Manager. What counts is who
   decided, and the position they held then: once the first step was handed to
@@ -132,9 +132,22 @@ the view at the top of a list opens the other views.
 **A one-person organization.** Nobody approves a report they submitted, an
 administrator included, so a report needs a second user who can approve it:
 your manager, a Finance Manager or an administrator. When your manager is
-neither of the other two, a total of **2,000** or more also needs one of them. Until
+neither of the other two, a report from the company's amount on also needs one of them. Until
 that person has been added, a submitted report waits in **Submitted** and
 nobody can decide it: **Recall** it on its page, and submit it again once they have been added.
+
+**The amount from which finance decides** stands on each report you sent, under **Finance Decides From**.
+A report with exactly this total goes to finance. It is the amount of the moment you sent the report: when the
+company changes it while the report waits, nothing changes for that report. Recalled and
+sent again, it takes the new one.
+
+An administrator sets it in the **HR** app, in **HR Settings**. Nobody else sees that entry.
+Until then it is 2,000, in whatever currency the company has.
+
+1. Open **HR Settings** and choose **New**. Later, open the record that is there and choose **Edit**: there
+   is only one, and it cannot be deleted.
+2. Enter the amount in **Finance Decides From**. **0** sends every report to finance.
+3. Save. Every Finance Manager gets a notice with the old and the new amount.
 
 The approver is written into the report's **Approver**, and the report
 appears under **Approvals** on their home page; they can open each expense on

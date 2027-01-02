@@ -46,6 +46,9 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *     would leave its expenses Approved on no report, still in the project's
  *     cost and never to be submitted again.
  *   - It stamps when the report was submitted and approved.
+ *   - **A report is sent with the company's amount** (#86): from which total finance
+ *     decides too, as it is set at that moment in the report's organization. Recalled and
+ *     sent again, it takes the one of then.
  *   - **A report is sent with its trip's amount** (#54): Reported for the Trip counts
  *     this report in the write that submits it, before its approval copies it.
  *   - **The stored report is judged, held until the write is saved** (#16).
@@ -135,6 +138,8 @@ const expenseReportRules: Hook = {
     const input = (ctx.input ?? {}) as Record<string, unknown>;
     const previous = (ctx.previous ?? {}) as Record<string, unknown>;
     const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
+    // EXPENSE_FINANCE_REVIEW_AMOUNT (`../../base/_thresholds.ts`), which a test holds this to.
+    const FINANCE_REVIEW_AMOUNT = 2000;
     const ADMIN_IDENTITIES = ['platform_admin', 'org_owner', 'org_admin'];
     const admin = ((ctx.session?.positions ?? []) as string[]).some((p) => ADMIN_IDENTITIES.includes(p));
     const id = String(previous.id ?? input.id ?? '');
@@ -219,7 +224,7 @@ const expenseReportRules: Hook = {
       // Fields the platform or this hook writes are not a person's change.
       const DERIVED = ['id', 'created_at', 'created_by', 'updated_at', 'updated_by', 'report_number',
         'total_amount', 'reimbursable_amount', 'approver', 'submitted_date', 'approved_date',
-        'request_estimated_amount', 'request_reported_amount', 'request_over_estimate', 'rejection_reason'];
+        'request_estimated_amount', 'request_reported_amount', 'request_over_estimate', 'rejection_reason', 'finance_review_amount'];
       const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
       const changed = Object.keys(input).filter((k) => !DERIVED.includes(k) && !same(input[k], previous[k]));
       if (moving && (status === 'approved' || status === 'rejected')) {
@@ -329,6 +334,10 @@ const expenseReportRules: Hook = {
       }
       input.submitted_date = new Date().toISOString();
       input.rejection_reason = null;
+      const setting = api
+        ? await api.object('hr_setting').findOne({ where: { organization_id: previous.organization_id ?? input.organization_id ?? ctx.session?.organizationId ?? null }, fields: ['expense_finance_review_amount'] })
+        : null;
+      input.finance_review_amount = setting?.expense_finance_review_amount ?? FINANCE_REVIEW_AMOUNT;
       // The approval takes its copy of the report from this very write, so the
       // trip's amount, with this report in it, is part of the write. The request is
       // held, so no other report of the trip moves before it is saved. This one is

@@ -9,8 +9,8 @@ no CRM or ERP needed.
 ## What it does today
 
 - **Expenses**: record what you spent, with the receipt, who paid and the merchant.
-- **Expense reports**: select expenses and submit them together. Your manager decides; with no manager, a Finance Manager does. A report of 2,000 or
-  more goes to a Finance Manager as well, unless one of them approved it already. Nobody approves their own.
+- **Expense reports**: select expenses and submit them together. Your manager decides; with no manager, a Finance Manager does. From a total that
+  your administrator sets, a Finance Manager decides as well, unless one of them approved it already. Nobody approves their own.
 - **For somebody without an account**: the person whom HR names files their expenses. The worker's manager decides, and the worker is paid.
 - **Payment back**: the expense accountant marks an approved report as paid, with the date and reference. This records the payment and moves no money.
 - **Travel requests**: ask before a trip, with the itinerary and an estimate. Reports for the trip are read against the estimate.

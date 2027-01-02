@@ -6,6 +6,10 @@ import type { TranslationBundle } from '@objectstack/spec/system';
 export const BaseFlowStepTranslations: TranslationBundle = {
   'zh-CN': {
     flows: {
+      finance_amount_notice: {
+        label: '通知：财务审批起点已更改',
+        nodes: { start: { label: '开始（财务审批起点已更改）' }, get_finance: { label: '查找财务主管' }, check_finance: { label: '有财务主管？' }, tell: { label: '通知财务主管' }, end: { label: '结束' } },
+      },
       employee_follows_user: {
         label: '员工档案跟随用户',
         nodes: {
@@ -65,6 +69,10 @@ export const BaseFlowStepTranslations: TranslationBundle = {
   },
   'ja-JP': {
     flows: {
+      finance_amount_notice: {
+        label: '通知：財務承認の開始金額の変更',
+        nodes: { start: { label: '開始（財務承認の開始金額の変更）' }, get_finance: { label: '財務管理者を検索' }, check_finance: { label: '財務管理者がいるか？' }, tell: { label: '財務管理者に通知' }, end: { label: '終了' } },
+      },
       employee_follows_user: {
         label: '従業員の記録をユーザーに合わせる',
         nodes: {
@@ -124,6 +132,10 @@ export const BaseFlowStepTranslations: TranslationBundle = {
   },
   'es-ES': {
     flows: {
+      finance_amount_notice: {
+        label: 'Aviso: cambió el importe desde el que decide finanzas',
+        nodes: { start: { label: 'Inicio (cambió el importe)' }, get_finance: { label: 'Buscar a los responsables financieros' }, check_finance: { label: '¿Hay un responsable financiero?' }, tell: { label: 'Avisar a los responsables financieros' }, end: { label: 'Fin' } },
+      },
       employee_follows_user: {
         label: 'El empleado sigue a su usuario',
         nodes: {

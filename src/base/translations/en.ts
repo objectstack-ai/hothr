@@ -25,7 +25,7 @@ export const en: TranslationData = {
   },
   positions: {
     hr_employee: { label: 'Employee', description: 'Anyone who works for the company: records their own expenses and trips, and approves what is sent to them as a manager.' },
-    hr_finance_manager: { label: 'Finance Manager', description: 'Signs off expense reports from 2,000 and those of people with no manager, and keeps the expense standards.' },
+    hr_finance_manager: { label: 'Finance Manager', description: 'Signs off expense reports from the amount your company set and those of people with no manager, and keeps the expense standards.' },
     hr_expense_accountant: { label: 'Expense Accountant', description: 'Pays employees back for approved expense reports, and keeps the expense standards.' },
     hr_specialist: { label: 'HR', description: 'Keeps the employee records, private details and bank accounts, and reads all of them in full. Not for somebody who also approves or pays expenses.' },
   },
