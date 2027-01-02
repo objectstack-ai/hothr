@@ -107,6 +107,10 @@ see it at once, so don't set it ahead. The record stays. If they come back, set 
 
 **Left does not switch off the account.** An administrator does that on the user.
 
+**It does not hand on approvals either.** What already waits for somebody stays with them, also when they can no longer sign
+in, until an administrator uses **Override Reassign**: in **Setup**, under **Routing & Approvals** › **Requests**. Tell the
+administrator when somebody who approves leaves.
+
 When an administrator hands the work of somebody who left to another person, the result names their
 own employee record as failed. That is right: the record stays with the person it is
 about. Any other failed line that names **Filer** is for you: the successor cannot be a filer, so name somebody else.
