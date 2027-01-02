@@ -25,8 +25,8 @@ type Flow = Automation.Flow;
  * ## No manager
  *
  * A traveler with no manager on their user record (or whose manager is
- * themselves, since nobody approves their own) is approved by the Finance
- * Managers instead (`onEmptyApprovers: 'fallback'`), as an expense is.
+ * themselves, since nobody approves their own, or is switched off) is approved by
+ * the Finance Managers instead (`onEmptyApprovers: 'fallback'`), as an expense is.
  *
  * ## Every request
  *
@@ -54,14 +54,14 @@ export const EXPENSE_REQUEST_SUBMITTED_NOW = P`has(record.status) && record.stat
 const RECALLED = P`has(vars.approver_review) && has(vars.approver_review.decision) && vars.approver_review.decision == "recall"`;
 const NOT_RECALLED = P`!has(vars.approver_review) || !has(vars.approver_review.decision) || vars.approver_review.decision != "recall"`;
 
+/** Whether the traveler's manager was found and can decide: an account that is not switched off. */
+const HAS_MANAGER = P`has(vars.managerRecord) && vars.managerRecord != null && has(vars.managerRecord.id) && vars.managerRecord.id != null
+  && (!has(vars.managerRecord.banned) || vars.managerRecord.banned != true)`;
+const NO_MANAGER = P`!has(vars.managerRecord) || vars.managerRecord == null || !has(vars.managerRecord.id) || vars.managerRecord.id == null
+  || (has(vars.managerRecord.banned) && vars.managerRecord.banned == true)`;
+
 /** What the approver wrote when rejecting, for the traveler to read on the request. */
 const REASON = cel`has(vars.rejection) && vars.rejection != null && has(vars.rejection.comment) ? vars.rejection.comment : null`;
-
-/** Whether the traveler has a manager on their user record. */
-const HAS_MANAGER = P`has(vars.ownerRecord) && vars.ownerRecord != null
-  && has(vars.ownerRecord.manager_id) && vars.ownerRecord.manager_id != null && vars.ownerRecord.manager_id != ""`;
-const NO_MANAGER = P`!has(vars.ownerRecord) || vars.ownerRecord == null
-  || !has(vars.ownerRecord.manager_id) || vars.ownerRecord.manager_id == null || vars.ownerRecord.manager_id == ""`;
 
 export const ExpenseRequestApprovalFlow: Flow = {
   name: 'expense_request_approval',
@@ -90,7 +90,14 @@ export const ExpenseRequestApprovalFlow: Flow = {
       id: 'get_owner',
       type: 'get_record',
       label: 'Get Traveler',
-      config: { objectName: 'sys_user', filter: { id: cel`record.owner_id` }, outputVariable: 'ownerRecord' },
+      config: { objectName: 'sys_user', filter: { id: cel`coalesce(record.owner_id, "none")` }, outputVariable: 'ownerRecord' },
+    },
+    {
+      // A filter on no value fails the run, so nobody is asked for by an id nobody has.
+      id: 'get_manager',
+      type: 'get_record',
+      label: 'Get the Manager',
+      config: { objectName: 'sys_user', filter: { id: cel`coalesce(has(vars.ownerRecord) && vars.ownerRecord != null && has(vars.ownerRecord.manager_id) ? vars.ownerRecord.manager_id : null, "none")` }, outputVariable: 'managerRecord' },
     },
     // The branch is on the edges, where the engine reads it.
     { id: 'check_manager', type: 'decision', label: 'Has a Manager?' },
@@ -98,7 +105,7 @@ export const ExpenseRequestApprovalFlow: Flow = {
       id: 'stamp_approver',
       type: 'update_record',
       label: 'Stamp the Manager as Approver',
-      config: { objectName: 'hr_expense_request', filter: { id: cel`record.id` }, fields: { approver: cel`vars.ownerRecord.manager_id` } },
+      config: { objectName: 'hr_expense_request', filter: { id: cel`record.id` }, fields: { approver: cel`vars.managerRecord.id` } },
     },
     {
       id: 'approver_review',
@@ -109,7 +116,8 @@ export const ExpenseRequestApprovalFlow: Flow = {
         // The restore would put Draft back first, and the state machine then
         // refuses the Rejected status this flow writes (key since spec 19.1).
         restorePriorValues: false,
-        approvers: [{ type: 'manager', value: 'owner_id' }],
+        // Stamped above, and empty when there is no manager to ask.
+        approvers: [{ type: 'field', value: 'approver' }],
         excludeSubmitter: true,
         // The owner too, whoever sent it: nobody approves their own.
         excludeUsersInFields: ['owner_id'],
@@ -144,7 +152,8 @@ export const ExpenseRequestApprovalFlow: Flow = {
   ],
   edges: [
     { id: 'e_start', source: 'start', target: 'get_owner', type: 'default' },
-    { id: 'e_owner', source: 'get_owner', target: 'check_manager', type: 'default' },
+    { id: 'e_owner', source: 'get_owner', target: 'get_manager', type: 'default' },
+    { id: 'e_manager', source: 'get_manager', target: 'check_manager', type: 'default' },
     { id: 'e_has_manager', source: 'check_manager', target: 'stamp_approver', type: 'conditional', label: 'Has a manager', condition: HAS_MANAGER },
     { id: 'e_no_manager', source: 'check_manager', target: 'approver_review', type: 'conditional', label: 'No manager', condition: NO_MANAGER },
     { id: 'e_stamped', source: 'stamp_approver', target: 'approver_review', type: 'default' },

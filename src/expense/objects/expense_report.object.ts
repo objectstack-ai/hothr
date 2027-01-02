@@ -20,8 +20,8 @@ const REJECTED_FOR_A_REASON = P`has(record.rejection_reason) && record.rejection
  * person's expenses (`../actions/expense.actions.ts`), which also submits it:
  * reporting a single expense takes no extra step.
  *
- * Every report goes to the submitter's manager
- * (`../flows/expense-report-approval.flow.ts`), and from
+ * Every report goes to the submitter's manager, or to the manager of the worker
+ * it is filed for (`../flows/expense-report-approval.flow.ts`), and from
  * EXPENSE_FINANCE_REVIEW_AMOUNT (on the report's total) to a Finance
  * Manager as well, unless one of them decided already. The project path left with Project Delivery
  * (hotcrm#3214).
@@ -77,6 +77,26 @@ export const ExpenseReport = ObjectSchema.create({
       readonly: false,
       trackHistory: true,
     }),
+
+    // The worker without an account whose money it was (docs/phases/03/design.md).
+    // Written by Submit for Reimbursement, which makes one report per person.
+    filed_for: Field.lookup('hr_employee', {
+      label: 'For',
+      group: 'basic',
+      readonly: true,
+      deleteBehavior: 'restrict',
+      referenceNameVisible: true,
+      visibleWhen: P`has(record.filed_for) && record.filed_for != null`,
+      description: 'The worker who spent the money, when somebody else files it.',
+    }),
+
+    // Whom finance pays: the worker, or who submitted it. A copy of the name,
+    // taken once by the report's hook, so a later rename does not change it.
+    pay_to: Field.text({ label: 'Pay To', group: 'basic', readonly: true, maxLength: 200 }),
+
+    // The worker's user, when they got one while the report waits. The approval
+    // writes it, to leave them out of the decision on their own money.
+    filed_for_user: Field.lookup('sys_user', { label: 'Worker Account', readonly: true, hidden: true }),
 
     report_number: Field.autonumber({
       label: 'Report Number',
@@ -202,7 +222,7 @@ export const ExpenseReport = ObjectSchema.create({
     }),
 
     // Stamped by the approval when the report is submitted: the submitter's
-    // manager.
+    // manager, or the manager of the worker it is filed for.
     approver: Field.lookup('sys_user', {
       label: 'Approver',
       group: 'basic',
@@ -264,6 +284,7 @@ export const ExpenseReport = ObjectSchema.create({
     { fields: ['owner_id'] },
     { fields: ['status'] },
     { fields: ['approver'] },
+    { fields: ['filed_for'] },
     { fields: ['hr_expense_request'] },
   ],
 

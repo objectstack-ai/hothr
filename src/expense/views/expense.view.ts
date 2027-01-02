@@ -53,6 +53,7 @@ export const ExpenseViews = defineView({
     columns: [
       { field: 'name', width: 240, link: true, pinned: 'left' },
       { field: 'owner_id', width: 160 },
+      { field: 'filed_for', width: 150 },
       { field: 'expense_date', width: 120, sortable: true },
       { field: 'category', width: 120 },
       { field: 'amount', width: 130, align: 'right' },
@@ -74,7 +75,7 @@ export const ExpenseViews = defineView({
       userActions: { editInline: true },
       data: { provider: 'object', object: 'hr_expense' },
       exportOptions: EXPORT,
-      columns: ['name', 'expense_date', 'category', 'amount', 'paid_by', 'status', 'hr_expense_report'],
+      columns: ['name', 'filed_for', 'expense_date', 'category', 'amount', 'paid_by', 'status', 'hr_expense_report'],
       filter: [
         { field: 'owner_id', operator: 'equals', value: '{current_user_id}' },
       ],

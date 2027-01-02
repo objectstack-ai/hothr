@@ -18,6 +18,9 @@ const submitRefusals = {
       nothing_selected: { message: 'Selecciona los gastos que quieres enviar para reembolso.' },
       expense_on_report: { message: 'El gasto {{name}} ya está en un informe de gastos.' },
       expense_approved: { message: 'El gasto {{name}} ya está aprobado.' },
+      not_filer: { message: 'El gasto {{name}} es de {{worker}} y ya no presentas sus gastos. Solo puedes eliminarlo.' },
+      hr_position: { message: 'Alguien con el puesto de Recursos Humanos no envía gastos de otra persona.' },
+      trip_for_worker: { message: 'El gasto {{name}} es de {{worker}}. Un viaje solo admite tus propios gastos.' },
       request_unavailable: { message: 'La solicitud de viaje elegida no es tuya o ya no existe.' },
       request_cancelled: { message: 'La solicitud de viaje {{request}} está cancelada, así que no admite nuevos informes de gastos.' },
       request_not_approved: { message: 'La solicitud de viaje {{request}} aún no está aprobada. Solo se puede rendir gastos contra una solicitud de viaje aprobada.' },
@@ -58,6 +61,18 @@ export const esES: TranslationData = {
         },
       },
     },
+    expense_filed_for: {
+      refusals: {
+        FORBIDDEN: {
+          message: 'No presentas los gastos de este trabajador. Recursos Humanos indica quién lo hace, en la ficha de empleado.',
+          reasons: {
+            not_filer: { message: 'No presentas los gastos de este trabajador. Recursos Humanos indica quién lo hace, en la ficha de empleado.' },
+            hr_position: { message: 'Alguien con el puesto de Recursos Humanos no registra gastos de otra persona.' },
+          },
+        },
+        CONFLICT: { message: 'Para se define al registrar el gasto y no se puede cambiar. Elimina el gasto y regístralo de nuevo.' },
+      },
+    },
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
@@ -66,6 +81,8 @@ export const esES: TranslationData = {
             decide: { message: 'Un informe de gastos lo aprueban o rechazan sus aprobadores, en Aprobaciones de la página de inicio, una vez enviado.' },
             pay: { message: 'Un contable de gastos marca un informe de gastos como pagado, con Marcar como pagado, una vez aprobado.' },
             submit: { message: 'Un informe de gastos lo envía la persona que hizo el gasto, y nadie en su lugar.' },
+            not_filer: { message: 'Ya no presentas los gastos de {{worker}}, así que este informe no se puede enviar. Solo puedes eliminarlo.' },
+            hr_position: { message: 'Alguien con el puesto de Recursos Humanos no envía gastos de otra persona.' },
           },
         },
         VALIDATION_FAILED: {
@@ -139,8 +156,9 @@ export const esES: TranslationData = {
       pluralLabel: 'Gastos',
       description: 'Un gasto que una persona pagó para la empresa, con su recibo',
       fields: {
-        owner_id: { label: 'Gastado por' },
+        owner_id: { label: 'Registrado por' },
         name: { label: 'Descripción' },
+        filed_for: { label: 'Para', help: 'El trabajador que hizo el gasto, cuando lo presenta otra persona.' },
         expense_date: { label: 'Fecha' },
         category: {
           label: 'Categoría',
@@ -230,6 +248,9 @@ export const esES: TranslationData = {
       description: 'Gastos enviados juntos para su aprobación y reembolso',
       fields: {
         owner_id: { label: 'Enviado por' },
+        filed_for: { label: 'Para', help: 'El trabajador que hizo el gasto, cuando lo presenta otra persona.' },
+        pay_to: { label: 'Pagar a' },
+        filed_for_user: { label: 'Cuenta del trabajador' },
         report_number: { label: 'Número de informe' },
         name: { label: 'Título' },
         customer: { label: 'Cliente', help: 'El cliente para el que fue el gasto, si lo hay.' },
@@ -468,6 +489,7 @@ export const esES: TranslationData = {
       approvals: {
         approver_review: { label: 'Revisión del responsable' },
         finance_review: { label: 'Revisión del responsable financiero' },
+        finance_again: { label: 'Nueva revisión del responsable financiero' },
       },
     },
     expense_request_approval: {
