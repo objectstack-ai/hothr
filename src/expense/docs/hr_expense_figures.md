@@ -30,8 +30,8 @@ These add up **expenses**, by the day the money was spent, whoever paid.
 | **Travel Expenses** | Approved expenses of the categories Transport and Lodging. Meals on a trip are not in it, because a report need not name the trip it belongs to. |
 | **Expenses Waiting for Approval** | The expenses on submitted reports that are not decided yet. |
 
-You can ask for them by department, person, category, who paid, and day,
-month or year.
+You can ask for them by department, person, whom they were filed for, category,
+who paid, and day, month or year.
 
 ### What employees paid themselves and get back
 
@@ -48,8 +48,8 @@ what the company paid itself is never in it.
 | **My Reimbursements** | The Reimbursement Amount of your own reports, and of nobody else's. | The day of the last approval |
 | **Amount Owed to Me** | The Amount Owed to Employees of your own reports, and of nobody else's. | None: what is owed now |
 
-You can ask for them by department, person, and the dates of submission,
-approval and payment.
+You can ask for them by department, person, whom they were filed for, and the
+dates of submission, approval and payment.
 
 ### Why two figures differ
 
@@ -78,6 +78,26 @@ The department is the one the person belongs to **today**. Somebody who moved
 takes their earlier expenses along, so the past months of both departments
 change. The departments below a department are not added to it. People in no
 department are shown as **No department**.
+
+### Expenses filed for a worker
+
+Somebody may file expenses for a worker without an account. In the figures, **Person** and
+**Department** are then those of whoever recorded the expense, not of the worker. Split by
+**Filed For** to see whose money it was; what people recorded for themselves is
+shown as **Own expenses**.
+
+For example, Li in the Office files 500.00 for Ana, who works in the Workshop, and 80.00 for an expense of their own:
+
+| Split | Total Expenses |
+| --- | --- |
+| By department | Office 580.00. The Workshop has nothing of it. |
+| By department and Filed For | Office, Own expenses 80.00; Office, Ana 500.00 |
+
+So the total of a department holds what its people filed for workers of other departments,
+and not what others filed for its own workers.
+
+An approver who may not open the worker's employee record sees a code in place of the name.
+The name is on the expense and on its report.
 
 ## Whose records a figure holds
 
@@ -153,4 +173,4 @@ An assistant that does not say which language it wants gets the names of the
 figures in English. Add `?locale=` and the language to the address, for example
 `https://hr.example.com/api/v1/mcp?locale=zh-CN`: the names of the figures and the line that
 names the source are then in that language. It does not translate the values in a
-split: the categories, who paid, and **No department** stay in English.
+split: the categories, who paid, **No department** and **Own expenses** stay in English.

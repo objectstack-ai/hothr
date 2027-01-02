@@ -14,7 +14,9 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *
  * Cancelled and Closed are the traveler's own, one click each
  * (`../actions/expense-request.actions.ts`); the state machine on the object
- * allows them from Approved only.
+ * allows them from Approved only. A trip with a paid report is closed and no
+ * longer cancelled (#84), for everybody. A payment holds the request first, so one of
+ * the same moment is seen.
  *
  * **Closed goes back to Approved with a late report (#56), or when the payment that
  * closed it was marked by mistake (#59), and in no other way.** Submit for a Trip and
@@ -51,10 +53,11 @@ const expenseRequestDecisionGuard: Hook = {
         not_asked: { message: 'Travel request {{name}} has been submitted, but its approval is not under way. Choose Back to Draft to change it, then submit it again.' },
         under_way: { message: 'Travel request {{name}} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.' },
         moved: { message: 'Travel request {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
+        paid: { message: 'Travel request {{name}} has an expense report that is already paid, so it can no longer be cancelled. To end the trip, use Close Trip.' },
       },
     },
   },
-  description: 'Leave the decision on a travel request to its approval: a person cannot set Approved or Rejected by hand. Only the traveler submits, a draft has no approver, and only a late report, or a payment taken back, sets a closed request back to Approved.',
+  description: 'Leave the decision on a travel request to its approval: a person cannot set Approved or Rejected by hand. Only the traveler submits, a draft has no approver, and only a late report, or a payment taken back, sets a closed request back to Approved. A trip with a paid report is closed, not cancelled.',
   handler: async (ctx: HookContext) => {
     // The refusal envelope (hotcrm#1075), repeated in every handler that refuses: a
     // lowered body has no module scope and `extractHookBody` THROWS on an import.
@@ -125,6 +128,17 @@ const expenseRequestDecisionGuard: Hook = {
           'RECORD_LOCKED',
           409,
         ), { reason: 'under_way', params: { name: title } });
+      }
+      if (person && now === 'approved' && next === 'cancelled') {
+        const paid = await api.object('hr_expense_report').count({ where: { hr_expense_request: String(previous.id), status: 'paid' } });
+        if (paid > 0) {
+          const title = String(previous.name ?? '');
+          throw Object.assign(refuse(
+            `Travel request ${title} has an expense report that is already paid, so it can no longer be cancelled. To end the trip, use Close Trip.`,
+            'RECORD_LOCKED',
+            409,
+          ), { reason: 'paid', params: { name: title } });
+        }
       }
     }
     if (ctx.event === 'beforeUpdate' && status !== previous.status && (status === 'draft' || status === 'submitted')) input.approver = null;
