@@ -49,6 +49,13 @@ const BOOKKEEPING = Object.fromEntries(['owner_id', 'number_entered_by', 'restor
 /** Only HR names somebody else on a leave request; the hook of the request fills in whoever asks. */
 const OWN_LEAVE = { 'hr_leave_request.employee': { readable: true, editable: false } };
 
+/**
+ * What a task of a checklist keeps for HR and administrators (docs/phases/06/design.md): the list it
+ * belongs to, which nobody else opens, and what the system notes for its notices. What the person of a task may
+ * change, its status and its note, is in `../../checklist/objects/checklist_task.hook.ts`: a lock here would hold an administrator too.
+ */
+const TASK_FIELDS = Object.fromEntries(['checklist', 'given_key', 'given_at', 'given_by'].map((f) => [`hr_checklist_task.${f}`, { readable: false, editable: true }]));
+
 /** Everybody reads the record that the company keeps on them. */
 const OWN_RECORD = {
   hr_employee: { ...READ, ...OWN },
@@ -69,6 +76,10 @@ const ONLY_OWN_RECORD = [
   { name: 'hr_leave_request_own_or_decides', label: 'Leave Requests: Own, Direct Reports and Those They Decide', object: 'hr_leave_request', operation: 'select' as const, using: 'owner_id == current_user.id || manager == current_user.id || approver == current_user.id' },
   { name: 'hr_leave_balance_own', label: 'Leave Balances: Own', object: 'hr_leave_balance', operation: 'select' as const, using: 'owner_id == current_user.id' },
   { name: 'hr_leave_document_own', label: 'Leave Documents: Own', object: 'hr_leave_document', operation: 'select' as const, using: 'owner_id == current_user.id' },
+  // A task has an owner once its checklist is started, and nobody before.
+  { name: 'hr_checklist_task_own', label: 'Tasks: Own', object: 'hr_checklist_task', operation: 'select' as const, using: 'owner_id == current_user.id' },
+  // A second lock: both objects are private, and no set for everybody opens them. The tasks of a template follow the template.
+  ...['hr_checklist', 'hr_checklist_template'].map((object) => ({ name: `${object}_nobody_else`, label: 'Checklists and Templates: HR and Administrators Alone', object, operation: 'select' as const, using: '1 == 0' })),
 ];
 
 const OWN_ORGANIZATION_SETTINGS = (['select', 'update'] as const).map((operation) => ({
@@ -102,7 +113,7 @@ export const HrUserSet = {
   label: 'HR User',
   description: 'Every member: records their own expenses and travel requests, and reads the expense standards.',
   isDefault: true,
-  fields: { ...OWN_PRIVATE_FIELDS, ...LEAVING_FIELDS, ...BOOKKEEPING, ...OWN_LEAVE },
+  fields: { ...OWN_PRIVATE_FIELDS, ...LEAVING_FIELDS, ...BOOKKEEPING, ...OWN_LEAVE, ...TASK_FIELDS },
   rowLevelSecurity: [...ONLY_OWN_RECORD, ...SETTINGS_OF_ADMINISTRATORS],
   objects: {
     ...OWN_RECORD,
@@ -115,6 +126,7 @@ export const HrUserSet = {
     hr_leave_balance: { ...READ, ...OWN },
     hr_leave_request: { ...WRITE, ...OWN },
     hr_leave_document: { ...WRITE, ...OWN },
+    hr_checklist_task: { ...READ, allowEdit: true, ...OWN },
     sys_attachment: READ,
     sys_comment: WRITE,
     sys_activity: READ,
@@ -131,7 +143,7 @@ export const HrEmployeeSet = {
   name: 'hr_employee',
   label: 'Employee',
   description: 'Records, corrects and deletes their own expenses and travel requests, and attaches the receipts.',
-  fields: { ...OWN_PRIVATE_FIELDS, ...LEAVING_FIELDS, ...BOOKKEEPING, ...OWN_LEAVE },
+  fields: { ...OWN_PRIVATE_FIELDS, ...LEAVING_FIELDS, ...BOOKKEEPING, ...OWN_LEAVE, ...TASK_FIELDS },
   rowLevelSecurity: ONLY_OWN_RECORD,
   objects: {
     ...OWN_RECORD,
@@ -144,6 +156,7 @@ export const HrEmployeeSet = {
     hr_leave_balance: { ...READ, ...OWN },
     hr_leave_request: { ...FULL, ...OWN },
     hr_leave_document: { ...FULL, ...OWN },
+    hr_checklist_task: { ...READ, allowEdit: true, ...OWN },
     ...COLLABORATION,
   },
 };
@@ -196,8 +209,8 @@ export const HrSpecialistSet = {
   name: 'hr_specialist',
   label: 'HR',
   description: 'Keeps the employee records, private details and bank accounts, and reads all of them in full.',
-  systemPermissions: ['hr_view_identity', 'hr_view_bank_account', 'hr_list_contracts_ending', 'hr_list_leaving'],
-  fields: Object.fromEntries([...Object.keys(OWN_PRIVATE_FIELDS), ...Object.keys(LEAVING_FIELDS), ...Object.keys(NO_CONTRACT_DATE), ...Object.keys(OWN_LEAVE)].map((f) => [f, { readable: true, editable: true }])),
+  systemPermissions: ['hr_view_identity', 'hr_view_bank_account', 'hr_list_contracts_ending', 'hr_list_leaving', 'hr_list_checklist_tasks'],
+  fields: Object.fromEntries([...Object.keys(OWN_PRIVATE_FIELDS), ...Object.keys(LEAVING_FIELDS), ...Object.keys(NO_CONTRACT_DATE), ...Object.keys(OWN_LEAVE), ...Object.keys(TASK_FIELDS)].map((f) => [f, { readable: true, editable: true }])),
   rowLevelSecurity: OWN_ORGANIZATION_SETTINGS,
-  objects: { hr_setting: WRITE, hr_employee: { ...ALL, allowExport: true }, hr_employee_private: ALL, hr_employee_bank_account: ALL, sys_activity: READ, hr_leave_type: ALL, hr_leave_balance: { ...ALL, allowExport: true }, hr_leave_request: ALL, hr_leave_document: ALL },
+  objects: { hr_setting: WRITE, hr_employee: { ...ALL, allowExport: true }, hr_employee_private: ALL, hr_employee_bank_account: ALL, sys_activity: READ, hr_leave_type: ALL, hr_leave_balance: { ...ALL, allowExport: true }, hr_leave_request: ALL, hr_leave_document: ALL, hr_checklist_template: ALL, hr_checklist_template_task: ALL, hr_checklist: ALL, hr_checklist_task: ALL },
 };

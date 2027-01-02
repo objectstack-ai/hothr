@@ -23,11 +23,13 @@ export interface HookObjectApi {
   count: (q: { where?: Doc }) => Promise<number>;
   find: (q: HookQuery) => Promise<Array<Doc>>;
   findOne: (q: HookQuery) => Promise<Doc | null>;
-  insert: (doc: Doc) => Promise<unknown>;
+  insert: (doc: Doc | Doc[]) => Promise<unknown>;
   update: {
     (doc: Doc & { id: string }, options: { where: Doc }): Promise<unknown>;
     (changes: Doc, options: { where: Doc; multi: true }): Promise<unknown>;
   };
+  /** Many records, each with its own values. */
+  updateEach: (changes: Array<{ where: Doc; data: Doc }>) => Promise<unknown>;
   delete: (options: { where: Doc }) => Promise<unknown>;
 }
 

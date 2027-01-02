@@ -105,11 +105,12 @@ number.
 ## Somebody leaves
 
 Enter the **Planned Last Day** as soon as you know it. Only HR and administrators can read it, also their own and each other's.
+Once HR starts a checklist for the leaving, everybody with a task on it reads the day in their task.
 In the night after that day the status becomes **Left** by itself. If the person stays, empty it.
 
 Administrators of the organization, and everybody with the permission set **Viewer**, can read the system's log of
-notices and of automatic steps. They see there that somebody is leaving, and about when; and whose contract or probation
-ends, and when. Who should not know this must not get either.
+notices and of automatic steps. They see there that somebody is leaving, and about when; whose contract or probation
+ends, and when; for whom a checklist was started, and who has tasks on it. Who should not know this must not get either.
 
 If somebody cannot be set to **Left** at night, HR gets one notice for that planned day. Open the record, and set it yourself.
 
@@ -133,8 +134,8 @@ Delete a record only when it was created by mistake. Its private details go with
 with a bank account cannot be deleted: delete the bank account first.
 
 HotHR deletes nothing by itself. How long you have to keep the data of somebody who
-left, and when you must delete it, differs by country: ask your legal adviser. Then enter the months in **HR Settings**,
-and HR gets a notice when the time of somebody who left is over. You can
+left, and when you must delete it, differs by country. How HR is told when the time is over, **and what a deletion does not
+reach**, is in [Contracts, Leaving and Old Data](./hr_employee_leaving.md). You can
 delete the private details or the bank account alone.
 
 What is deleted stays in the recycle bin for a time, 30 days unless your server is set otherwise.

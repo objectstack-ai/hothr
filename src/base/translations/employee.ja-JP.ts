@@ -47,6 +47,7 @@ export const employee = {
       _relatedLists: {
         hr_employee_bank_account: { label: '銀行口座' },
         hr_employee_private: { label: '個人情報' },
+        hr_checklist: { label: 'チェックリスト' },
         hr_expense: { label: '代行した経費' },
         hr_expense_report: { label: '代行した精算書' },
       },
