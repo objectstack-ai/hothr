@@ -53,6 +53,8 @@ export const Expense = ObjectSchema.create({
     transfer: false,
   },
   nameField: 'name',
+  // `receipt_key` too: whoever types a number without its spaces finds every way it was written.
+  searchableFields: ['name', 'merchant', 'receipt_number', 'receipt_key'],
   highlightFields: ['amount', 'expense_date', 'paid_by', 'status'],
 
   fieldGroups: [
@@ -113,6 +115,52 @@ export const Expense = ObjectSchema.create({
     receipt_number: Field.text({
       label: 'Receipt Number',
       group: 'basic',
+      maxLength: 100,
+    }),
+
+    // Two signs for the approver and finance (#58), never a block: the expense has no
+    // attachment, and its receipt number is on another expense, whoever filed that one.
+    // The platform counts the attachments, whenever one is added or removed.
+    receipt_count: Field.summary({
+      label: 'Receipts',
+      group: 'basic',
+      readonly: true,
+      hidden: true,
+      description: 'How many files are attached.',
+      summaryOperations: {
+        object: 'sys_attachment',
+        field: 'id',
+        function: 'count',
+        relationshipField: 'parent_id',
+        filter: { parent_object: 'hr_expense' },
+      },
+    }),
+
+    // Written by `expense_receipt_missing` from the count, a moment after it moves.
+    no_receipt: Field.boolean({
+      label: 'No Receipt',
+      group: 'basic',
+      readonly: true,
+      defaultValue: true,
+      description: 'Nothing is attached to this expense.',
+    }),
+
+    // Written by `expense_receipt_number`. It says only that the number is on another
+    // expense, never whose.
+    receipt_number_repeated: Field.boolean({
+      label: 'Number Used Before',
+      group: 'basic',
+      readonly: true,
+      defaultValue: false,
+      description: 'The receipt number is on another expense too.',
+    }),
+
+    // The receipt number without spaces and in capitals, which is what is compared.
+    receipt_key: Field.text({
+      label: 'Receipt Number, Compared',
+      group: 'basic',
+      readonly: true,
+      hidden: true,
       maxLength: 100,
     }),
 
@@ -219,6 +267,7 @@ export const Expense = ObjectSchema.create({
     { fields: ['hr_expense_report'] },
     // A duplicate check by receipt number is one indexed query (hotcrm#2616).
     { fields: ['receipt_number'] },
+    { fields: ['receipt_key'] },
   ],
 
   enable: {

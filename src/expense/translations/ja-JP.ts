@@ -36,6 +36,13 @@ const submitRefusals = {
   },
 };
 
+/** What the person reads when a report went out with a sign (#58): one set for both submits. */
+const submitOutcomes = {
+  no_receipt: '申請しました。領収書のない経費：{{ result.no_receipt }} 件。領収書は今からでも経費に添付できます。',
+  number_repeated: '申請しました。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。間違いの場合は「自分の精算書」で精算書を取り下げてください。',
+  both_signs: '申請しました。領収書のない経費：{{ result.no_receipt }} 件。別の経費にも同じ領収書番号がある経費：{{ result.repeated }} 件。直すには「自分の精算書」で精算書を取り下げてください。',
+};
+
 export const jaJP: TranslationData = {
   // This package's name and description on Setup's package list (`packages.MANIFEST_ID`).
   packages: {
@@ -163,6 +170,10 @@ export const jaJP: TranslationData = {
         },
         merchant: { label: '支払先' },
         receipt_number: { label: '領収書番号' },
+        receipt_count: { label: '領収書の数', help: '添付されているファイルの数。' },
+        no_receipt: { label: '領収書なし', help: 'この経費には何も添付されていません。' },
+        receipt_number_repeated: { label: '番号が使用済み', help: '別の経費にも同じ領収書番号があります。' },
+        receipt_key: { label: '領収書番号（照合用）' },
         source: {
           label: '登録元',
           help: '手入力、エージェントによる登録、またはインポート。',
@@ -211,12 +222,17 @@ export const jaJP: TranslationData = {
         expense_amount_decimals: { message: '金額は小数点以下2桁までです。' },
       },
       _actions: {
-        submit_for_reimbursement: { label: '精算を申請', successMessage: '精算を申請しました。「自分の精算書」で進捗を確認できます。', refusals: submitRefusals },
+        submit_for_reimbursement: { label: '精算を申請', successMessage: '精算を申請しました。「自分の精算書」で進捗を確認できます。', outcomeMessages: submitOutcomes, refusals: submitRefusals },
         submit_trip_for_reimbursement: {
           label: '出張申請に紐づけて精算',
           description: 'これらの経費を、承認済みまたは完了の出張申請に紐づけて精算します。',
           submitText: '申請',
           successMessage: '出張申請に紐づけて精算を申請しました。「自分の精算書」で進捗を確認できます。',
+          outcomeMessages: submitOutcomes,
+          notices: {
+            no_receipt: { body: 'この経費には領収書がありません。' },
+            number_repeated: { body: 'この経費の領収書番号は、別の経費でも使われています。' },
+          },
           refusals: submitRefusals,
           params: {
             hr_expense_request: { label: '出張申請', helpText: 'これらの経費を使った出張申請。承認済みのものと完了したものを選べます。完了したものは承認済みに戻ります。' },
@@ -235,6 +251,8 @@ export const jaJP: TranslationData = {
         customer: { label: '顧客', help: '支出の対象となった顧客（ある場合）。' },
         total_amount: { label: '合計' },
         reimbursable_amount: { label: '払戻額', help: '従業員が立て替えた経費。' },
+        expenses_without_receipt: { label: '領収書なしの件数', help: '何も添付されていない経費の件数。' },
+        expenses_with_repeated_number: { label: '使用済み番号の件数', help: '別の経費にも同じ領収書番号がある経費の件数。' },
         status: {
           label: 'ステータス',
           options: {

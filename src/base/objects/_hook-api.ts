@@ -29,4 +29,6 @@ export interface HookObjectApi {
 
 export interface HookApi {
   object: (name: string) => HookObjectApi;
+  /** What `work` writes is saved together or not at all. */
+  transaction: <T>(work: () => Promise<T>) => Promise<T>;
 }
