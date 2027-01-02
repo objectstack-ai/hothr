@@ -25,7 +25,7 @@ export const esES: TranslationData = {
   },
   positions: {
     hr_employee: { label: 'Empleado', description: 'Cualquier persona que trabaja en la empresa: registra sus gastos y viajes, y aprueba lo que se le envía como responsable.' },
-    hr_finance_manager: { label: 'Responsable financiero', description: 'Aprueba los informes de gastos desde 2.000 y los de quienes no tienen responsable, y mantiene las normas de gastos.' },
+    hr_finance_manager: { label: 'Responsable financiero', description: 'Aprueba los informes de gastos a partir del importe que fijó su empresa y los de quienes no tienen responsable, y mantiene las normas de gastos.' },
     hr_expense_accountant: { label: 'Contable de gastos', description: 'Reembolsa a los empleados los informes aprobados y mantiene las normas de gastos.' },
     hr_specialist: { label: 'Recursos Humanos', description: 'Lleva las fichas de empleados, los datos privados y las cuentas bancarias, y los lee completos. No es para quien también aprueba o paga gastos.' },
   },

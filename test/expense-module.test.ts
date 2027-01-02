@@ -91,6 +91,7 @@ describe('the expense module ships inside the HotHR artifact (hotcrm#2556, hotcr
       ['Expense Reports', 'hr_expense_report', 'expense_reports_to_pay'],
       ['Travel Requests', 'hr_expense_request', 'my_travel_requests'],
       ['Expense Standards', 'hr_expense_standard', null],
+      ['HR Settings', 'hr_setting', 'hr_settings'],
     ]);
     expect(((stack.books ?? []) as Rec[]).map((b) => b.name)).toEqual(['hr_expense_manual']);
     expect(((stack.flows ?? []) as Rec[]).map((f) => f.name).sort(), 'per-expense approval retired').toEqual([
