@@ -65,7 +65,7 @@ export const ExpenseReport = ObjectSchema.create({
   ],
 
   relatedLists: [
-    { list: 'hr_expense', columns: ['name', 'expense_date', 'category', 'amount', 'paid_by', 'merchant', 'status', 'review_notes'] },
+    { list: 'hr_expense', columns: ['name', 'expense_date', 'category', 'amount', 'no_receipt', 'receipt_number_repeated', 'paid_by', 'merchant', 'status', 'review_notes'] },
     '*',
   ],
 
@@ -188,6 +188,36 @@ export const ExpenseReport = ObjectSchema.create({
         function: 'sum',
         relationshipField: 'hr_expense_report',
         filter: { paid_by: 'employee' },
+      },
+    }),
+
+    // The signs of its expenses (#58), counted here because the approval page shows the
+    // fields of the report and not its expenses.
+    expenses_without_receipt: Field.summary({
+      label: 'Without Receipt',
+      group: 'basic',
+      readonly: true,
+      description: 'How many expenses have nothing attached.',
+      summaryOperations: {
+        object: 'hr_expense',
+        field: 'id',
+        function: 'count',
+        relationshipField: 'hr_expense_report',
+        filter: { no_receipt: true },
+      },
+    }),
+
+    expenses_with_repeated_number: Field.summary({
+      label: 'Number Reused',
+      group: 'basic',
+      readonly: true,
+      description: 'How many expenses have a receipt number that is on another expense too.',
+      summaryOperations: {
+        object: 'hr_expense',
+        field: 'id',
+        function: 'count',
+        relationshipField: 'hr_expense_report',
+        filter: { receipt_number_repeated: true },
       },
     }),
 

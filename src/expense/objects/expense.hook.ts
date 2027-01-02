@@ -168,4 +168,101 @@ const expenseLineLock: Hook = {
   },
 };
 
-export default [expenseLineLock];
+/**
+ * Is the receipt number on another expense (#58)? A sign for the employee, the approver and
+ * finance, never a block.
+ *
+ * **Compared** without spaces and in capitals (`receipt_key`), with everybody's expenses in
+ * the organization, whatever their status. An empty number is never a repeat.
+ *
+ * **Only the expense being written is marked, ⛔ never the other one.** A write to the other
+ * person's expense would stand in its history under this person's name, and say whose
+ * expense has the same number. So the later expense has the sign, and the earlier one gets it when
+ * it is next changed or sent, if the number is still on both.
+ *
+ * **Judged again on the way to the approver**: on every change by a person, when the expense goes
+ * on a report and when its report is sent or comes back. Two people who enter one number in the same moment
+ * do not see each other's, and a restore from the recycle bin runs no hook.
+ *
+ * `runAs: 'system'` reads across people's records; nothing but yes or no is kept of it.
+ *
+ * **No Receipt is judged here too**, when the expense goes on a report, and at each of these writes
+ * for an expense from before #58: nothing has counted its attachments yet (`receipt_count` is
+ * empty, which is not zero), so they are counted here.
+ */
+const expenseReceiptNumber: Hook = {
+  name: 'expense_receipt_number',
+  object: 'hr_expense',
+  events: ['beforeInsert', 'beforeUpdate'],
+  priority: 110,
+  runAs: 'system',
+  description: 'Mark an expense whose receipt number, spaces and case aside, is on another expense too, and count the receipts of one from before they were counted.',
+  handler: async (ctx: HookContext) => {
+    const api = ctx.api as HookApi | undefined;
+    if (!api) return;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const previous = (ctx.previous ?? {}) as Record<string, unknown>;
+    const reportId = (v: unknown): string => (v && typeof v === 'object' ? String((v as { id?: unknown }).id ?? '') : String(v ?? ''));
+    if (ctx.event === 'beforeUpdate') {
+      const person = Boolean(ctx.user?.id) && !ctx.session?.isSystem;
+      const sent = Boolean(reportId(input.hr_expense_report)) || input.status === 'submitted' || input.status === 'draft';
+      if (!person && !sent && !('receipt_number' in input)) return;
+    }
+    const number = 'receipt_number' in input ? input.receipt_number : previous.receipt_number;
+    const key = String(number ?? '').replace(/\s+/g, '').toUpperCase();
+    const organization = previous.organization_id ?? input.organization_id ?? ctx.session?.organizationId;
+    const where = { receipt_key: key, ...(organization ? { organization_id: organization } : {}) };
+    const same = key ? await api.object('hr_expense').find({ where, fields: ['id'], top: 2 }) : [];
+    input.receipt_key = key || null;
+    input.receipt_number_repeated = same.some((row) => String(row.id) !== String(previous.id ?? ''));
+    if (ctx.event !== 'beforeUpdate') return;
+    const uncounted = previous.receipt_count === null || previous.receipt_count === undefined;
+    if (!uncounted && !reportId(input.hr_expense_report)) return;
+    const receipts = uncounted
+      ? await api.object('sys_attachment').count({ where: { parent_object: 'hr_expense', parent_id: String(previous.id ?? '') } })
+      : Number(previous.receipt_count);
+    input.no_receipt = receipts === 0;
+  },
+};
+
+/**
+ * No Receipt follows the number of attachments (#58).
+ *
+ * **After the attachment is saved, in a write of its own.** Whoever attaches a file holds the
+ * expense, and the sign moves the report's count. In one write that would hold the expense before its
+ * report, against the order of every other write (`expense_line_lock`): a recall of the same
+ * moment then waited for the attachment and the attachment for the recall, the database ended
+ * the recall, and the report stayed Submitted with no approval. So the report is held here first.
+ *
+ * An expense that goes on a report takes the sign with it, for an attachment added just before;
+ * Submit for Reimbursement holds the expense, so the count it has then is the last one.
+ */
+const expenseReceiptMissing: Hook = {
+  name: 'expense_receipt_missing',
+  object: 'hr_expense',
+  events: ['afterUpdate'],
+  priority: 120,
+  async: true,
+  runAs: 'system',
+  description: 'Mark an expense that has no attachment, and take the mark away when one is added.',
+  handler: async (ctx: HookContext) => {
+    const api = ctx.api as HookApi | undefined;
+    const input = (ctx.input ?? {}) as Record<string, unknown>;
+    const id = String((ctx.previous as Record<string, unknown> | undefined)?.id ?? input.id ?? '');
+    if (!api || !id || !('receipt_count' in input)) return;
+    await api.transaction(async () => {
+      const E = api.object('hr_expense');
+      const seen = await E.findOne({ where: { id }, fields: ['hr_expense_report'] });
+      const on = seen?.hr_expense_report;
+      const report = { where: { id: String((on && typeof on === 'object' ? (on as { id?: unknown }).id : on) ?? '') }, fields: ['id'], lockRows: true };
+      if (report.where.id) await api.object('hr_expense_report').find(report);
+      const expense = { where: { id }, fields: ['id', 'receipt_count', 'no_receipt'], lockRows: true };
+      const [stored] = await E.find(expense);
+      if (!stored) return;
+      const missing = Number(stored.receipt_count ?? 0) === 0;
+      if (Boolean(stored.no_receipt) !== missing) await E.update({ id, no_receipt: missing }, { where: { id } });
+    });
+  },
+};
+
+export default [expenseLineLock, expenseReceiptNumber, expenseReceiptMissing];
