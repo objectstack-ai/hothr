@@ -20,7 +20,7 @@ const submitRefusals = {
       expense_approved: { message: '费用{{name}}已经批准。' },
       request_unavailable: { message: '所选的出差申请不是你的，或已不存在。' },
       request_cancelled: { message: '出差申请{{request}}已取消，不能再提交新的报销单。' },
-      request_not_approved: { message: '出差申请{{request}}尚未批准。只有已批准的出差申请才能报销。' },
+      request_not_approved: { message: '出差申请{{request}}尚未批准。只有已批准或已关闭的出差申请才能报销。' },
       not_yours_one: { message: '所选的 1 笔费用不是你的，或已不存在。' },
       not_yours_many: { message: '所选的 {{count}} 笔费用不是你的，或已不存在。' },
     },
@@ -103,6 +103,7 @@ export const zhCN: TranslationData = {
           reasons: {
             in_review: { message: '出差申请{{name}}已经提交，正在等待审批。请先撤回再修改。' },
             moved: { message: '出差申请{{name}}刚刚有了变化，因此没有保存。请重新打开查看当前状态。' },
+            paid: { message: '出差申请{{name}}已有报销单付款，不能再取消。要结束这次出差，请用「结束出差」。' },
           },
         },
       },

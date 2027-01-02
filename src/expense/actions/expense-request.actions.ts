@@ -19,7 +19,8 @@ import { P } from '@objectstack/spec';
  *   did not open (#38); once an approval is open, the platform hides the button and
  *   refuses the write.
  * - **Cancel** (Approved): the trip is called off, or its plan changed; a new
- *   plan is a new request, since the planned values lock on approval.
+ *   plan is a new request, since the planned values lock on approval. Refused once a
+ *   report of the trip is paid (#84): that trip is closed.
  * - **Close Trip** (Approved): the trip is over. A request closes by itself when
  *   its last open expense report is paid after its end date (#56); this is for
  *   every other one, at any time. It asks first, and names the trip: a bare
@@ -79,7 +80,7 @@ export const CancelExpenseRequestAction: Action = {
   ai: {
     exposed: true,
     requiresConfirmation: true,
-    description: 'Cancels one of the caller\'s Approved travel requests: the trip is called off or its plan changed. Cannot be undone; a new plan is a new request. Ask the person before running it.',
+    description: 'Cancels one of the caller\'s Approved travel requests: the trip is called off or its plan changed. Cannot be undone; a new plan is a new request. Refused once an expense report of the trip is paid: close the trip instead. Ask the person before running it.',
   },
 };
 
@@ -99,6 +100,6 @@ export const CloseExpenseRequestAction: Action = {
   ai: {
     exposed: true,
     requiresConfirmation: true,
-    description: 'Closes one of the caller\'s Approved travel requests once the trip is over. It can no longer be cancelled then, and it goes back to Approved only when a late expense is submitted for it. Ask the person before running it.',
+    description: 'Closes one of the caller\'s Approved travel requests once the trip is over. It goes back to Approved when a late expense is submitted for it. Ask the person before running it.',
   },
 };

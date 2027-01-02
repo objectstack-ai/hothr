@@ -20,7 +20,7 @@ const submitRefusals = {
       expense_approved: { message: '経費 {{name}} はすでに承認済みです。' },
       request_unavailable: { message: '選択した出張申請はあなたのものではないか、すでに存在しません。' },
       request_cancelled: { message: '出張申請 {{request}} は取り消されているため、新しい経費精算書は受け付けません。' },
-      request_not_approved: { message: '出張申請 {{request}} はまだ承認されていません。精算できるのは承認済みの出張申請のみです。' },
+      request_not_approved: { message: '出張申請 {{request}} はまだ承認されていません。精算できるのは承認済みまたは完了した出張申請のみです。' },
       not_yours_one: { message: '選択した経費のうち 1 件はあなたのものではないか、すでに存在しません。' },
       not_yours_many: { message: '選択した経費のうち {{count}} 件はあなたのものではないか、すでに存在しません。' },
     },
@@ -103,6 +103,7 @@ export const jaJP: TranslationData = {
           reasons: {
             in_review: { message: '出張申請 {{name}} はすでに提出され、承認待ちです。変更するには取り消してください。' },
             moved: { message: '出張申請 {{name}} はその間に変更されたため、保存されませんでした。開き直して現在の状態を確認してください。' },
+            paid: { message: '出張申請 {{name}} には支払済みの経費精算書があるため、キャンセルできません。出張を終えるには「出張を完了」を使ってください。' },
           },
         },
       },

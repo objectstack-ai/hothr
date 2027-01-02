@@ -477,4 +477,86 @@ describe('the last payment closes a trip, and a late report opens it (#56)', () 
     expect(refused).toEqual([400, 'VALIDATION_FAILED', expect.stringMatching(/is cancelled, so it takes no new expense report\.\nNothing was submitted\.$/)]);
     expect((await tripNow(trip))!.status).toBe('cancelled');
   });
+
+  test('a report sent first, and the trip cancelled then: both go through, as one after the other', async () => {
+    const trip = await approvedTrip();
+    const late = await newExpense();
+    expect(await inOrder('hr_expense_request', trip, () => send(late.id, trip), () => patch('hr_expense_request', trip, { status: 'cancelled' }))).toEqual([200, 200]);
+    expect(await tripNow(trip)).toEqual({ status: 'cancelled', reported: '40.00' });
+  });
+
+  test('a report paid while its traveler cancels the trip: paid first, the trip is not cancelled (#84)', async () => {
+    const cancel = (trip: string) => () => patch('hr_expense_request', trip, { status: 'cancelled' });
+    const nameOf = async (trip: string) => (await app.database.query<{ name: string }>(`select name from hr_expense_request where id = '${trip}'`))[0]!.name;
+    // Another report is open, so the payment leaves the trip Approved.
+    const open = await approvedTrip();
+    const { id } = await report('approved', open);
+    await report('draft', open);
+    expect(await inOrder('hr_expense_request', open, () => pay(id), cancel(open))).toEqual([200, [409, 'RECORD_LOCKED',
+      `Travel request ${await nameOf(open)} has an expense report that is already paid, so it can no longer be cancelled. To end the trip, use Close Trip.`]]);
+    expect(await tripNow(open)).toEqual({ status: 'approved', reported: '40.00' });
+    // The last report: the payment closes the trip.
+    const last = await approvedTrip();
+    const only = await report('approved', last);
+    expect(await inOrder('hr_expense_request', last, () => pay(only.id), cancel(last))).toEqual([200, [409, 'RECORD_LOCKED',
+      `Travel request ${await nameOf(last)} has changed in the meantime, so nothing was saved. Open it again to see where it stands.`]]);
+    expect(await tripNow(last)).toEqual({ status: 'closed', reported: '40.00' });
+    // Cancelled first: the approved report is still paid, as it is a moment later.
+    const gone = await approvedTrip();
+    const ticket = await report('approved', gone);
+    expect(await inOrder('hr_expense_request', gone, cancel(gone), () => pay(ticket.id))).toEqual([200, 200]);
+    expect(await tripNow(gone)).toEqual({ status: 'cancelled', reported: '40.00' });
+  });
+});
+
+describe('the legs of a travel request while it is sent (#69)', () => {
+  const sendTrip = (id: string) => patch('hr_expense_request', id, { status: 'submitted' });
+  const leg = (trip: string, destination: string) => ({ hr_expense_request: trip, kind: 'train', origin: 'Shanghai', destination, start_date: '2026-12-01' });
+  const add = (trip: string) => employee.user.call('POST', '/data/hr_expense_request_line', leg(trip, 'Added'));
+  const edit = (id: string, values: Record<string, unknown>) => employee.user.call('PATCH', `/data/hr_expense_request_line/${id}`, values);
+  const legs = async (trip: string) => (await app.database.query<{ destination: string }>(
+    `select destination from hr_expense_request_line where hr_expense_request = '${trip}' order by destination`)).map((row) => row.destination);
+  const held = async (trip: string) => {
+    const [{ request_number }] = await app.database.query<{ request_number: string }>(`select request_number from hr_expense_request where id = '${trip}'`);
+    return [409, 'RECORD_LOCKED', `Travel request ${request_number} is Submitted, so its legs are held: only a Booking Reference can still be written. Recall it to Draft to change them.`];
+  };
+  /** A draft trip with one leg, and another draft trip to move it to. */
+  const plan = async () => {
+    const [{ id: trip }, { id: elsewhere }] = [await newTrip(), await newTrip()];
+    const { id } = await employee.user.create('hr_expense_request_line', leg(trip, 'Planned'));
+    return { trip, elsewhere, id };
+  };
+  type Plan = Awaited<ReturnType<typeof plan>>;
+  const changes: [string, (own: Plan) => Promise<Answer>, string[]][] = [
+    ['added', ({ trip }) => add(trip), ['Added', 'Planned']],
+    ['changed', ({ id }) => edit(id, { destination: 'Changed' }), ['Changed']],
+    ['removed', ({ id }) => employee.user.call('DELETE', `/data/hr_expense_request_line/${id}`), []],
+    ['moved to another request', ({ id, elsewhere }) => edit(id, { hr_expense_request: elsewhere }), []],
+  ];
+
+  test.each(changes)('a leg %s: after the request was sent it is refused, and before it is part of what is sent', async (_what, change, after) => {
+    const late = await plan();
+    expect(await inOrder('hr_expense_request', late.trip, () => sendTrip(late.trip), () => change(late))).toEqual([200, await held(late.trip)]);
+    expect(await legs(late.trip)).toEqual(['Planned']);
+    expect(await openApprovals(late.trip)).toBe(1);
+    const early = await plan();
+    expect(await inOrder('hr_expense_request', early.trip, () => change(early), () => sendTrip(early.trip))).toEqual([200, 200]);
+    expect(await legs(early.trip)).toEqual(after);
+    expect(await openApprovals(early.trip)).toBe(1);
+  });
+
+  test('two legs added at once are numbered 1 and 2', async () => {
+    const { id } = await newTrip();
+    expect(await inOrder('hr_expense_request', id, () => add(id), () => add(id))).toEqual([200, 200]);
+    const lines = await app.database.query<{ line_number: number }>(`select line_number::int from hr_expense_request_line where hr_expense_request = '${id}' order by line_number`);
+    expect(lines).toEqual([{ line_number: 1 }, { line_number: 2 }]);
+  });
+
+  test('two legs that change places between two requests: neither call is stopped by the database', async () => {
+    for (const gap of [0, 10, 30]) {
+      const [one, two] = [await plan(), await plan()];
+      const answers = await Promise.all([edit(one.id, { hr_expense_request: two.trip }), wait(gap).then(() => edit(two.id, { hr_expense_request: one.trip }))]);
+      expect(answers.map(said), `${gap} ms`).toEqual([200, 200]);
+    }
+  });
 });
