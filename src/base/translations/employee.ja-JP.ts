@@ -16,13 +16,14 @@ export const employee = {
         user: { label: 'アカウント', help: 'この人がサインインに使うユーザー。アカウントがない人は空欄にします。先にユーザーの上司と部門を設定してください。ここに入力した内容はそれに置き換わります。' },
         department: { label: '部門', help: 'アカウントがある人は、管理者がユーザーで設定します。' },
         manager: { label: '上司', help: 'アカウントがある人は、管理者がユーザーで設定します。' },
+        expense_filer: { label: '経費の代行者', help: 'アカウントのない人の経費を登録する人。人事の担当者は指定できません。' },
         employment_type: {
           label: '雇用形態',
           options: { full_time: 'フルタイム', part_time: 'パートタイム', temporary: '臨時', intern: 'インターン' },
         },
         job_title: { label: '役職' },
         hire_date: { label: '入社日' },
-        contract_end_date: { label: '契約終了日', help: '期間の定めのない契約は空欄にします。本人、直属の上司、人事が見られます。経理には表示されません。' },
+        contract_end_date: { label: '契約終了日', help: '期間の定めのない契約は空欄にします。本人、直属の上司、経費の代行者、人事が見られます。経理には表示されません。' },
         status: {
           label: 'ステータス',
           help: '「退職」にしてもアカウントは停止しません。管理者がユーザーで停止します。',
@@ -44,6 +45,10 @@ export const employee = {
         my_team: {
           label: '自分の部下',
           emptyState: { title: '部下はいません', message: 'あなたが上司になっている人がここに表示されます。' },
+        },
+        i_file_for: {
+          label: '代行している従業員',
+          emptyState: { title: '代行している従業員はいません', message: 'アカウントのない従業員の経費を誰が代行するかは、人事が指定します。' },
         },
         my_record: {
           label: '自分の記録',
@@ -124,6 +129,7 @@ export const employee = {
           message: '自分のユーザーを「アカウント」に入れたり外したりすることはできません。別の人事担当者か管理者が行います。',
           reasons: {
             self: { message: '自分のユーザーを「アカウント」に入れたり外したりすることはできません。別の人事担当者か管理者が行います。' },
+            filer_hr: { message: '人事の担当者は経費の代行者になれません。別の人を選択してください。' },
           },
         },
         CONFLICT: {
@@ -131,6 +137,8 @@ export const employee = {
           reasons: {
             replace: { message: '先に「アカウント」を空にして保存し、その後で別のユーザーを入れてください。' },
             entered: { message: 'このユーザーはこの記録の口座番号を入力しています。先に銀行口座を削除し、後で別の人が入力してください。' },
+            filer_account: { message: 'この人にはアカウントがあり、経費は本人が申請します。代行者を指定できるのは、アカウントのない人だけです。' },
+            filer_record: { message: '経費の代行者には、本人のアカウントが入った、ステータスが「在籍」の従業員の記録が必要です。' },
             on_user: { message: 'この人にはアカウントがあります。上司と部門は管理者がユーザーで設定します。' },
           },
         },

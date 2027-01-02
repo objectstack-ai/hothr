@@ -1,6 +1,6 @@
 # Phase 2: acceptance
 
-**Passed.** Every cell of the table of rights and every step of the worked example gave the result of the [design](https://github.com/objectstack-ai/hothr/blob/06b0b7ec376ae6be12c76996e4593ee0e5a5391b/docs/phases/02/design.md), with the differences
+**Passed.** Every cell of the table of rights and every step of the worked example gave the result of the [design](design.md), with the differences
 that the product owner or a card decided later. The small faults that were found are listed under *What is not as it should be*; none changes
 what somebody sees or can do.
 

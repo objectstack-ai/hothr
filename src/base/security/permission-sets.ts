@@ -38,13 +38,13 @@ const OWN_RECORD = {
 };
 
 /**
- * What they read follows Account and the manager of the record, and nothing else
+ * What they read follows Account, the manager and the filer of the record, and nothing else
  * adds to it: a record shared by hand, by its person or by HR, opens for nobody, so
  * nothing is left behind when Account changes or somebody stops being HR. Who
  * reads every record (`viewAllRecords`) is not narrowed by this.
  */
 const ONLY_OWN_RECORD = [
-  { name: 'hr_employee_own_or_report', label: 'Employees: Own Record and Direct Reports', object: 'hr_employee', operation: 'select' as const, using: 'owner_id == current_user.id || manager == current_user.id' },
+  { name: 'hr_employee_own_or_report', label: 'Employees: Own Record, Direct Reports and Those They File For', object: 'hr_employee', operation: 'select' as const, using: 'owner_id == current_user.id || manager == current_user.id || expense_filer == current_user.id' },
   { name: 'hr_employee_private_own', label: 'Private Details: Own', object: 'hr_employee_private', operation: 'select' as const, using: 'owner_id == current_user.id' },
   { name: 'hr_employee_bank_account_own', label: 'Bank Accounts: Own', object: 'hr_employee_bank_account', operation: 'select' as const, using: 'owner_id == current_user.id' },
 ];
@@ -115,7 +115,7 @@ const FINANCE = {
 };
 
 /**
- * When a contract ends is for the person, their manager and HR. A field is given
+ * When a contract ends is for the person, their manager, their filer and HR. A field is given
  * to a person, not to a person on certain records: whoever holds a finance
  * position does not read it on their own record or their reports' either.
  */

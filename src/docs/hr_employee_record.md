@@ -39,6 +39,7 @@ When your bank account is changed, or the **Account** of your record, you get a 
 | --- | --- | --- | --- |
 | You, your own | yes | yes, without the reason for leaving | yes, the last four characters of the number |
 | Your direct manager | yes | no | no |
+| The **Filer** HR named, for somebody without an account | yes | no | no |
 | **HR** | everybody's | everybody's, in full | everybody's, in full |
 | **Finance Manager** | everybody's, without the end of the contract | no | no |
 | **Expense Accountant** | everybody's, without the end of the contract | no | everybody's, in full |
@@ -46,8 +47,11 @@ When your bank account is changed, or the **Account** of your record, you get a 
 
 - A manager sees the people who report to them directly, in **My Team**, and not the reports of
   those. There is no directory of the company.
+- A **filer** is the one person HR names to enter the expenses of somebody who has no account. They see the
+  people they file for in **Workers I File For**, until HR names somebody else or the
+  person gets an account.
 - Whoever holds a finance position does not see when a contract ends, not on their own
-  record or their reports' either. Ask HR. An AI assistant may tell them that HotHR does not record
+  record, their reports' or that of somebody they file for. Ask HR. An AI assistant may tell them that HotHR does not record
   the date; it is only hidden from them.
 - **An empty tab means "nothing that you may see".** The page says *No related records
   found*, also when there is a record that is not for you.
@@ -60,7 +64,8 @@ When your bank account is changed, or the **Account** of your record, you get a 
 Ask an AI assistant that is connected to HotHR, in your own words: "How many people work
 here, by department?" The figure is called **Headcount that you can see**, because it counts the active
 employees whose records you may open: the whole company for HR, finance and
-administrators, yourself and your direct reports for a manager, and 1 for anybody else.
+administrators, yourself and your direct reports for a manager, and 1 for anybody else. Whoever files for
+workers without an account has those workers counted too.
 It goes by the **Status** Active, so somebody who joins next month is in it already. Ask HR for the
 number of the company. It can be split by department and by employment type.
 
