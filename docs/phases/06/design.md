@@ -1,9 +1,9 @@
 # Phase 6: joining and leaving
 
-**State: a proposal. The product owner has not agreed to it yet**, so its cards do not exist and nobody writes its code. It is release 0.3 and builds on [phase 2](../02/design.md) and [phase 3](../03/design.md). Nothing in it needs [leave](../04/design.md) to be there.
+**State: agreed on 2027-01-02.** It is release 0.3 and builds on [phase 2](../02/design.md) and [phase 3](../03/design.md). Nothing in it needs [leave](../04/design.md) to be there.
 
 Jack agreed to the scope on 2027-01-01 at 15:40 UTC, on a decision card: templates, a list per person, a planned last day, finance checks what is unpaid, and a notice before a contract ends. What he chose there is marked **[scope]**. On 2027-01-02, at 00:21 and
-00:35 UTC, he added the end of a probation, who still reports to somebody who leaves, leave after the last day, and a notice when data is to be deleted: 「都同意」 and 「都加」. Marked **[comparison]**. Everything else is our proposal. Fable read it on 2027-01-02 and named 27 points, then 9 more on the changes; they are worked in, and the last nine were not read again.
+00:35 UTC, he added the end of a probation, who still reports to somebody who leaves, leave after the last day, and a notice when data is to be deleted: 「都同意」 and 「都加」. Marked **[comparison]**. Everything else was our proposal. He agreed to it on 2027-01-02, at 03:36 UTC, on a decision card with a summary in Chinese, by choosing 「同意，请假代码做完就做」: its code begins when that of leave is done. Fable read it on 2027-01-02 and named 27 points, then 9 more on the changes; they are worked in, and the last nine were not read again.
 
 ## What it gives people
 
@@ -284,7 +284,7 @@ On 2027-01-02, with a throwaway prototype on `953dff2`, on 19.1.0, as each perso
 
 ## Cards
 
-After 0.1 is released, and after leave, as the roadmap says. None needs leave, so the order can be turned. One after the other, as 6.2 builds on 6.1. ⛔ Not beside 4.1 or 4.2: all change `src/base/security`.
+They begin when the code of leave is done, its cards 4.1 and 4.2, and do not wait for release 0.2. Until 0.2 is released they stay on a branch of their own, and nothing of them is merged into `main`, because a release publishes the whole app. One after the other, as 6.2 builds on 6.1. ⛔ Not beside 4.1 or 4.2: all change `src/base/security`. What leave still changes afterwards is taken over into that branch.
 
 | | Card | Done when, besides the steps of the worked example it covers |
 | --- | --- | --- |
