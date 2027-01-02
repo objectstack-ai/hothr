@@ -1,6 +1,7 @@
 # What others do, and what we change
 
-**State: proposal, not agreed.** Written on 2027-01-01 from the public documentation of other HR and expense systems. Jack asked for it on that day:
+**State: agreed on 2027-01-02 at 00:21 UTC**, on a decision card, by choosing 「都同意」: the releases in the [roadmap](../ROADMAP.md) and the three changes to leave.
+What is marked *to be decided* is decided in the design of its release. Written on 2027-01-01 from the public documentation of other HR and expense systems. Jack asked for it on that day:
 「清单好了你详细阅读并分析，对照优化我们的设计，编写路线图」.
 
 Read were user manuals and, for some systems, the public reference of their API. Taken from them is what a system does for its users. No code, text, screen or
@@ -10,7 +11,7 @@ list of fields is taken over. The links are to the pages that were read. The pro
 
 - **Nothing found here has to go into 1.0.** What 1.0 lacked most is already in the cards #54 to #59. One thing is lost until it is built: the original
   amount of an expense in another currency. Until 1.3 it is readable on the receipt only, which whoever uploaded it can still delete ([objectstack#47668](https://github.com/objectstack-ai/objectstack/issues/47668)).
-- **Leave**: three changes to the design agreed on 2027-01-01. None of them is covered by that agreement.
+- **Leave**: three changes to the design agreed on 2027-01-01. They were agreed to on their own.
 - **Joining and leaving** gets three points more than planned.
 - **Expenses** get a second round after that. Two of its parts would reverse earlier decisions, which are named below.
 
@@ -34,7 +35,7 @@ list of fields is taken over. The links are to the pages that were read. The pro
 
 ### Changes to the design of leave
 
-To [#63](https://github.com/objectstack-ai/hothr/pull/63), and, once agreed, written there and in the cards #64 to #66, not here. All three were tried on
+To [#63](https://github.com/objectstack-ai/hothr/pull/63), The design and the cards #64 to #66 take them over and count from then on; this is where they come from. All three were tried on
 2027-01-01 on the prototype of phase 4, on 19.1.0 through REST. Not tried: the import, the screens, and the message that names the missing year, which our own
 code has to find out because the platform gives the reason only in the log of the server.
 
@@ -81,7 +82,7 @@ accepted, 2028 has 15 and 2027 has 2.5. HR enters 8: refused.
 and what a second run does. HR exports the balances of the old year once, and imports the numbers. For that HR needs the right to export balances, which no position has today: it is part of this change.
 The button can follow when a customer misses it.
 
-Who and which numbers the tests use is written into the worked example of the design, once the changes are agreed.
+Who and which numbers the tests use is written into the worked example of the design.
 
 ## Expenses and travel
 
