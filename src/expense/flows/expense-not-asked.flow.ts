@@ -16,6 +16,12 @@ const QUIET = cel`now() - duration("5m")`;
  * Nobody is asked when the record has no pending approval, and neither the record nor an approval of it has
  * changed for five minutes: an approval that is opening, or going from one step to the next, is left alone.
  *
+ * So does one whose approval stopped after a decision, before the next step or the end: its first approver decided, and
+ * nobody is asked now. The notice says of both that the approval did not finish.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#48173: when the server stops just after the approval was opened, it is pending
+ * and cannot be decided. It looks like one that waits, so it is left alone here, and the owner or an administrator recalls it.
+ *
  * ⛔ The approval is not started from here. A request that a schedule opens has no submitter, so the owner could
  * not recall it and would not hear how it ended. They submit again.
  *
@@ -23,8 +29,8 @@ const QUIET = cel`now() - duration("5m")`;
  */
 const notAsked = (name: string, objectName: string, label: string, plural: string, number: string, itsNumber: ReturnType<typeof cel>, template: string): Automation.Flow => ({
   name,
-  label: `Nobody Was Asked: ${label}`,
-  description: `Every five minutes, move a submitted ${label.toLowerCase()} that nobody was asked to approve back to Draft, and tell its owner.`,
+  label: `Nobody Is Asked: ${label}`,
+  description: `Every five minutes, move a submitted ${label.toLowerCase()} whose approval is not under way back to Draft, and tell its owner.`,
   type: 'schedule',
   status: 'active',
   runAs: 'system',
@@ -99,8 +105,8 @@ const notAsked = (name: string, objectName: string, label: string, plural: strin
 });
 
 export const ExpenseReportNotAskedFlow = notAsked(
-  'expense_report_not_asked', 'hr_expense_report', 'Expense Report', 'Expense Reports', 'report_number', cel`sent.report_number`, 'hr_expense_report_not_sent',
+  'expense_report_not_asked', 'hr_expense_report', 'Expense Report', 'Expense Reports', 'report_number', cel`sent.report_number`, 'hr_expense_report_back_to_draft',
 );
 export const ExpenseRequestNotAskedFlow = notAsked(
-  'expense_request_not_asked', 'hr_expense_request', 'Travel Request', 'Travel Requests', 'request_number', cel`sent.request_number`, 'hr_expense_request_not_sent',
+  'expense_request_not_asked', 'hr_expense_request', 'Travel Request', 'Travel Requests', 'request_number', cel`sent.request_number`, 'hr_expense_request_back_to_draft',
 );

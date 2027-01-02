@@ -109,7 +109,7 @@ const expenseReportRules: Hook = {
         approved: { message: 'Expense report {{name}} is approved, so it can no longer be changed. An expense accountant marks it as paid.' },
         paid: { message: 'Expense report {{name}} is paid, so it can no longer be changed.' },
         in_review: { message: 'Expense report {{name}} has already been submitted and is waiting for approval. Recall it to change it.' },
-        not_asked: { message: 'Expense report {{name}} has been submitted, but nobody has been asked to approve it. Choose Back to Draft to change it, then submit it again.' },
+        not_asked: { message: 'Expense report {{name}} has been submitted, but its approval is not under way. Choose Back to Draft to change it, then submit it again.' },
         under_way: { message: 'Expense report {{name}} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.' },
         moved: { message: 'Expense report {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
         delete: { message: 'Only a draft expense report can be deleted. Expense report {{name}} has been submitted.' },
@@ -284,7 +284,7 @@ const expenseReportRules: Hook = {
       const title = String(previous.name ?? 'This report');
       if (!late && !(await asked(changedAt))) {
         throw Object.assign(refuse(
-          `Expense report ${title} has been submitted, but nobody has been asked to approve it. Choose Back to Draft to change it, then submit it again.`,
+          `Expense report ${title} has been submitted, but its approval is not under way. Choose Back to Draft to change it, then submit it again.`,
           'RECORD_LOCKED',
           409,
         ), { reason: 'not_asked', params: { name: title } });

@@ -166,9 +166,9 @@ it, until it is sent to them again.
   approval page shows them as the earlier value.
 - **Status** moves with the buttons and the approval; nobody picks it from a list, an
   administrator included. Once the approval is open, **Recall** is the way back.
-- **When submitting was interrupted**, for example because the server stopped, nobody is asked
-  to approve the report. Within about ten minutes it goes back to **Draft** by itself, and
-  you get a notice: open it and choose **Submit** again. You can also choose **Back to Draft** yourself,
+- **When an approval was interrupted**, for example because the server stopped as you submitted or
+  as somebody approved, it does not finish. Within about ten minutes the report goes back to **Draft**
+  by itself, and you get a notice: open it and choose **Submit** again. You can also choose **Back to Draft** yourself,
   once five minutes have passed since the last change. Until then, and while an approval is being
   decided, the report stays as it is.
 

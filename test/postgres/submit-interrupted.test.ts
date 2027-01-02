@@ -70,7 +70,7 @@ test('the server stops during submits: what is Submitted has one open approval, 
     // The notice follows the move.
     const told = async () => (await app.database.query<{ title: string }>(
       `select title from sys_inbox_message where user_id = '${employee.id}' and action_url like '%${id}%'`)).map((notice) => notice.title);
-    await expect.poll(told, { timeout: 20_000 }).toEqual([expect.stringMatching(/^(Expense report ER|Travel request TR)-\d+ was not sent$/)]);
+    await expect.poll(told, { timeout: 20_000 }).toEqual([expect.stringMatching(/^(Expense report ER|Travel request TR)-\d+ is a draft again$/)]);
     expectOk(await patch(object, id, { status: 'submitted' }), 'submit again');
     await approval(id);
   }
@@ -132,6 +132,8 @@ describe('Back to Draft waits for an approval that is under way', () => {
     expectOk(await submit(expense), 'submit');
     const report = await reportOf(expense);
     const first = await approval(report);
+    // It has waited longer than five minutes, so only the decision is new.
+    await app.database.query(`update hr_expense_report set updated_at = now() - interval '1 hour' where id = '${report}'`);
     // The decision is written, and the run behind it waits.
     const letGo = await app.database.hold('lock table sys_automation_run in share mode');
     const deciding = approve(manager, first);

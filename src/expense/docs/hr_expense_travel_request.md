@@ -87,9 +87,9 @@ name: expense_request_status_progression
 - Whoever can open the request, finance included, reads the reason. It is emptied
   when the request is sent again; the old words stay in the history, and the next
   approval page shows them as the earlier value.
-- **When submitting was interrupted**, for example because the server stopped, nobody is
-  asked to approve the request. Within about ten minutes it goes back to **Draft** by itself, and
-  you get a notice: open it and choose **Submit** again. You can also choose **Back to Draft**
+- **When an approval was interrupted**, for example because the server stopped as you submitted or
+  as somebody approved, it does not finish. Within about ten minutes the request goes back to **Draft**
+  by itself, and you get a notice: open it and choose **Submit** again. You can also choose **Back to Draft**
   yourself, once five minutes have passed since the last change. Once the approval is open,
   **Recall** is the way back.
 

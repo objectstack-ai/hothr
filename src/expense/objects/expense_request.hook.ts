@@ -48,7 +48,7 @@ const expenseRequestDecisionGuard: Hook = {
       message: 'This travel request has changed in the meantime, so nothing was saved. Open it again to see where it stands.', status: 409, params: ['name'],
       reasons: {
         in_review: { message: 'Travel request {{name}} has already been submitted and is waiting for approval. Recall it to change it.' },
-        not_asked: { message: 'Travel request {{name}} has been submitted, but nobody has been asked to approve it. Choose Back to Draft to change it, then submit it again.' },
+        not_asked: { message: 'Travel request {{name}} has been submitted, but its approval is not under way. Choose Back to Draft to change it, then submit it again.' },
         under_way: { message: 'Travel request {{name}} was just submitted or decided, so it was not moved back to Draft. Open it again in five minutes.' },
         moved: { message: 'Travel request {{name}} has changed in the meantime, so nothing was saved. Open it again to see where it stands.' },
       },
@@ -101,7 +101,7 @@ const expenseRequestDecisionGuard: Hook = {
         const title = String(previous.name ?? '');
         if (!late && !(await asked(stored?.updated_at))) {
           throw Object.assign(refuse(
-            `Travel request ${title} has been submitted, but nobody has been asked to approve it. Choose Back to Draft to change it, then submit it again.`,
+            `Travel request ${title} has been submitted, but its approval is not under way. Choose Back to Draft to change it, then submit it again.`,
             'RECORD_LOCKED',
             409,
           ), { reason: 'not_asked', params: { name: title } });
