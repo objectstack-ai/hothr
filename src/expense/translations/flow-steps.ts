@@ -19,11 +19,11 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
     flows: {
       expense_report_paid_notice: {
         label: '通知：报销单已付款',
-        nodes: { start: { label: '开始（报销单已付款）' }, tell: { label: '通知员工' }, tell_filer: { label: '通知代报人' }, end: { label: '结束' } },
+        nodes: { start: { label: '开始（报销单已付款）' }, tell: { label: '通知员工' }, tell_filer: { label: '通知费用代交人' }, end: { label: '结束' } },
       },
       expense_report_unpaid_notice: {
         label: '通知：付款标记已撤销',
-        nodes: { start: { label: '开始（付款标记已撤销）' }, tell: { label: '通知员工' }, tell_filer: { label: '通知代报人' }, end: { label: '结束' } },
+        nodes: { start: { label: '开始（付款标记已撤销）' }, tell: { label: '通知员工' }, tell_filer: { label: '通知费用代交人' }, end: { label: '结束' } },
       },
       expense_report_approval: {
         nodes: {
@@ -82,11 +82,11 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
     flows: {
       expense_report_paid_notice: {
         label: '通知：経費精算書の支払い',
-        nodes: { start: { label: '開始（経費精算書の支払い）' }, tell: { label: '従業員に通知' }, tell_filer: { label: '代行者に通知' }, end: { label: '終了' } },
+        nodes: { start: { label: '開始（経費精算書の支払い）' }, tell: { label: '従業員に通知' }, tell_filer: { label: '経費の代行者に通知' }, end: { label: '終了' } },
       },
       expense_report_unpaid_notice: {
         label: '通知：支払済みの取り消し',
-        nodes: { start: { label: '開始（支払済みの取り消し）' }, tell: { label: '従業員に通知' }, tell_filer: { label: '代行者に通知' }, end: { label: '終了' } },
+        nodes: { start: { label: '開始（支払済みの取り消し）' }, tell: { label: '従業員に通知' }, tell_filer: { label: '経費の代行者に通知' }, end: { label: '終了' } },
       },
       expense_report_approval: {
         nodes: {
@@ -145,11 +145,11 @@ export const ExpenseFlowStepTranslations: TranslationBundle = {
     flows: {
       expense_report_paid_notice: {
         label: 'Aviso: informe de gastos pagado',
-        nodes: { start: { label: 'Inicio (informe de gastos pagado)' }, tell: { label: 'Avisar al empleado' }, tell_filer: { label: 'Avisar al gestor de gastos' }, end: { label: 'Fin' } },
+        nodes: { start: { label: 'Inicio (informe de gastos pagado)' }, tell: { label: 'Avisar al empleado' }, tell_filer: { label: 'Avisar a quien presenta los gastos' }, end: { label: 'Fin' } },
       },
       expense_report_unpaid_notice: {
         label: 'Aviso: pago marcado deshecho',
-        nodes: { start: { label: 'Inicio (pago marcado deshecho)' }, tell: { label: 'Avisar al empleado' }, tell_filer: { label: 'Avisar al gestor de gastos' }, end: { label: 'Fin' } },
+        nodes: { start: { label: 'Inicio (pago marcado deshecho)' }, tell: { label: 'Avisar al empleado' }, tell_filer: { label: 'Avisar a quien presenta los gastos' }, end: { label: 'Fin' } },
       },
       expense_report_approval: {
         nodes: {
