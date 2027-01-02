@@ -21,8 +21,9 @@ export const en: TranslationData = {
       pluralLabel: 'Expenses',
       description: 'A cost a person spent for the company, with its receipt',
       fields: {
-        owner_id: { label: 'Spent By' },
+        owner_id: { label: 'Recorded By' },
         name: { label: 'Description' },
+        filed_for: { label: 'For', help: 'The worker who spent the money, when somebody else files it.' },
         expense_date: { label: 'Date' },
         category: {
           label: 'Category',
@@ -122,6 +123,11 @@ export const en: TranslationData = {
       description: 'Expenses sent together to be approved and paid back',
       fields: {
         owner_id: { label: 'Submitted By' },
+        filed_for: { label: 'For', help: 'The worker who spent the money, when somebody else files it.' },
+        pay_to: { label: 'Pay To' },
+        payee_id: { label: 'Payee ID' },
+        payee_name: { label: 'Payee' },
+        filed_for_user: { label: 'Worker Account' },
         report_number: { label: 'Report Number' },
         name: { label: 'Title' },
         customer: { label: 'Customer', help: 'The customer the spend was for, when there is one.' },

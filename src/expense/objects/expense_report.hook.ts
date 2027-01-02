@@ -19,6 +19,12 @@ import type { HookApi } from '../../base/objects/_hook-api';
  *     empties the date and the reference. Approved On stays the day it was approved.
  *   - **Only its owner submits it**, administrators included: who submitted it
  *     is who the approval keeps out.
+ *   - **A report for a worker is sent by their filer** (docs/phases/03/design.md):
+ *     the user named on the employee record now, with an active record of their own
+ *     and without the HR position, and only while the worker has no account. Judged
+ *     whoever writes.
+ *   - **Pay To is taken once**, when the report is made, or when it next moves for
+ *     one that has none: the worker's name, or the name of who submits it.
  *   - **A draft has no approver.** Recalled or reopened, it is the submitter's
  *     alone again; its approval names the next one when it is sent.
  *   - **A report is sent with its expenses.** Submitting one with none is
@@ -71,11 +77,15 @@ const expenseReportRules: Hook = {
     FORBIDDEN: {
       message: 'An expense report is approved or rejected by its approvers, under Approvals on the home page, once it is submitted.',
       status: 403,
+      params: ['worker'],
       reasons: {
         decide: { message: 'An expense report is approved or rejected by its approvers, under Approvals on the home page, once it is submitted.' },
         pay: { message: 'An expense report is marked as paid by an expense accountant, with Mark as Paid, once it is approved.' },
         undo: { message: 'A paid expense report goes back to Approved when an administrator chooses Undo Mark as Paid, and in no other way.' },
         submit: { message: 'An expense report is submitted by the person who spent the money, and by nobody for them.' },
+        not_filer: { message: 'You do not file expenses for {{worker}} any more, so this report cannot be sent. You can delete it.' },
+        hr_position: { message: 'Somebody with the HR position sends no expenses for somebody else.' },
+        no_record: { message: 'To file for somebody else, you need an employee record of your own with the status Active. Ask HR.' },
       },
     },
     VALIDATION_FAILED: {
@@ -269,15 +279,43 @@ const expenseReportRules: Hook = {
 
     if (ctx.event === 'beforeUpdate' && moving && (status === 'draft' || status === 'submitted')) input.approver = null;
 
+    const idOf = (ref: unknown): string => String((ref && typeof ref === 'object' ? (ref as { id?: unknown }).id : ref) ?? '');
+    const ownerId = idOf(previous.owner_id ?? input.owner_id);
+    const workerId = idOf(previous.filed_for ?? input.filed_for);
+    const worker = api && workerId && (moving || ctx.event === 'beforeInsert')
+      ? await api.object('hr_employee').findOne({ where: { id: workerId }, fields: ['name', 'user', 'expense_filer'] })
+      : null;
+    if (api && (moving || ctx.event === 'beforeInsert') && !previous.pay_to) {
+      const payee = workerId ? worker : ownerId ? await api.object('sys_user').findOne({ where: { id: ownerId }, fields: ['name', 'email'] }) : null;
+      input.pay_to = (String(payee?.name ?? '').trim() || String(payee?.email ?? '')).slice(0, 200) || null;
+    }
+
     if (moving && status === 'submitted') {
-      const owner = previous.owner_id ?? input.owner_id;
-      const ownerId = String((owner && typeof owner === 'object' ? (owner as { id?: unknown }).id : owner) ?? '');
       if (person && ownerId && ownerId !== String(ctx.user?.id)) {
         throw Object.assign(refuse(
           'An expense report is submitted by the person who spent the money, and by nobody for them.',
           'FORBIDDEN',
           403,
         ), { reason: 'submit' });
+      }
+      if (api && workerId) {
+        const workerName = String(worker?.name ?? '');
+        if (!worker || idOf(worker.user) || idOf(worker.expense_filer) !== ownerId) {
+          throw Object.assign(refuse(
+            `You do not file expenses for ${workerName} any more, so this report cannot be sent. You can delete it.`,
+            'FORBIDDEN',
+            403,
+          ), { reason: 'not_filer', params: { worker: workerName } });
+        }
+        // HR by position, or by its permission set given to the user directly.
+        const inForce = { user_id: ownerId, $or: [{ valid_until: null }, { valid_until: { $gt: new Date().toISOString() } }] };
+        if ((await api.object('sys_user_position').findOne({ where: { ...inForce, position: 'hr_specialist' }, fields: ['id'] }))
+          || (await api.object('sys_user_permission_set').findOne({ where: { ...inForce, permission_set: 'hr_specialist' }, fields: ['id'] }))) {
+          throw Object.assign(refuse('Somebody with the HR position sends no expenses for somebody else.', 'FORBIDDEN', 403), { reason: 'hr_position' });
+        }
+        if (!(await api.object('hr_employee').findOne({ where: { user: ownerId, status: 'active' }, fields: ['id'] }))) {
+          throw Object.assign(refuse('To file for somebody else, you need an employee record of your own with the status Active. Ask HR.', 'FORBIDDEN', 403), { reason: 'no_record' });
+        }
       }
       const lines = api && id
         ? await api.object('hr_expense').find({ where: { hr_expense_report: id }, fields: ['id'], top: 1 })

@@ -74,7 +74,7 @@ export const ExpenseRequest = ObjectSchema.create({
 
   fields: {
     // Platform ownership anchor.
-    // The traveler, as "Spent By" is on the expense.
+    // The traveler, as "Recorded By" is on the expense.
     owner_id: Field.lookup('sys_user', {
       label: 'Traveler',
       group: 'trip',

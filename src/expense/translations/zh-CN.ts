@@ -18,6 +18,10 @@ const submitRefusals = {
       nothing_selected: { message: '请选择要提交报销的费用。' },
       expense_on_report: { message: '费用{{name}}已经在报销单上。' },
       expense_approved: { message: '费用{{name}}已经批准。' },
+      not_filer: { message: '费用{{name}}是{{worker}}的，你已经不是这个人的费用代交人，只能删除它。' },
+      hr_position: { message: '担任人事职位的人不能替别人提交费用。' },
+      no_record: { message: '要替别人代交，你自己必须有状态为“在职”的员工档案。请联系人事。' },
+      trip_for_worker: { message: '费用{{name}}是{{worker}}的。出差报销只包含你自己的费用。' },
       request_unavailable: { message: '所选的出差申请不是你的，或已不存在。' },
       request_cancelled: { message: '出差申请{{request}}已取消，不能再提交新的报销单。' },
       request_not_approved: { message: '出差申请{{request}}尚未批准。只有已批准的出差申请才能报销。' },
@@ -68,6 +72,19 @@ export const zhCN: TranslationData = {
     expense_original_currency: {
       refusals: { VALIDATION_FAILED: { message: '填写原币金额时，需要同时选择票据上的原币币种，例如 EUR。' } },
     },
+    expense_filed_for: {
+      refusals: {
+        FORBIDDEN: {
+          message: '你不是这位员工的费用代交人。由人事在员工档案上指定。',
+          reasons: {
+            not_filer: { message: '你不是这位员工的费用代交人。由人事在员工档案上指定。' },
+            hr_position: { message: '担任人事职位的人不能替别人录入费用。' },
+            no_record: { message: '要替别人代交，你自己必须有状态为“在职”的员工档案。请联系人事。' },
+          },
+        },
+        CONFLICT: { message: '“代谁提交”在录入时确定，不能更改。请删除这笔费用，重新录入。' },
+      },
+    },
     expense_report_rules: {
       refusals: {
         FORBIDDEN: {
@@ -77,6 +94,9 @@ export const zhCN: TranslationData = {
             pay: { message: '报销单获批准后，由报销会计用「标记已付款」标记为已付款。' },
             undo: { message: '已付款的报销单，只有管理员用「撤销付款标记」时才会回到已批准，没有别的办法。' },
             submit: { message: '报销单只能由花钱的本人提交，别人不能代为提交。' },
+            not_filer: { message: '你已经不是{{worker}}的费用代交人，这张报销单不能提交，只能删除。' },
+            hr_position: { message: '担任人事职位的人不能替别人提交费用。' },
+            no_record: { message: '要替别人代交，你自己必须有状态为“在职”的员工档案。请联系人事。' },
           },
         },
         VALIDATION_FAILED: {
@@ -150,8 +170,9 @@ export const zhCN: TranslationData = {
       pluralLabel: '费用',
       description: '员工为公司支出的一笔费用，附有票据',
       fields: {
-        owner_id: { label: '报销人' },
+        owner_id: { label: '录入人' },
         name: { label: '描述' },
+        filed_for: { label: '代谁提交', help: '由别人代交时，实际花钱的员工。' },
         expense_date: { label: '日期' },
         category: {
           label: '类别',
@@ -252,6 +273,11 @@ export const zhCN: TranslationData = {
       description: '一起提交审批、报销给员工的一组费用',
       fields: {
         owner_id: { label: '提交人' },
+        filed_for: { label: '代谁提交', help: '由别人代交时，实际花钱的员工。' },
+        pay_to: { label: '付款给' },
+        payee_id: { label: '收款人 ID' },
+        payee_name: { label: '收款人' },
+        filed_for_user: { label: '员工的账号' },
         report_number: { label: '报销单号' },
         name: { label: '标题' },
         customer: { label: '客户', help: '这些支出是为哪个客户产生的（如有）。' },
